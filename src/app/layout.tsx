@@ -33,6 +33,7 @@ export async function generateMetadata(): Promise<Metadata> {
     title: siteName,
     description: '影視搜尋',
     manifest: '/manifest.json',
+    icons: { icon: '/favicon.ico', apple: '/icons/icon-192x192.png' },
   };
 }
 
@@ -115,7 +116,6 @@ export default async function RootLayout({
           name='viewport'
           content='width=device-width, initial-scale=1.0, viewport-fit=cover'
         />
-        <link rel='apple-touch-icon' href='/icons/icon-192x192.png' />
         {/* 將設定序列化後直接寫入指令碼，瀏覽器端可透過 window.RUNTIME_CONFIG 獲取 */}
         {/* eslint-disable-next-line @next/next/no-sync-scripts */}
         <script
