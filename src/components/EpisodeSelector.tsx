@@ -12,26 +12,26 @@ import React, {
 import { SearchResult } from '@/lib/types';
 import { getVideoResolutionFromM3u8, processImageUrl } from '@/lib/utils';
 
-// 定义视频信息类型
+// 定義影片資訊型別
 interface VideoInfo {
   quality: string;
   loadSpeed: string;
   pingTime: number;
-  hasError?: boolean; // 添加错误状态标识
+  hasError?: boolean; // 新增錯誤狀態標識
 }
 
 interface EpisodeSelectorProps {
-  /** 总集数 */
+  /** 總集數 */
   totalEpisodes: number;
-  /** 剧集标题 */
+  /** 影集標題 */
   episodes_titles: string[];
-  /** 每页显示多少集，默认 50 */
+  /** 每頁顯示多少集，預設 50 */
   episodesPerPage?: number;
-  /** 当前选中的集数（1 开始） */
+  /** 當前選中的集數（1 開始） */
   value?: number;
-  /** 用户点击选集后的回调 */
+  /** 使用者點擊選集後的回撥 */
   onChange?: (episodeNumber: number) => void;
-  /** 换源相关 */
+  /** 換源相關 */
   onSourceChange?: (source: string, id: string, title: string) => void;
   currentSource?: string;
   currentId?: string;
@@ -40,29 +40,29 @@ interface EpisodeSelectorProps {
   availableSources?: SearchResult[];
   sourceSearchLoading?: boolean;
   sourceSearchError?: string | null;
-  /** 预计算的测速结果，避免重复测速 */
+  /** 預計算的測速結果，避免重複測速 */
   precomputedVideoInfo?: Map<string, VideoInfo>;
-  /** 优选播放源相关 */
+  /** 優選播放源相關 */
   preferBestSource?: (
     sources: SearchResult[],
     isCancelled?: () => boolean
   ) => Promise<SearchResult>;
   setLoading: (loading: boolean) => void;
-  /** 设置视频是否正在加载中的状态 */
+  /** 設定影片是否正在載入中的狀態 */
   setIsVideoLoading: (loading: boolean) => void;
-  /** 设置视频加载阶段的状态 */
+  /** 設定影片載入階段的狀態 */
   setVideoLoadingStage: (
     stage: 'initing' | 'sourceChanging' | 'optimizing'
   ) => void;
   /**
-   * 共同观影室内容。传入后在「换源」右侧显示「一起看」分段；
-   * 不传时组件行为与上游完全一致（其他调用方不受影响）。
+   * 共同觀影室內容。傳入後在「換源」右側顯示「一起看」分段；
+   * 不傳時元件行為與上游完全一致（其他呼叫方不受影響）。
    */
   watchRoomSlot?: React.ReactNode;
 }
 
 /**
- * 选集组件，支持分页、自动滚动聚焦当前分页标签，以及换源功能。
+ * 選集元件，支援分頁、自動滾動聚焦當前分頁標籤，以及換源功能。
  */
 const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
   totalEpisodes,
@@ -87,7 +87,7 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
   const router = useRouter();
   const pageCount = Math.ceil(totalEpisodes / episodesPerPage);
 
-  // 存储每个源的视频信息
+  // 儲存每個源的影片資訊
   const [videoInfoMap, setVideoInfoMap] = useState<Map<string, VideoInfo>>(
     new Map()
   );
@@ -95,11 +95,11 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
     new Set()
   );
 
-  // 使用 ref 来避免闭包问题
+  // 使用 ref 來避免閉包問題
   const attemptedSourcesRef = useRef<Set<string>>(new Set());
   const videoInfoMapRef = useRef<Map<string, VideoInfo>>(new Map());
 
-  // 同步状态到 ref
+  // 同步狀態到 ref
   useEffect(() => {
     attemptedSourcesRef.current = attemptedSources;
   }, [attemptedSources]);
@@ -108,16 +108,16 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
     videoInfoMapRef.current = videoInfoMap;
   }, [videoInfoMap]);
 
-  // 主要的 tab 状态：'episodes' / 'sources' / 'watchroom'
-  // 当只有一集时默认展示 "换源"，并隐藏 "选集" 标签
+  // 主要的 tab 狀態：'episodes' / 'sources' / 'watchroom'
+  // 當只有一集時預設展示 "換源"，並隱藏 "選集" 標籤
   const [activeTab, setActiveTab] = useState<
     'episodes' | 'sources' | 'watchroom'
   >(totalEpisodes > 1 ? 'episodes' : 'sources');
 
-  // 邀请链接（URL 带 ?room=）打开时自动落到「一起看」Tab。
-  // 用 effect 而非 useState 初始化，避免 SSR / hydration 时两端计算不一致；
-  // 用 ref 保证只判一次——slot 是 React element，每次 render 引用都会变，
-  // 否则会把用户手动切走的 Tab 反复拉回来。
+  // 邀請連結（URL 帶 ?room=）開啟時自動落到「一起看」Tab。
+  // 用 effect 而非 useState 初始化，避免 SSR / hydration 時兩端計算不一致；
+  // 用 ref 保證只判一次——slot 是 React element，每次 render 引用都會變，
+  // 否則會把使用者手動切走的 Tab 反覆拉回來。
   const autoSwitchedRef = useRef(false);
   useEffect(() => {
     if (!watchRoomSlot || autoSwitchedRef.current) return;
@@ -127,18 +127,18 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
     setActiveTab('watchroom');
   }, [watchRoomSlot]);
 
-  // 当前分页索引（0 开始）
+  // 當前分頁索引（0 開始）
   const initialPage = Math.floor((value - 1) / episodesPerPage);
   const [currentPage, setCurrentPage] = useState<number>(initialPage);
 
-  // 是否倒序显示
+  // 是否倒序顯示
   const [descending, setDescending] = useState<boolean>(false);
-  // 优选播放源加载状态
+  // 優選播放源載入狀態
   const [isOptimizing, setIsOptimizing] = useState<boolean>(false);
-  // 取消优选标志
+  // 取消優選標誌
   const cancelOptimizationRef = useRef<boolean>(false);
 
-  // 根据 descending 状态计算实际显示的分页索引
+  // 根據 descending 狀態計算實際顯示的分頁索引
   const displayPage = useMemo(() => {
     if (descending) {
       return pageCount - 1 - currentPage;
@@ -146,33 +146,33 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
     return currentPage;
   }, [currentPage, descending, pageCount]);
 
-  // 获取视频信息的函数 - 移除 attemptedSources 依赖避免不必要的重新创建
+  // 獲取影片資訊的函式 - 移除 attemptedSources 依賴避免不必要的重新建立
   const getVideoInfo = useCallback(async (source: SearchResult) => {
     const sourceKey = `${source.source}-${source.id}`;
 
-    // 使用 ref 获取最新的状态，避免闭包问题
+    // 使用 ref 獲取最新的狀態，避免閉包問題
     if (attemptedSourcesRef.current.has(sourceKey)) {
       return;
     }
 
-    // 获取第一集的URL
+    // 獲取第一集的URL
     if (!source.episodes || source.episodes.length === 0) {
       return;
     }
     const episodeUrl =
       source.episodes.length > 1 ? source.episodes[1] : source.episodes[0];
 
-    // 标记为已尝试
+    // 標記為已嘗試
     setAttemptedSources((prev) => new Set(prev).add(sourceKey));
 
     try {
       const info = await getVideoResolutionFromM3u8(episodeUrl);
       setVideoInfoMap((prev) => new Map(prev).set(sourceKey, info));
     } catch (error) {
-      // 失败时保存错误状态
+      // 失敗時儲存錯誤狀態
       setVideoInfoMap((prev) =>
         new Map(prev).set(sourceKey, {
-          quality: '错误',
+          quality: '錯誤',
           loadSpeed: '未知',
           pingTime: 0,
           hasError: true,
@@ -181,10 +181,10 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
     }
   }, []);
 
-  // 当有预计算结果时，先合并到videoInfoMap中
+  // 當有預計算結果時，先合併到videoInfoMap中
   useEffect(() => {
     if (precomputedVideoInfo && precomputedVideoInfo.size > 0) {
-      // 原子性地更新两个状态，避免时序问题
+      // 原子性地更新兩個狀態，避免時序問題
       setVideoInfoMap((prev) => {
         const newMap = new Map(prev);
         precomputedVideoInfo.forEach((value, key) => {
@@ -203,7 +203,7 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
         return newSet;
       });
 
-      // 同步更新 ref，确保 getVideoInfo 能立即看到更新
+      // 同步更新 ref，確保 getVideoInfo 能立即看到更新
       precomputedVideoInfo.forEach((info, key) => {
         if (!info.hasError) {
           attemptedSourcesRef.current.add(key);
@@ -212,7 +212,7 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
     }
   }, [precomputedVideoInfo]);
 
-  // 读取本地“优选和测速”开关，默认开启
+  // 讀取本地“優選和測速”開關，預設開啟
   const [optimizationEnabled] = useState<boolean>(() => {
     if (typeof window !== 'undefined') {
       const saved = localStorage.getItem('enableOptimization');
@@ -227,17 +227,17 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
     return true;
   });
 
-  // 当切换到换源tab并且有源数据时，异步获取视频信息 - 移除 attemptedSources 依赖避免循环触发
+  // 當切換到換源tab並且有源資料時，非同步獲取影片資訊 - 移除 attemptedSources 依賴避免迴圈觸發
   useEffect(() => {
     const fetchVideoInfosInBatches = async () => {
       if (
-        !optimizationEnabled || // 若关闭测速则直接退出
+        !optimizationEnabled || // 若關閉測速則直接退出
         activeTab !== 'sources' ||
         availableSources.length === 0
       )
         return;
 
-      // 筛选出尚未测速的播放源
+      // 篩選出尚未測速的播放源
       const pendingSources = availableSources.filter((source) => {
         const sourceKey = `${source.source}-${source.id}`;
         return !attemptedSourcesRef.current.has(sourceKey);
@@ -254,10 +254,10 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
     };
 
     fetchVideoInfosInBatches();
-    // 依赖项保持与之前一致
+    // 依賴項保持與之前一致
   }, [activeTab, availableSources, getVideoInfo, optimizationEnabled]);
 
-  // 升序分页标签
+  // 升序分頁標籤
   const categoriesAsc = useMemo(() => {
     return Array.from({ length: pageCount }, (_, i) => {
       const start = i * episodesPerPage + 1;
@@ -266,10 +266,10 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
     });
   }, [pageCount, episodesPerPage, totalEpisodes]);
 
-  // 根据 descending 状态决定分页标签的排序和内容
+  // 根據 descending 狀態決定分頁標籤的排序和內容
   const categories = useMemo(() => {
     if (descending) {
-      // 倒序时，label 也倒序显示
+      // 倒序時，label 也倒序顯示
       return [...categoriesAsc]
         .reverse()
         .map(({ start, end }) => `${end}-${start}`);
@@ -280,25 +280,25 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
   const categoryContainerRef = useRef<HTMLDivElement>(null);
   const buttonRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
-  // 当分页切换时，将激活的分页标签滚动到视口中间
+  // 當分頁切換時，將啟用的分頁標籤滾動到視口中間
   useEffect(() => {
     const btn = buttonRefs.current[displayPage];
     const container = categoryContainerRef.current;
     if (btn && container) {
-      // 手动计算滚动位置，只滚动分页标签容器
+      // 手動計算滾動位置，只滾動分頁標籤容器
       const containerRect = container.getBoundingClientRect();
       const btnRect = btn.getBoundingClientRect();
       const scrollLeft = container.scrollLeft;
 
-      // 计算按钮相对于容器的位置
+      // 計算按鈕相對於容器的位置
       const btnLeft = btnRect.left - containerRect.left + scrollLeft;
       const btnWidth = btnRect.width;
       const containerWidth = containerRect.width;
 
-      // 计算目标滚动位置，使按钮居中
+      // 計算目標滾動位置，使按鈕居中
       const targetScrollLeft = btnLeft - (containerWidth - btnWidth) / 2;
 
-      // 平滑滚动到目标位置
+      // 平滑滾動到目標位置
       container.scrollTo({
         left: targetScrollLeft,
         behavior: 'smooth',
@@ -306,7 +306,7 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
     }
   }, [displayPage, pageCount]);
 
-  // 处理换源tab点击，只在点击时才搜索
+  // 處理換源tab點擊，只在點擊時才搜尋
   const handleSourceTabClick = () => {
     setActiveTab('sources');
   };
@@ -314,7 +314,7 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
   const handleCategoryClick = useCallback(
     (index: number) => {
       if (descending) {
-        // 在倒序时，需要将显示索引转换为实际索引
+        // 在倒序時，需要將顯示索引轉換為實際索引
         setCurrentPage(pageCount - 1 - index);
       } else {
         setCurrentPage(index);
@@ -333,7 +333,7 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
   const handleSourceClick = useCallback(
     (source: SearchResult) => {
       if (!source || !source.source || !source.id) return;
-      // 确保传递完整的参数
+      // 確保傳遞完整的引數
       onSourceChange?.(
         source.source,
         source.id,
@@ -349,7 +349,7 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
     totalEpisodes
   );
 
-  // 分段控件式 Tab 样式：选中态为白色胶囊，未选中态保持透明
+  // 分段控制元件式 Tab 樣式：選中態為白色膠囊，未選中態保持透明
   const tabClass = (active: boolean) =>
     `flex-1 cursor-pointer rounded-lg py-2 text-center text-sm font-medium transition-all duration-200 ${
       active
@@ -359,14 +359,14 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
 
   return (
     <div className='flex h-full flex-col overflow-hidden bg-black/[0.03] px-3 py-3 dark:bg-white/[0.04]'>
-      {/* 主要的 Tab 切换 - 分段控件 */}
+      {/* 主要的 Tab 切換 - 分段控制元件 */}
       <div className='mb-3 flex flex-shrink-0 gap-1 rounded-xl bg-black/5 p-1 dark:bg-white/10'>
         {totalEpisodes > 1 && (
           <div
             onClick={() => setActiveTab('episodes')}
             className={tabClass(activeTab === 'episodes')}
           >
-            选集
+            選集
           </div>
         )}
         <div
@@ -376,17 +376,17 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
           )} flex items-center justify-center
           `.trim()}
         >
-          <span>换源</span>
+          <span>換源</span>
           {preferBestSource &&
             availableSources &&
             availableSources.length > 0 && (
               <div
                 onClick={(e) => {
                   e.stopPropagation();
-                  if (isOptimizing) return; // 防止重复点击
+                  if (isOptimizing) return; // 防止重複點擊
                   if (!availableSources || availableSources.length === 0)
                     return;
-                  // 重置取消标志
+                  // 重置取消標誌
                   cancelOptimizationRef.current = false;
                   setIsOptimizing(true);
                   preferBestSource(
@@ -394,27 +394,27 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
                     () => cancelOptimizationRef.current
                   )
                     .then((bestSource) => {
-                      // 如果已取消，则忽略结果
+                      // 如果已取消，則忽略結果
                       if (cancelOptimizationRef.current) return;
-                      // 确保bestSource有效
+                      // 確保bestSource有效
                       if (
                         bestSource &&
                         (bestSource.source !== currentSource ||
                           bestSource.id !== currentId)
                       ) {
-                        // 切换到最佳播放源
+                        // 切換到最佳播放源
                         handleSourceClick(bestSource);
                       }
                     })
                     .catch((_err: Error) => {
-                      // 静默处理错误，因为已经有UI提示
+                      // 靜默處理錯誤，因為已經有UI提示
                     })
                     .finally(() => {
                       if (!cancelOptimizationRef.current) {
                         setIsOptimizing(false);
                         if (setLoading) setLoading(false);
                       }
-                      // 重置取消标志
+                      // 重置取消標誌
                       cancelOptimizationRef.current = false;
                     });
                 }}
@@ -423,7 +423,7 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
                     ? 'opacity-50 cursor-not-allowed'
                     : 'hover:bg-blue-600 hover:scale-110 cursor-pointer'
                 }`}
-                title={isOptimizing ? '优选进行中...' : '优选播放源'}
+                title={isOptimizing ? '優選進行中...' : '優選播放源'}
               >
                 <svg
                   className='w-3.5 h-3.5'
@@ -445,17 +445,17 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
             className={`${tabClass(
               activeTab === 'watchroom'
             )} flex items-center justify-center gap-1 whitespace-nowrap`}
-            title='共同观影室'
+            title='共同觀影室'
           >
             <span>一起看</span>
           </div>
         )}
       </div>
 
-      {/* 选集 Tab 内容 */}
+      {/* 選集 Tab 內容 */}
       {activeTab === 'episodes' && (
         <>
-          {/* 分类标签 */}
+          {/* 分類標籤 */}
           <div className='mb-2 flex flex-shrink-0 items-center gap-2 border-b border-black/5 pb-1 dark:border-white/10'>
             <div
               className='flex-1 overflow-x-auto scrollbar-hide'
@@ -488,11 +488,11 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
                 })}
               </div>
             </div>
-            {/* 向上/向下按钮 */}
+            {/* 向上/向下按鈕 */}
             <button
               className='flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg text-gray-600 transition-colors hover:bg-black/5 hover:text-green-600 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-green-400'
               onClick={() => {
-                // 切换集数排序（正序/倒序）
+                // 切換集數排序（正序/倒序）
                 setDescending((prev) => !prev);
               }}
             >
@@ -512,7 +512,7 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
             </button>
           </div>
 
-          {/* 集数网格 */}
+          {/* 集數網格 */}
           <div className='scrollbar-hide flex-1 overflow-y-auto pb-1'>
             <div className='grid grid-cols-3 gap-2 sm:grid-cols-4'>
               {(() => {
@@ -539,7 +539,7 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
                       if (!title) {
                         return episodeNumber;
                       }
-                      // 如果匹配"第X集"格式，提取中间的数字
+                      // 如果匹配"第X集"格式，提取中間的數字
                       const match = title.match(/第(\d+)集/);
                       if (match) {
                         return match[1];
@@ -554,14 +554,14 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
         </>
       )}
 
-      {/* 换源 Tab 内容 */}
+      {/* 換源 Tab 內容 */}
       {activeTab === 'sources' && (
         <div className='flex h-full flex-col pt-1'>
           {sourceSearchLoading && (
             <div className='flex items-center justify-center py-8'>
               <div className='animate-spin rounded-full h-8 w-8 border-b-2 border-green-500'></div>
               <span className='ml-2 text-sm text-gray-600 dark:text-gray-300'>
-                搜索中...
+                搜尋中...
               </span>
             </div>
           )}
@@ -571,7 +571,7 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
               <div className='flex items-center'>
                 <div className='animate-spin rounded-full h-6 w-6 border-b-2 border-blue-500'></div>
                 <span className='ml-2 text-sm text-gray-600 dark:text-gray-300'>
-                  优选播放源中...
+                  優選播放源中...
                 </span>
               </div>
               <button
@@ -605,7 +605,7 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
                 <div className='text-center'>
                   <div className='text-gray-400 text-2xl mb-2'>📺</div>
                   <p className='text-sm text-gray-600 dark:text-gray-300'>
-                    暂无可用的换源
+                    暫無可用的換源
                   </p>
                 </div>
               </div>
@@ -659,15 +659,15 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
                           )}
                         </div>
 
-                        {/* 信息区域 */}
+                        {/* 資訊區域 */}
                         <div className='flex-1 min-w-0 flex flex-col justify-between h-20'>
-                          {/* 标题和分辨率 - 顶部 */}
+                          {/* 標題和解析度 - 頂部 */}
                           <div className='flex items-start justify-between gap-3 h-6'>
                             <div className='flex-1 min-w-0 relative group/title'>
                               <h3 className='font-medium text-base truncate text-gray-900 dark:text-gray-100 leading-none'>
                                 {source.title}
                               </h3>
-                              {/* 标题级别的 tooltip - 第一个元素不显示 */}
+                              {/* 標題級別的 tooltip - 第一個元素不顯示 */}
                               {index !== 0 && (
                                 <div className='absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-3 py-1 bg-gray-800 text-white text-xs rounded-md shadow-lg opacity-0 invisible group-hover/title:opacity-100 group-hover/title:visible transition-all duration-200 ease-out delay-100 whitespace-nowrap z-[500] pointer-events-none'>
                                   {source.title}
@@ -683,11 +683,11 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
                                 if (videoInfo.hasError) {
                                   return (
                                     <div className='bg-gray-500/10 dark:bg-gray-400/20 text-red-600 dark:text-red-400 px-1.5 py-0 rounded text-xs flex-shrink-0 min-w-[50px] text-center'>
-                                      检测失败
+                                      檢測失敗
                                     </div>
                                   );
                                 } else {
-                                  // 根据分辨率设置不同颜色：2K、4K为紫色，1080p、720p为绿色，其他为黄色
+                                  // 根據解析度設定不同顏色：2K、4K為紫色，1080p、720p為綠色，其他為黃色
                                   const isUltraHigh = ['4K', '2K'].includes(
                                     videoInfo.quality
                                   );
@@ -714,7 +714,7 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
                             })()}
                           </div>
 
-                          {/* 源名称和集数信息 - 垂直居中 */}
+                          {/* 源名稱和集數資訊 - 垂直居中 */}
                           <div className='flex items-center justify-between'>
                             <span className='text-xs px-2 py-1 border border-gray-500/60 rounded text-gray-700 dark:text-gray-300'>
                               {source.source_name}
@@ -726,7 +726,7 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
                             )}
                           </div>
 
-                          {/* 网络信息 - 底部 */}
+                          {/* 網路資訊 - 底部 */}
                           <div className='flex items-end h-6'>
                             {(() => {
                               const sourceKey = `${source.source}-${source.id}`;
@@ -746,9 +746,9 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
                                 } else {
                                   return (
                                     <div className='text-red-500/90 dark:text-red-400 font-medium text-xs'>
-                                      无测速数据
+                                      無測速資料
                                     </div>
-                                  ); // 占位div
+                                  ); // 佔位div
                                 }
                               }
                             })()}
@@ -768,7 +768,7 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
                     }}
                     className='w-full text-center text-xs text-gray-500 dark:text-gray-400 hover:text-green-500 dark:hover:text-green-400 transition-colors py-2'
                   >
-                    影片匹配有误？点击去搜索
+                    影片匹配有誤？點擊去搜尋
                   </button>
                 </div>
               </div>
@@ -776,9 +776,9 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
         </div>
       )}
 
-      {/* 共同观影室 Tab 内容：由播放页注入，组件本身不感知房间逻辑。
-          这里用 CSS 显隐而非条件挂载：即使停在「选集 / 换源」Tab，观影室
-          也必须保持挂载，否则带 ?room= 的邀请链接打开后不会自动入房、不会同步。 */}
+      {/* 共同觀影室 Tab 內容：由播放頁注入，元件本身不感知房間邏輯。
+          這裡用 CSS 顯隱而非條件掛載：即使停在「選集 / 換源」Tab，觀影室
+          也必須保持掛載，否則帶 ?room= 的邀請連結開啟後不會自動入房、不會同步。 */}
       {watchRoomSlot && (
         <div
           className={`min-h-0 flex-1 flex-col overflow-hidden ${

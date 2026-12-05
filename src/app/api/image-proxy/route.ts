@@ -4,7 +4,7 @@ import { fetchMediaUrl, validateMediaUrl } from '@/lib/url-guard';
 
 export const runtime = 'edge';
 
-// OrionTV 兼容接口
+// OrionTV 相容介面
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const imageUrl = searchParams.get('url');
@@ -22,7 +22,7 @@ export async function GET(request: Request) {
     const imageResponse = await fetchMediaUrl(imageUrl, {
       signal: request.signal,
       headers: {
-        // 让源站优先返回 WebP/AVIF，海报体积通常能小 30% 以上
+        // 讓源站優先返回 WebP/AVIF，海報體積通常能小 30% 以上
         Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8',
         Referer: 'https://movie.douban.com/',
         'User-Agent':
@@ -54,20 +54,20 @@ export async function GET(request: Request) {
       );
     }
 
-    // 创建响应头
+    // 建立響應頭
     const headers = new Headers();
     if (contentType) {
       headers.set('Content-Type', contentType);
     }
     headers.set('X-Content-Type-Options', 'nosniff');
 
-    // 设置缓存头（可选）
-    headers.set('Cache-Control', 'public, max-age=15720000, s-maxage=15720000'); // 缓存半年
+    // 設定快取頭（可選）
+    headers.set('Cache-Control', 'public, max-age=15720000, s-maxage=15720000'); // 快取半年
     headers.set('CDN-Cache-Control', 'public, s-maxage=15720000');
     headers.set('Vercel-CDN-Cache-Control', 'public, s-maxage=15720000');
     headers.set('Netlify-Vary', 'query');
 
-    // 直接返回图片流
+    // 直接返回圖片流
     return new Response(imageResponse.body, {
       status: 200,
       headers,

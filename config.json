@@ -6,15 +6,15 @@
       "api": "https://suoniapi.com/api.php/provide/vod"
     },
     "豪华": {
-      "name": "豪华",
+      "name": "豪華",
       "api": "https://hhzyapi.com/api.php/provide/vod"
     },
     "量子资源": {
-      "name": "量子资源",
+      "name": "量子資源",
       "api": "https://cj.lzcaiji.com/api.php/provide/vod"
     },
     "暴风": {
-      "name": "暴风",
+      "name": "暴風",
       "api": "https://bfzyapi.com/api.php/provide/vod"
     },
     "牛牛": {
@@ -26,7 +26,7 @@
       "api": "https://cj.lziapi.com/api.php/provide/vod"
     },
     "红牛": {
-      "name": "红牛",
+      "name": "紅牛",
       "api": "https://www.hongniuzy2.com/api.php/provide/vod"
     },
     "魔都": {

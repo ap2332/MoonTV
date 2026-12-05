@@ -6,7 +6,7 @@ import { fetchMediaUrl, validateMediaUrl } from '@/lib/url-guard';
 export const runtime = 'edge';
 
 /**
- * 解析M3U8文件接口
+ * 解析M3U8檔案介面
  * POST /api/m3u8/parse
  */
 export async function POST(request: NextRequest) {
@@ -17,11 +17,11 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: '缺少 m3u8 URL' }, { status: 400 });
     }
 
-    // SSRF 防护：该接口会把 url 直接回源，必须校验协议与目标主机
+    // SSRF 防護：該介面會把 url 直接回源，必須校驗協議與目標主機
     const guard = validateMediaUrl(url);
     if (!guard.ok) {
       return NextResponse.json(
-        { error: '地址不被允许', message: guard.reason },
+        { error: '地址不被允許', message: guard.reason },
         { status: 403 }
       );
     }
@@ -47,11 +47,11 @@ export async function POST(request: NextRequest) {
     });
   } catch (error) {
     // eslint-disable-next-line no-console
-    console.error('解析M3U8失败:', error);
+    console.error('解析M3U8失敗:', error);
     return NextResponse.json(
       {
-        error: '解析M3U8文件失败',
-        message: error instanceof Error ? error.message : '未知错误',
+        error: '解析M3U8檔案失敗',
+        message: error instanceof Error ? error.message : '未知錯誤',
       },
       { status: 500 }
     );
@@ -59,7 +59,7 @@ export async function POST(request: NextRequest) {
 }
 
 /**
- * 代理下载TS片段（避免CORS问题）
+ * 代理下載TS片段（避免CORS問題）
  * GET /api/m3u8/proxy?url=xxx
  */
 export async function GET(request: NextRequest) {
@@ -68,14 +68,14 @@ export async function GET(request: NextRequest) {
     const url = searchParams.get('url');
 
     if (!url) {
-      return NextResponse.json({ error: '缺少 URL 参数' }, { status: 400 });
+      return NextResponse.json({ error: '缺少 URL 引數' }, { status: 400 });
     }
 
-    // SSRF 防护：该接口会把 url 直接回源，必须校验协议与目标主机
+    // SSRF 防護：該介面會把 url 直接回源，必須校驗協議與目標主機
     const guard = validateMediaUrl(url);
     if (!guard.ok) {
       return NextResponse.json(
-        { error: '地址不被允许', message: guard.reason },
+        { error: '地址不被允許', message: guard.reason },
         { status: 403 }
       );
     }
@@ -93,7 +93,7 @@ export async function GET(request: NextRequest) {
         end < start
       ) {
         return NextResponse.json(
-          { error: '无效的 Range 请求' },
+          { error: '無效的 Range 請求' },
           { status: 400 }
         );
       }
@@ -130,11 +130,11 @@ export async function GET(request: NextRequest) {
     });
   } catch (error) {
     // eslint-disable-next-line no-console
-    console.error('代理下载失败:', error);
+    console.error('代理下載失敗:', error);
     return NextResponse.json(
       {
-        error: '下载失败',
-        message: error instanceof Error ? error.message : '未知错误',
+        error: '下載失敗',
+        message: error instanceof Error ? error.message : '未知錯誤',
       },
       { status: 500 }
     );

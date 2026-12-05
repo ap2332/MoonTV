@@ -29,14 +29,14 @@ const AlertModal = ({
   title,
   message,
   html,
-  confirmText = '确定',
+  confirmText = '確定',
   onConfirm,
   showConfirm = false,
   timer
 }: AlertModalProps) => {
   const [isVisible, setIsVisible] = useState(false);
 
-  // 控制动画状态
+  // 控制動畫狀態
   useEffect(() => {
     if (isOpen) {
       setIsVisible(true);
@@ -127,7 +127,7 @@ const AlertModal = ({
                 onClick={onClose}
                 className="px-4 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors"
               >
-                确定
+                確定
               </button>
             )}
           </div>
@@ -138,7 +138,7 @@ const AlertModal = ({
   );
 };
 
-// 导入进度弹窗组件
+// 匯入進度彈出視窗元件
 interface ImportLogItem {
   text: string;
   type: 'info' | 'success' | 'error';
@@ -150,11 +150,11 @@ interface ImportProgressModalProps {
   currentMessage: string;
   logs: ImportLogItem[];
   isError: boolean;
-  // 弹窗标题（默认“正在导入数据”）
+  // 彈出視窗標題（預設“正在匯入資料”）
   title?: string;
-  // 失败标题（默认“导入失败”）
+  // 失敗標題（預設“匯入失敗”）
   errorTitle?: string;
-  // 图标类型：import 用红色上传图标，export 用蓝色下载图标
+  // 圖示型別：import 用紅色上傳圖示，export 用藍色下載圖示
   iconType?: 'import' | 'export';
 }
 
@@ -164,13 +164,13 @@ const ImportProgressModal = ({
   currentMessage,
   logs,
   isError,
-  title = '正在导入数据',
-  errorTitle = '导入失败',
+  title = '正在匯入資料',
+  errorTitle = '匯入失敗',
   iconType = 'import',
 }: ImportProgressModalProps) => {
   const logContainerRef = useRef<HTMLDivElement>(null);
 
-  // 自动滚动到底部
+  // 自動滾動到底部
   useEffect(() => {
     if (logContainerRef.current) {
       logContainerRef.current.scrollTop = logContainerRef.current.scrollHeight;
@@ -204,7 +204,7 @@ const ImportProgressModal = ({
             </h3>
           </div>
 
-          {/* 进度条 */}
+          {/* 進度條 */}
           <div className="mb-4">
             <div className="flex justify-between text-xs text-gray-500 dark:text-gray-400 mb-1">
               <span className="truncate mr-2">{currentMessage}</span>
@@ -224,13 +224,13 @@ const ImportProgressModal = ({
             </div>
           </div>
 
-          {/* 日志列表 */}
+          {/* 日誌列表 */}
           <div
             ref={logContainerRef}
             className="h-48 overflow-y-auto bg-gray-50 dark:bg-gray-900 rounded-lg p-3 text-xs font-mono space-y-1"
           >
             {logs.length === 0 ? (
-              <div className="text-gray-400 dark:text-gray-500">准备中...</div>
+              <div className="text-gray-400 dark:text-gray-500">準備中...</div>
             ) : (
               logs.map((log, index) => (
                 <div
@@ -278,20 +278,20 @@ const DataMigration = ({ onRefreshConfig }: DataMigrationProps) => {
   });
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // 导入进度状态
+  // 匯入進度狀態
   const [importProgress, setImportProgress] = useState({
     isOpen: false,
     percent: 0,
-    currentMessage: '准备导入...',
+    currentMessage: '準備匯入...',
     logs: [] as ImportLogItem[],
     isError: false,
   });
 
-  // 导出进度状态
+  // 匯出進度狀態
   const [exportProgress, setExportProgress] = useState({
     isOpen: false,
     percent: 0,
-    currentMessage: '准备导出...',
+    currentMessage: '準備匯出...',
     logs: [] as ImportLogItem[],
     isError: false,
   });
@@ -304,7 +304,7 @@ const DataMigration = ({ onRefreshConfig }: DataMigrationProps) => {
     setAlertModal(prev => ({ ...prev, isOpen: false }));
   };
 
-  // 追加导入日志
+  // 追加匯入日誌
   const appendImportLog = (text: string, type: ImportLogItem['type'] = 'info') => {
     setImportProgress(prev => ({
       ...prev,
@@ -312,7 +312,7 @@ const DataMigration = ({ onRefreshConfig }: DataMigrationProps) => {
     }));
   };
 
-  // 更新导入进度
+  // 更新匯入進度
   const updateImportProgress = (percent: number, currentMessage: string) => {
     setImportProgress(prev => ({
       ...prev,
@@ -321,7 +321,7 @@ const DataMigration = ({ onRefreshConfig }: DataMigrationProps) => {
     }));
   };
 
-  // 追加导出日志
+  // 追加匯出日誌
   const appendExportLog = (text: string, type: ImportLogItem['type'] = 'info') => {
     setExportProgress(prev => ({
       ...prev,
@@ -329,7 +329,7 @@ const DataMigration = ({ onRefreshConfig }: DataMigrationProps) => {
     }));
   };
 
-  // 更新导出进度
+  // 更新匯出進度
   const updateExportProgress = (percent: number, currentMessage: string) => {
     setExportProgress(prev => ({
       ...prev,
@@ -338,22 +338,22 @@ const DataMigration = ({ onRefreshConfig }: DataMigrationProps) => {
     }));
   };
 
-  // 导出数据（SSE 流式响应，实时显示导出进度）
+  // 匯出資料（SSE 流式響應，實時顯示匯出進度）
   const handleExport = async () => {
     if (!exportPassword.trim()) {
       showAlert({
         type: 'error',
-        title: '错误',
-        message: '请输入加密密码',
+        title: '錯誤',
+        message: '請輸入加密密碼',
       });
       return;
     }
 
-    // 打开导出进度弹窗
+    // 開啟匯出進度彈出視窗
     setExportProgress({
       isOpen: true,
       percent: 0,
-      currentMessage: '准备导出...',
+      currentMessage: '準備匯出...',
       logs: [],
       isError: false,
     });
@@ -371,24 +371,24 @@ const DataMigration = ({ onRefreshConfig }: DataMigrationProps) => {
         }),
       });
 
-      // 如果返回的不是 SSE 流（如 JSON 错误），则按普通 JSON 处理
+      // 如果返回的不是 SSE 流（如 JSON 錯誤），則按普通 JSON 處理
       const contentType = response.headers.get('content-type') || '';
       if (!contentType.includes('text/event-stream')) {
-        let errorMsg = `导出失败: ${response.status}`;
+        let errorMsg = `匯出失敗: ${response.status}`;
         try {
           const errData = await response.json();
           errorMsg = errData.error || errorMsg;
         } catch {
-          // 忽略解析错误
+          // 忽略解析錯誤
         }
         throw new Error(errorMsg);
       }
 
       if (!response.body) {
-        throw new Error('浏览器不支持流式读取');
+        throw new Error('瀏覽器不支援流式讀取');
       }
 
-      // 读取 SSE 流
+      // 讀取 SSE 流
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
       let buffer = '';
@@ -408,7 +408,7 @@ const DataMigration = ({ onRefreshConfig }: DataMigrationProps) => {
 
         // 按空行分割 SSE 事件
         const events = buffer.split('\n\n');
-        buffer = events.pop() || ''; // 保留最后一个不完整的事件
+        buffer = events.pop() || ''; // 保留最後一個不完整的事件
 
         for (const event of events) {
           const dataLine = event.split('\n').find(line => line.startsWith('data:'));
@@ -430,7 +430,7 @@ const DataMigration = ({ onRefreshConfig }: DataMigrationProps) => {
               appendExportLog(data.message || '');
               break;
             case 'user':
-              // 更新进度条（user 事件携带 percent），并显示当前用户
+              // 更新進度條（user 事件攜帶 percent），並顯示當前使用者
               if (typeof data.percent === 'number') {
                 updateExportProgress(data.percent, data.message || '');
               } else {
@@ -442,7 +442,7 @@ const DataMigration = ({ onRefreshConfig }: DataMigrationProps) => {
               appendExportLog(data.message || '');
               break;
             case 'detail':
-              // 仅更新消息，保留进度条百分比
+              // 僅更新訊息，保留進度條百分比
               setExportProgress(prev => ({
                 ...prev,
                 currentMessage: data.message || '',
@@ -451,28 +451,28 @@ const DataMigration = ({ onRefreshConfig }: DataMigrationProps) => {
               break;
             case 'file_start':
               filename = data.filename || filename;
-              updateExportProgress(data.percent ?? 95, '正在生成备份文件...');
-              appendExportLog(`生成备份文件: ${filename}`);
+              updateExportProgress(data.percent ?? 95, '正在生成備份檔案...');
+              appendExportLog(`生成備份檔案: ${filename}`);
               break;
             case 'chunk':
-              // 拼接加密数据分块
+              // 拼接加密資料分塊
               fileData += data.data || '';
               break;
             case 'file_end':
-              updateExportProgress(data.percent ?? 100, '文件生成完成，准备下载...');
+              updateExportProgress(data.percent ?? 100, '檔案生成完成，準備下載...');
               break;
             case 'error':
               setExportProgress(prev => ({
                 ...prev,
                 isError: true,
-                currentMessage: data.message || '导出失败',
+                currentMessage: data.message || '匯出失敗',
               }));
-              appendExportLog(`错误: ${data.message || '导出失败'}`, 'error');
-              throw new Error(data.message || '导出失败');
+              appendExportLog(`錯誤: ${data.message || '匯出失敗'}`, 'error');
+              throw new Error(data.message || '匯出失敗');
             case 'done':
               exportDone = true;
-              updateExportProgress(100, '导出完成');
-              appendExportLog('导出完成', 'success');
+              updateExportProgress(100, '匯出完成');
+              appendExportLog('匯出完成', 'success');
               break;
             default:
               break;
@@ -480,12 +480,12 @@ const DataMigration = ({ onRefreshConfig }: DataMigrationProps) => {
         }
       }
 
-      // 流结束后，如果成功则触发文件下载
+      // 流結束後，如果成功則觸發檔案下載
       if (exportDone && fileData) {
-        // 关闭进度弹窗
+        // 關閉進度彈出視窗
         setExportProgress(prev => ({ ...prev, isOpen: false }));
 
-        // 下载文件（加密数据为 base64 字符串文本）
+        // 下載檔案（加密資料為 base64 字串文字）
         const blob = new Blob([fileData], { type: 'application/octet-stream' });
         const url = window.URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -502,31 +502,31 @@ const DataMigration = ({ onRefreshConfig }: DataMigrationProps) => {
 
         showAlert({
           type: 'success',
-          title: '导出成功',
-          message: '数据已成功导出，请妥善保管备份文件和密码',
+          title: '匯出成功',
+          message: '資料已成功匯出，請妥善保管備份檔案和密碼',
           timer: 3000,
         });
 
         setExportPassword('');
       } else {
-        // 流结束但没有 done 事件（异常中断）
-        setExportProgress(prev => ({ ...prev, isError: true, currentMessage: '导出中断' }));
-        appendExportLog('导出中断，未收到完成信号', 'error');
+        // 流結束但沒有 done 事件（異常中斷）
+        setExportProgress(prev => ({ ...prev, isError: true, currentMessage: '匯出中斷' }));
+        appendExportLog('匯出中斷，未收到完成訊號', 'error');
       }
     } catch (error) {
-      // 错误时保持进度弹窗打开并显示错误
+      // 錯誤時保持進度彈出視窗開啟並顯示錯誤
       setExportProgress(prev => ({
         ...prev,
         isError: true,
-        currentMessage: error instanceof Error ? error.message : '导出过程中发生错误',
+        currentMessage: error instanceof Error ? error.message : '匯出過程中發生錯誤',
       }));
-      appendExportLog(error instanceof Error ? error.message : '导出过程中发生错误', 'error');
+      appendExportLog(error instanceof Error ? error.message : '匯出過程中發生錯誤', 'error');
     } finally {
       setIsExporting(false);
     }
   };
 
-  // 文件选择处理
+  // 檔案選擇處理
   const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
@@ -534,13 +534,13 @@ const DataMigration = ({ onRefreshConfig }: DataMigrationProps) => {
     }
   };
 
-  // 导入数据（SSE 流式读取进度）
+  // 匯入資料（SSE 流式讀取進度）
   const handleImport = async () => {
     if (!selectedFile) {
       showAlert({
         type: 'error',
-        title: '错误',
-        message: '请选择备份文件',
+        title: '錯誤',
+        message: '請選擇備份檔案',
       });
       return;
     }
@@ -548,17 +548,17 @@ const DataMigration = ({ onRefreshConfig }: DataMigrationProps) => {
     if (!importPassword.trim()) {
       showAlert({
         type: 'error',
-        title: '错误',
-        message: '请输入解密密码',
+        title: '錯誤',
+        message: '請輸入解密密碼',
       });
       return;
     }
 
-    // 打开进度弹窗
+    // 開啟進度彈出視窗
     setImportProgress({
       isOpen: true,
       percent: 0,
-      currentMessage: '准备导入...',
+      currentMessage: '準備匯入...',
       logs: [],
       isError: false,
     });
@@ -575,24 +575,24 @@ const DataMigration = ({ onRefreshConfig }: DataMigrationProps) => {
         body: formData,
       });
 
-      // 如果返回的不是 SSE 流（如 JSON 错误），则按普通 JSON 处理
+      // 如果返回的不是 SSE 流（如 JSON 錯誤），則按普通 JSON 處理
       const contentType = response.headers.get('content-type') || '';
       if (!contentType.includes('text/event-stream')) {
-        let errorMsg = `导入失败: ${response.status}`;
+        let errorMsg = `匯入失敗: ${response.status}`;
         try {
           const errData = await response.json();
           errorMsg = errData.error || errorMsg;
         } catch {
-          // 忽略解析错误
+          // 忽略解析錯誤
         }
         throw new Error(errorMsg);
       }
 
       if (!response.body) {
-        throw new Error('浏览器不支持流式读取');
+        throw new Error('瀏覽器不支援流式讀取');
       }
 
-      // 读取 SSE 流
+      // 讀取 SSE 流
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
       let buffer = '';
@@ -610,7 +610,7 @@ const DataMigration = ({ onRefreshConfig }: DataMigrationProps) => {
 
         // 按空行分割 SSE 事件
         const events = buffer.split('\n\n');
-        buffer = events.pop() || ''; // 保留最后一个不完整的事件
+        buffer = events.pop() || ''; // 保留最後一個不完整的事件
 
         for (const event of events) {
           const dataLine = event.split('\n').find(line => line.startsWith('data:'));
@@ -632,7 +632,7 @@ const DataMigration = ({ onRefreshConfig }: DataMigrationProps) => {
               appendImportLog(data.message || '');
               break;
             case 'user':
-              // 仅更新当前消息，保留进度条百分比（user 事件不携带 percent）
+              // 僅更新當前訊息，保留進度條百分比（user 事件不攜帶 percent）
               setImportProgress(prev => ({
                 ...prev,
                 currentMessage: data.message || '',
@@ -640,8 +640,8 @@ const DataMigration = ({ onRefreshConfig }: DataMigrationProps) => {
               appendImportLog(data.message || '');
               break;
             case 'detail':
-              // 显示当前正在导入的具体内容（仅更新消息，保留进度条百分比不变，
-              // 避免用闭包中的旧 percent 覆盖实时进度导致进度条跳回 0）
+              // 顯示當前正在匯入的具體內容（僅更新訊息，保留進度條百分比不變，
+              // 避免用閉包中的舊 percent 覆蓋實時進度導致進度條跳回 0）
               setImportProgress(prev => ({
                 ...prev,
                 currentMessage: data.message || '',
@@ -649,7 +649,7 @@ const DataMigration = ({ onRefreshConfig }: DataMigrationProps) => {
               appendImportLog(data.message || '');
               break;
             case 'progress':
-              // 更新进度条（使用服务端计算的 percent）
+              // 更新進度條（使用服務端計算的 percent）
               if (typeof data.percent === 'number') {
                 updateImportProgress(data.percent, data.message || `${data.dataType || ''} ${data.done}/${data.total}`);
               }
@@ -658,14 +658,14 @@ const DataMigration = ({ onRefreshConfig }: DataMigrationProps) => {
               setImportProgress(prev => ({
                 ...prev,
                 isError: true,
-                currentMessage: data.message || '导入失败',
+                currentMessage: data.message || '匯入失敗',
               }));
-              appendImportLog(`错误: ${data.message || '导入失败'}`, 'error');
-              throw new Error(data.message || '导入失败');
+              appendImportLog(`錯誤: ${data.message || '匯入失敗'}`, 'error');
+              throw new Error(data.message || '匯入失敗');
             case 'done':
               importResult = data;
-              updateImportProgress(100, '导入完成');
-              appendImportLog('导入完成', 'success');
+              updateImportProgress(100, '匯入完成');
+              appendImportLog('匯入完成', 'success');
               break;
             default:
               break;
@@ -673,53 +673,53 @@ const DataMigration = ({ onRefreshConfig }: DataMigrationProps) => {
         }
       }
 
-      // 流结束后，如果成功则显示成功弹窗
+      // 流結束後，如果成功則顯示成功彈出視窗
       if (importResult) {
         setImportProgress(prev => ({ ...prev, isOpen: false }));
         showAlert({
           type: 'success',
-          title: '导入成功',
+          title: '匯入成功',
           html: `
             <div class="text-left">
-              <p><strong>导入完成！</strong></p>
-              <p class="mt-2">导入的用户数量: ${importResult.importedUsers}</p>
-              <p>备份时间: ${new Date(importResult.timestamp).toLocaleString('zh-CN')}</p>
-              <p>服务器版本: ${importResult.serverVersion || '未知版本'}</p>
-              <p class="mt-3 text-orange-600">请刷新页面以查看最新数据。</p>
+              <p><strong>匯入完成！</strong></p>
+              <p class="mt-2">匯入的使用者數量: ${importResult.importedUsers}</p>
+              <p>備份時間: ${new Date(importResult.timestamp).toLocaleString('zh-TW')}</p>
+              <p>伺服器版本: ${importResult.serverVersion || '未知版本'}</p>
+              <p class="mt-3 text-orange-600">請重新整理頁面以檢視最新資料。</p>
             </div>
           `,
-          confirmText: '刷新页面',
+          confirmText: '重新整理頁面',
           showConfirm: true,
           onConfirm: async () => {
-            // 清理状态
+            // 清理狀態
             setSelectedFile(null);
             setImportPassword('');
             if (fileInputRef.current) {
               fileInputRef.current.value = '';
             }
 
-            // 刷新配置
+            // 重新整理設定
             if (onRefreshConfig) {
               await onRefreshConfig();
             }
 
-            // 刷新页面
+            // 重新整理頁面
             window.location.reload();
           },
         });
       } else {
-        // 流结束但没有 done 事件（异常中断）
-        setImportProgress(prev => ({ ...prev, isError: true, currentMessage: '导入中断' }));
-        appendImportLog('导入中断，未收到完成信号', 'error');
+        // 流結束但沒有 done 事件（異常中斷）
+        setImportProgress(prev => ({ ...prev, isError: true, currentMessage: '匯入中斷' }));
+        appendImportLog('匯入中斷，未收到完成訊號', 'error');
       }
     } catch (error) {
-      // 错误时保持进度弹窗打开并显示错误，同时关闭导入状态
+      // 錯誤時保持進度彈出視窗開啟並顯示錯誤，同時關閉匯入狀態
       setImportProgress(prev => ({
         ...prev,
         isError: true,
-        currentMessage: error instanceof Error ? error.message : '导入过程中发生错误',
+        currentMessage: error instanceof Error ? error.message : '匯入過程中發生錯誤',
       }));
-      appendImportLog(error instanceof Error ? error.message : '导入过程中发生错误', 'error');
+      appendImportLog(error instanceof Error ? error.message : '匯入過程中發生錯誤', 'error');
     } finally {
       setIsImporting(false);
     }
@@ -728,66 +728,66 @@ const DataMigration = ({ onRefreshConfig }: DataMigrationProps) => {
   return (
     <>
       <div className="max-w-6xl mx-auto space-y-6">
-        {/* 简洁警告提示 */}
+        {/* 簡潔警告提示 */}
         <div className="flex items-center gap-3 p-4 border border-amber-200 dark:border-amber-700 rounded-lg bg-amber-50/30 dark:bg-amber-900/5">
           <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-400 flex-shrink-0" />
           <p className="text-sm text-amber-800 dark:text-amber-200">
-            数据迁移操作请谨慎，确保已备份重要数据
+            資料遷移操作請謹慎，確保已備份重要資料
           </p>
         </div>
 
-        {/* 主要操作区域 - 响应式布局 */}
+        {/* 主要操作區域 - 響應式佈局 */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* 数据导出 */}
+          {/* 資料匯出 */}
           <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-6 bg-white dark:bg-gray-800 hover:shadow-sm transition-shadow flex flex-col">
             <div className="flex items-center gap-3 mb-6">
               <div className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-900/20 flex items-center justify-center">
                 <Download className="w-4 h-4 text-blue-600 dark:text-blue-400" />
               </div>
               <div>
-                <h3 className="font-semibold text-gray-900 dark:text-gray-100">数据导出</h3>
-                <p className="text-sm text-gray-600 dark:text-gray-400">创建加密备份文件</p>
+                <h3 className="font-semibold text-gray-900 dark:text-gray-100">資料匯出</h3>
+                <p className="text-sm text-gray-600 dark:text-gray-400">建立加密備份檔案</p>
               </div>
             </div>
 
             <div className="flex-1 flex flex-col">
               <div className="space-y-4">
-                {/* 密码输入 */}
+                {/* 密碼輸入 */}
                 <div>
                   <label className="flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                     <Lock className="w-4 h-4" />
-                    加密密码
+                    加密密碼
                   </label>
                   <input
                     type="password"
                     value={exportPassword}
                     onChange={(e) => setExportPassword(e.target.value)}
-                    placeholder="设置强密码保护备份文件"
+                    placeholder="設定強密碼保護備份檔案"
                     className="w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
                     disabled={isExporting}
                   />
                   <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                    导入时需要使用相同密码
+                    匯入時需要使用相同密碼
                   </p>
                 </div>
 
-                {/* 备份内容列表 */}
+                {/* 備份內容列表 */}
                 <div className="text-xs text-gray-600 dark:text-gray-400 space-y-1">
-                  <p className="font-medium text-gray-700 dark:text-gray-300 mb-2">备份内容：</p>
+                  <p className="font-medium text-gray-700 dark:text-gray-300 mb-2">備份內容：</p>
                   <div className="grid grid-cols-2 gap-1">
-                    <div>• 管理配置</div>
-                    <div>• 用户数据</div>
-                    <div>• 播放记录</div>
-                    <div>• 收藏夹</div>
-                    <div>• 追更</div>
-                    <div>• 今日新更</div>
-                    <div>• 搜索历史</div>
-                    <div>• 跳过片头片尾</div>
+                    <div>• 管理設定</div>
+                    <div>• 使用者資料</div>
+                    <div>• 播放紀錄</div>
+                    <div>• 收藏</div>
+                    <div>• 追蹤</div>
+                    <div>• 今日更新</div>
+                    <div>• 搜尋紀錄</div>
+                    <div>• 跳過片頭片尾</div>
                   </div>
                 </div>
               </div>
 
-              {/* 导出按钮 */}
+              {/* 匯出按鈕 */}
               <button
                 onClick={handleExport}
                 disabled={isExporting || !exportPassword.trim()}
@@ -799,37 +799,37 @@ const DataMigration = ({ onRefreshConfig }: DataMigrationProps) => {
                 {isExporting ? (
                   <div className="flex items-center justify-center gap-2">
                     <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                    导出中...
+                    匯出中...
                   </div>
                 ) : (
                   <div className="flex items-center justify-center gap-2">
                     <Download className="w-4 h-4" />
-                    导出数据
+                    匯出資料
                   </div>
                 )}
               </button>
             </div>
           </div>
 
-          {/* 数据导入 */}
+          {/* 資料匯入 */}
           <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-6 bg-white dark:bg-gray-800 hover:shadow-sm transition-shadow flex flex-col">
             <div className="flex items-center gap-3 mb-6">
               <div className="w-8 h-8 rounded-lg bg-red-50 dark:bg-red-900/20 flex items-center justify-center">
                 <Upload className="w-4 h-4 text-red-600 dark:text-red-400" />
               </div>
               <div>
-                <h3 className="font-semibold text-gray-900 dark:text-gray-100">数据导入</h3>
-                <p className="text-sm text-red-600 dark:text-red-400">⚠️ 将清空现有数据</p>
+                <h3 className="font-semibold text-gray-900 dark:text-gray-100">資料匯入</h3>
+                <p className="text-sm text-red-600 dark:text-red-400">⚠️ 將清除現有資料</p>
               </div>
             </div>
 
             <div className="flex-1 flex flex-col">
               <div className="space-y-4">
-                {/* 文件选择 */}
+                {/* 檔案選擇 */}
                 <div>
                   <label className="flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                     <FileCheck className="w-4 h-4" />
-                    备份文件
+                    備份檔案
                     {selectedFile && (
                       <span className="ml-auto text-xs text-green-600 dark:text-green-400 font-normal">
                         {selectedFile.name} ({(selectedFile.size / 1024).toFixed(1)} KB)
@@ -846,24 +846,24 @@ const DataMigration = ({ onRefreshConfig }: DataMigrationProps) => {
                   />
                 </div>
 
-                {/* 密码输入 */}
+                {/* 密碼輸入 */}
                 <div>
                   <label className="flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                     <Lock className="w-4 h-4" />
-                    解密密码
+                    解密密碼
                   </label>
                   <input
                     type="password"
                     value={importPassword}
                     onChange={(e) => setImportPassword(e.target.value)}
-                    placeholder="输入导出时的加密密码"
+                    placeholder="輸入匯出時的加密密碼"
                     className="w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-red-500 focus:border-red-500 transition-colors"
                     disabled={isImporting}
                   />
                 </div>
               </div>
 
-              {/* 导入按钮 */}
+              {/* 匯入按鈕 */}
               <button
                 onClick={handleImport}
                 disabled={isImporting || !selectedFile || !importPassword.trim()}
@@ -875,12 +875,12 @@ const DataMigration = ({ onRefreshConfig }: DataMigrationProps) => {
                 {isImporting ? (
                   <div className="flex items-center justify-center gap-2">
                     <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                    导入中...
+                    匯入中...
                   </div>
                 ) : (
                   <div className="flex items-center justify-center gap-2">
                     <Upload className="w-4 h-4" />
-                    导入数据
+                    匯入資料
                   </div>
                 )}
               </button>
@@ -889,7 +889,7 @@ const DataMigration = ({ onRefreshConfig }: DataMigrationProps) => {
         </div>
       </div>
 
-      {/* 弹窗组件 */}
+      {/* 彈出視窗元件 */}
       <AlertModal
         isOpen={alertModal.isOpen}
         onClose={hideAlert}
@@ -903,7 +903,7 @@ const DataMigration = ({ onRefreshConfig }: DataMigrationProps) => {
         timer={alertModal.timer}
       />
 
-      {/* 导入进度弹窗 */}
+      {/* 匯入進度彈出視窗 */}
       <ImportProgressModal
         isOpen={importProgress.isOpen}
         percent={importProgress.percent}
@@ -912,15 +912,15 @@ const DataMigration = ({ onRefreshConfig }: DataMigrationProps) => {
         isError={importProgress.isError}
       />
 
-      {/* 导出进度弹窗 */}
+      {/* 匯出進度彈出視窗 */}
       <ImportProgressModal
         isOpen={exportProgress.isOpen}
         percent={exportProgress.percent}
         currentMessage={exportProgress.currentMessage}
         logs={exportProgress.logs}
         isError={exportProgress.isError}
-        title="正在导出数据"
-        errorTitle="导出失败"
+        title="正在匯出資料"
+        errorTitle="匯出失敗"
         iconType="export"
       />
     </>

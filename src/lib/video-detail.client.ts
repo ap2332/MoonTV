@@ -3,8 +3,8 @@
 import { memoizeAsync } from './async-cache';
 
 /**
- * 播放源简介获取（浏览器端）。
- * 简介来自播放源搜索结果中的 `vod_content`，与播放页保持一致。
+ * 播放源簡介獲取（瀏覽器端）。
+ * 簡介來自播放源搜尋結果中的 `vod_content`，與播放頁保持一致。
  */
 async function requestVideoDesc(
   source: string,
@@ -12,7 +12,7 @@ async function requestVideoDesc(
   title: string
 ): Promise<string> {
   const controller = new AbortController();
-  // 搜索单源可能较慢，留出比详情接口更长的等待时间
+  // 搜尋單源可能較慢，留出比詳情介面更長的等待時間
   const timeoutId = setTimeout(() => controller.abort(), 15000);
 
   try {

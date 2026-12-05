@@ -1,12 +1,12 @@
-/** 搜索结果源级并发的默认值（用户设置缺失时使用）。 */
+/** 搜尋結果源級併發的預設值（使用者設定缺失時使用）。 */
 export const DEFAULT_SEARCH_CONCURRENCY = 6;
 
-/** 搜索结果源级并发的上限，避免单个请求开出过多上游连接。 */
+/** 搜尋結果源級併發的上限，避免單個請求開出過多上游連線。 */
 export const MAX_SEARCH_CONCURRENCY = 20;
 
 /**
- * 把任意输入收敛到合法的并发区间 [1, MAX_SEARCH_CONCURRENCY]。
- * 空值、非数字、0 与负数视为未设置，回退默认值。
+ * 把任意輸入收斂到合法的併發區間 [1, MAX_SEARCH_CONCURRENCY]。
+ * 空值、非數字、0 與負數視為未設定，回退預設值。
  */
 export function clampSearchConcurrency(value: unknown): number {
   const parsed =
@@ -24,8 +24,8 @@ export function clampSearchConcurrency(value: unknown): number {
 }
 
 /**
- * 从 localStorage 读取用户设置的搜索并发数。
- * 服务端或读取异常时回退默认值。
+ * 從 localStorage 讀取使用者設定的搜尋併發數。
+ * 服務端或讀取異常時回退預設值。
  */
 export function getSearchConcurrency(): number {
   if (typeof window === 'undefined') {
@@ -40,10 +40,10 @@ export function getSearchConcurrency(): number {
 }
 
 /**
- * 以受限并发执行异步任务，返回值顺序与输入顺序一致。
+ * 以受限併發執行非同步任務，返回值順序與輸入順序一致。
  *
- * 任一任务抛错时整体 reject；如果希望“单项失败不影响其他项”，
- * 请在任务内部自行捕获异常并返回兜底值。
+ * 任一任務拋錯時整體 reject；如果希望“單項失敗不影響其他項”，
+ * 請在任務內部自行捕獲異常並返回兜底值。
  */
 export async function mapWithConcurrency<T, R>(
   items: readonly T[],
@@ -52,7 +52,7 @@ export async function mapWithConcurrency<T, R>(
 ): Promise<R[]> {
   if (items.length === 0) return [];
 
-  // 非法/过小的上限退化为串行，上限也不会超过任务总数。
+  // 非法/過小的上限退化為序列，上限也不會超過任務總數。
   const concurrency = Math.max(
     1,
     Math.min(Math.floor(limit) || 1, items.length)

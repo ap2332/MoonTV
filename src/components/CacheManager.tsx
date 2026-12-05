@@ -39,20 +39,20 @@ function formatBytes(bytes: number): string {
 
 function normalizeSourceName(source?: string): string {
   const value = source?.trim();
-  if (!value) return '未知来源';
+  if (!value) return '未知來源';
 
   if (/^https?:\/\//i.test(value)) {
     try {
       const host = new URL(value).hostname.replace(/^www\./i, '');
-      return host || '未知来源';
+      return host || '未知來源';
     } catch {
-      return '未知来源';
+      return '未知來源';
     }
   }
 
   if (value.includes('.') && !/\s/.test(value)) {
     const host = value.replace(/^www\./i, '').split('.')[0];
-    return host || '未知来源';
+    return host || '未知來源';
   }
 
   return value;
@@ -76,7 +76,7 @@ interface CacheManagerProps {
 }
 
 /**
- * 视频缓存管理面板：展示每个已缓存剧集的占用，支持按剧集删除或一键清空。
+ * 影片快取管理面板：展示每個已快取影集的佔用，支援按影集刪除或一鍵清除。
  */
 export default function CacheManager({ isOpen, onClose }: CacheManagerProps) {
   const [episodes, setEpisodes] = useState<EpisodeCacheStat[]>([]);
@@ -97,7 +97,7 @@ export default function CacheManager({ isOpen, onClose }: CacheManagerProps) {
       setRecords(segments);
       setTotalBytes(segments.reduce((sum, record) => sum + record.bytes, 0));
     } catch {
-      // 暂时无法读取存储时保留上次展示结果。
+      // 暫時無法讀取儲存時保留上次展示結果。
     } finally {
       if (!silent) setLoading(false);
     }
@@ -127,20 +127,20 @@ export default function CacheManager({ isOpen, onClose }: CacheManagerProps) {
   return (
     <div className='fixed inset-0 z-[3000] flex items-center justify-center bg-black/50 p-4'>
       <div className='w-full max-w-lg max-h-[80vh] flex flex-col rounded-2xl bg-white dark:bg-gray-800 shadow-xl'>
-        {/* 头部 */}
+        {/* 頭部 */}
         <div className='flex items-center justify-between border-b border-gray-200/60 dark:border-gray-700/60 px-5 py-4'>
           <div>
             <h2 className='text-base font-medium text-gray-900 dark:text-gray-100'>
-              视频缓存管理
+              影片快取管理
             </h2>
             <p className='text-xs text-gray-500 dark:text-gray-400 mt-0.5'>
-              共占用 {formatBytes(totalBytes)}
+              共佔用 {formatBytes(totalBytes)}
             </p>
           </div>
           <button
             onClick={onClose}
             className='rounded-full p-1.5 text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700'
-            aria-label='关闭'
+            aria-label='關閉'
           >
             <X className='h-5 w-5' />
           </button>
@@ -149,17 +149,17 @@ export default function CacheManager({ isOpen, onClose }: CacheManagerProps) {
         <div className='flex items-center justify-between gap-4 border-b border-gray-200/60 px-5 py-3 dark:border-gray-700/60'>
           <div>
             <div className='text-sm text-gray-900 dark:text-gray-100'>
-              切集/换片自动清空
+              切集/換片自動清除
             </div>
             <p className='mt-1 text-xs text-gray-500 dark:text-gray-400'>
-              切换集数或换片时清理其他缓存，保留当前集和下一集预热
+              切換集數或換片時清理其他快取，保留當前集和下一集預熱
             </p>
           </div>
           <button
             type='button'
             role='switch'
             aria-checked={autoClear}
-            aria-label='切集/换片自动清空'
+            aria-label='切集/換片自動清除'
             onClick={() => {
               const enabled = !autoClear;
               saveCacheSettings({ autoClearOnEpisodeChange: enabled });
@@ -181,11 +181,11 @@ export default function CacheManager({ isOpen, onClose }: CacheManagerProps) {
         <div className='flex-1 overflow-y-auto px-5 py-4'>
           {loading ? (
             <div className='py-10 text-center text-sm text-gray-400'>
-              加载中...
+              載入中...
             </div>
           ) : episodes.length === 0 ? (
             <div className='py-10 text-center text-sm text-gray-400'>
-              暂无缓存内容
+              暫無快取內容
             </div>
           ) : (
             <ul className='space-y-2'>
@@ -219,7 +219,7 @@ export default function CacheManager({ isOpen, onClose }: CacheManagerProps) {
                         <div className='mt-0.5 whitespace-normal text-xs leading-5 text-gray-500 [overflow-wrap:anywhere] dark:text-gray-400'>
                           {ep.segments} 片段 · {formatBytes(ep.bytes)}
                           {coveredSeconds > 0 &&
-                            ` · 已覆盖 ${formatCacheTime(coveredSeconds)}`}
+                            ` · 已覆蓋 ${formatCacheTime(coveredSeconds)}`}
                         </div>
                         <button
                           type='button'
@@ -234,15 +234,15 @@ export default function CacheManager({ isOpen, onClose }: CacheManagerProps) {
                           className='mt-1 text-xs text-green-600 hover:text-green-700 dark:text-green-400'
                         >
                           {expandedEpisode === ep.episodeKey
-                            ? '收起详情'
-                            : '缓存详情'}
+                            ? '收起詳情'
+                            : '快取詳情'}
                         </button>
                       </div>
                       <button
                         onClick={() => handleDeleteEpisode(ep.episodeKey)}
                         className='shrink-0 rounded-full p-1.5 text-gray-400 hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-900/30'
-                        aria-label='删除该剧集缓存'
-                        title='删除该剧集缓存'
+                        aria-label='刪除該影集快取'
+                        title='刪除該影集快取'
                       >
                         <Trash2 className='h-4 w-4' />
                       </button>
@@ -266,7 +266,7 @@ export default function CacheManager({ isOpen, onClose }: CacheManagerProps) {
                         {unknownCount > 0 && (
                           <p className='text-gray-400'>
                             {unknownCount}{' '}
-                            个旧片段暂无时间信息，播放该集后自动补齐
+                            箇舊片段暫無時間資訊，播放該集後自動補齊
                           </p>
                         )}
                       </div>
@@ -285,7 +285,7 @@ export default function CacheManager({ isOpen, onClose }: CacheManagerProps) {
             disabled={episodes.length === 0}
             className='w-full rounded-lg bg-red-500 py-2 text-sm font-medium text-white hover:bg-red-600 disabled:opacity-40'
           >
-            清空全部缓存
+            清除全部快取
           </button>
         </div>
       </div>

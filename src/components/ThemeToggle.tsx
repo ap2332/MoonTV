@@ -17,10 +17,10 @@ export function ThemeToggle() {
     if (!meta) {
       const meta = document.createElement('meta');
       meta.name = 'theme-color';
-      meta.content = theme === 'dark' ? '#0c111c' : '#f9fbfe';
+      meta.content = theme === 'dark' ? '#15191e' : '#f3f5f7';
       document.head.appendChild(meta);
     } else {
-      meta.setAttribute('content', theme === 'dark' ? '#0c111c' : '#f9fbfe');
+      meta.setAttribute('content', theme === 'dark' ? '#15191e' : '#f3f5f7');
     }
   };
 
@@ -28,7 +28,7 @@ export function ThemeToggle() {
     setMounted(true);
   }, []);
 
-  // 监听主题变化和路由变化，确保主题色始终同步
+  // 監聽主題變化和路由變化，確保主題色始終同步
   useEffect(() => {
     if (mounted) {
       setThemeColor(resolvedTheme);
@@ -36,12 +36,12 @@ export function ThemeToggle() {
   }, [mounted, resolvedTheme, pathname]);
 
   if (!mounted) {
-    // 渲染一个占位符以避免布局偏移
+    // 渲染一個佔位符以避免佈局偏移
     return <div className='w-8 h-8' />;
   }
 
   const toggleTheme = () => {
-    // 检查浏览器是否支持 View Transitions API
+    // 檢查瀏覽器是否支援 View Transitions API
     const targetTheme = resolvedTheme === 'dark' ? 'light' : 'dark';
     setThemeColor(targetTheme);
     if (!(document as any).startViewTransition) {
@@ -58,7 +58,7 @@ export function ThemeToggle() {
     <button
       onClick={toggleTheme}
       className='w-8 h-8 p-1.5 rounded-full flex items-center justify-center text-gray-600 hover:bg-gray-200/50 dark:text-gray-300 dark:hover:bg-gray-700/50 transition-colors'
-      aria-label='Toggle theme'
+      aria-label='切換深淺色主題'
     >
       {resolvedTheme === 'dark' ? (
         <Sun className='w-full h-full' />

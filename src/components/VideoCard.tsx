@@ -46,7 +46,7 @@ interface VideoCardProps {
   episodes?: number;
   source_name?: string;
   progress?: number;
-  /** 是否隐藏下方的播放进度条（追更页卡片无需显示进度条） */
+  /** 是否隱藏下方的播放進度條（追蹤頁卡片無需顯示進度條） */
   hideProgress?: boolean;
   year?: string;
   from: 'playrecord' | 'favorite' | 'search' | 'douban';
@@ -85,12 +85,12 @@ export default function VideoCard({
   const [following, setFollowing] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [showSources, setShowSources] = useState(false);
-  const [favoriteChecked, setFavoriteChecked] = useState(false); // 是否已经检查过收藏状态
-  const [followingChecked, setFollowingChecked] = useState(false); // 是否已经检查过追更状态
+  const [favoriteChecked, setFavoriteChecked] = useState(false); // 是否已經檢查過收藏狀態
+  const [followingChecked, setFollowingChecked] = useState(false); // 是否已經檢查過追蹤狀態
   const [isActionOpen, setIsActionOpen] = useState(false);
-  const [cardIntro, setCardIntro] = useState(''); // 剧情简介（豆瓣 / Bangumi / 播放源）
-  const [cardIntroLoading, setCardIntroLoading] = useState(false); // 简介加载状态
-  const introLoadedRef = useRef<string | null>(null); // 已加载简介的条目标识
+  const [cardIntro, setCardIntro] = useState(''); // 劇情簡介（豆瓣 / Bangumi / 播放源）
+  const [cardIntroLoading, setCardIntroLoading] = useState(false); // 簡介載入狀態
+  const introLoadedRef = useRef<string | null>(null); // 已載入簡介的條目標識
   const longPressTimer = useRef<number | null>(null);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
   const suppressContextMenuUntil = useRef(0);
@@ -161,7 +161,7 @@ export default function VideoCard({
       : 'tv'
     : type;
 
-  // 各类卡片打开操作菜单时拉取剧情简介（来源选择统一收敛到 getIntro）
+  // 各類卡片開啟操作選單時拉取劇情簡介（來源選擇統一收斂到 getIntro）
   useEffect(() => {
     if (!isActionOpen) return;
 
@@ -186,7 +186,7 @@ export default function VideoCard({
     if (introLoadedRef.current === key) return;
 
     let cancelled = false;
-    // 条目切换时先清空旧简介，避免请求失败时展示上一部影片的内容
+    // 條目切換時先清除舊簡介，避免請求失敗時展示上一部影片的內容
     setCardIntro('');
     setCardIntroLoading(true);
 
@@ -198,7 +198,7 @@ export default function VideoCard({
       })
       .catch((err) => {
         // eslint-disable-next-line no-console
-        console.error('获取剧情简介失败', err);
+        console.error('獲取劇情簡介失敗', err);
       })
       .finally(() => {
         if (!cancelled) setCardIntroLoading(false);
@@ -217,7 +217,7 @@ export default function VideoCard({
     actualTitle,
   ]);
 
-  // 检查收藏状态函数
+  // 檢查收藏狀態函式
   const checkFavoriteStatus = useCallback(async () => {
     if (from === 'douban' || !actualSource || !actualId) return;
     try {
@@ -225,7 +225,7 @@ export default function VideoCard({
       setFavorited(fav);
       setFavoriteChecked(true);
 
-      // 延迟订阅收藏更新
+      // 延遲訂閱收藏更新
       const storageKey = generateStorageKey(actualSource, actualId);
       subscribeToDataUpdates(
         'favoritesUpdated',
@@ -236,7 +236,7 @@ export default function VideoCard({
       );
     } catch (err) {
       // eslint-disable-next-line no-console
-      console.error('检查收藏状态失败', err);
+      console.error('檢查收藏狀態失敗', err);
     }
   }, [from, actualSource, actualId]);
 
@@ -263,7 +263,7 @@ export default function VideoCard({
         }
       } catch (err) {
         // eslint-disable-next-line no-console
-        console.error('切换收藏状态失败', err);
+        console.error('切換收藏狀態失敗', err);
       }
     },
     [
@@ -296,7 +296,7 @@ export default function VideoCard({
       );
     } catch (err) {
       // eslint-disable-next-line no-console
-      console.error('检查追更状态失败', err);
+      console.error('檢查追蹤狀態失敗', err);
     }
   }, [from, actualSource, actualId]);
 
@@ -326,7 +326,7 @@ export default function VideoCard({
         }
       } catch (err) {
         // eslint-disable-next-line no-console
-        console.error('切换追更状态失败', err);
+        console.error('切換追蹤狀態失敗', err);
       }
     },
     [
@@ -353,7 +353,7 @@ export default function VideoCard({
         onDelete?.();
       } catch (err) {
         // eslint-disable-next-line no-console
-        console.error('删除播放记录失败', err);
+        console.error('刪除播放紀錄失敗', err);
       }
     },
     [from, actualSource, actualId, onDelete]
@@ -448,7 +448,7 @@ export default function VideoCard({
   // 渲染
   return (
     <div
-      className='group relative w-full rounded-lg bg-transparent cursor-pointer transition-all duration-300 ease-in-out hover:scale-[1.05] hover:z-[500] [container-type:inline-size]'
+      className='group relative w-full rounded-sm bg-transparent cursor-pointer hover:z-[500] [container-type:inline-size]'
       style={{
         userSelect: 'none',
         WebkitUserSelect: 'none',
@@ -501,7 +501,7 @@ export default function VideoCard({
         suppressContextMenuUntil.current = Date.now() + 800;
       }}
       onMouseEnter={() => {
-        // 收藏夹里的卡片在该分支下默认已收藏，但仍需保持与首页/历史一致的追更状态检查
+        // 收藏裡的卡片在該分支下預設已收藏，但仍需保持與首頁/歷史一致的追蹤狀態檢查
         if (from === 'favorite' && !favorited) {
           setFavorited(true);
           setFavoriteChecked(true);
@@ -514,8 +514,8 @@ export default function VideoCard({
         }
       }}
     >
-      {/* 图片和播放按钮 */}
-      <div className='relative aspect-[2/3] overflow-hidden rounded-lg'>
+      {/* 圖片和播放按鈕 */}
+      <div className='relative aspect-[2/3] overflow-hidden rounded-sm border border-gray-300 dark:border-gray-700'>
         {!isLoading && <ImagePlaceholder aspectRatio='aspect-[2/3]' />}
         <Image
           src={processImageUrl(actualPoster)}
@@ -538,7 +538,7 @@ export default function VideoCard({
 
         <div className='absolute inset-0 bg-gradient-to-t from-black/80 via-black-20 to-transparent opacity-0 transition-opacity duration-300 ease-in-out group-hover:opacity-100' />
 
-        {/* 播放按钮 */}
+        {/* 播放按鈕 */}
         {config.showPlayButton && (
           <div className='absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition'>
             <PlayCircleIcon
@@ -547,7 +547,7 @@ export default function VideoCard({
               className='text-white fill-transparent hover:fill-green-500 hover:scale-[1.1] transition'
               onClick={(e) => {
                 e.stopPropagation(); // 阻止冒泡
-                handleClick(); // 只在点击按钮时触发播放
+                handleClick(); // 只在點擊按鈕時觸發播放
               }}
             />
           </div>
@@ -580,8 +580,8 @@ export default function VideoCard({
                 type='button'
                 onClick={handleToggleFollowing}
                 className='flex-shrink-0 transition-all duration-300 ease-out hover:scale-[1.1]'
-                title={following ? '取消追更' : '加入追更'}
-                aria-label={following ? '取消追更' : '加入追更'}
+                title={following ? '取消追蹤' : '加入追蹤'}
+                aria-label={following ? '取消追蹤' : '加入追蹤'}
               >
                 <FollowingIcon
                   filled={following}
@@ -593,14 +593,14 @@ export default function VideoCard({
           </div>
         )}
 
-        {/* ⭐ 评分显示（左上角小圆圈，可跳转豆瓣或 Bangumi） */}
+        {/* ⭐ 評分顯示（左上角小圓圈，可跳轉豆瓣或 Bangumi） */}
         {config.showRating && rate && actualDoubanId && (
           <div className='absolute top-2 left-2 bg-pink-500 text-white text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded-full shadow-md cursor-pointer hover:bg-pink-600 transition'>
             {rate}
           </div>
         )}
 
-        {/* 📅 年份显示（左上角） */}
+        {/* 📅 年份顯示（左上角） */}
         {from === 'search' &&
           actualYear &&
           actualYear.toLowerCase() !== 'unknown' && (
@@ -609,20 +609,20 @@ export default function VideoCard({
             </div>
           )}
 
-        {/* 🔗 豆瓣/Bangumi跳转链接（左下角） */}
+        {/* 🔗 豆瓣/Bangumi跳轉連結（左下角） */}
         {config.showDoubanLink && actualDoubanId && (
           <div
             onClick={(e) => {
-              e.stopPropagation(); // 阻止触发卡片点击
+              e.stopPropagation(); // 阻止觸發卡片點擊
 
               if (isBangumi) {
-                // 动漫 → Bangumi
+                // 動畫 → Bangumi
                 window.open(
                   `https://bangumi.tv/subject/${actualDoubanId}`,
                   '_blank'
                 );
               } else {
-                // 默认 → 豆瓣
+                // 預設 → 豆瓣
                 window.open(
                   `https://movie.douban.com/subject/${actualDoubanId}`,
                   '_blank'
@@ -630,7 +630,7 @@ export default function VideoCard({
               }
             }}
             className='absolute bottom-2 left-2 bg-green-500 text-white text-xs font-bold w-8 h-8 rounded-full flex items-center justify-center shadow-md hover:bg-green-600 hover:scale-[1.1] transition-all duration-300 ease-out opacity-0 group-hover:opacity-100 cursor-pointer'
-            title={isBangumi ? '跳转到 Bangumi' : '跳转到豆瓣'}
+            title={isBangumi ? '跳轉到 Bangumi' : '跳轉到豆瓣'}
           >
             <svg
               width='16'
@@ -648,7 +648,7 @@ export default function VideoCard({
           </div>
         )}
 
-        {/* 集数 */}
+        {/* 集數 */}
         {actualEpisodes && actualEpisodes > 1 && (
           <div className='absolute top-2 right-2 bg-green-500 text-white text-xs font-semibold px-2 py-1 rounded-md shadow-md transition-all duration-300 ease-out group-hover:scale-110'>
             {currentEpisode
@@ -661,18 +661,18 @@ export default function VideoCard({
         {isAggregate && items && items.length > 0 && (
           <div className='absolute bottom-2 right-2 flex flex-col items-end'>
             <div className='relative group/sources'>
-              {/* 小圆圈按钮：默认显示 */}
+              {/* 小圓圈按鈕：預設顯示 */}
               <div
                 className='bg-gray-700 text-white text-xs sm:text-xs w-6 h-6 sm:w-7 sm:h-7 rounded-full flex items-center justify-center shadow-md hover:bg-gray-600 hover:scale-[1.1] transition-all duration-300 ease-out cursor-pointer'
                 onClick={(e) => {
                   e.stopPropagation();
-                  setShowSources((prev) => !prev); // 点击切换列表显示
+                  setShowSources((prev) => !prev); // 點擊切換列表顯示
                 }}
               >
                 {items.length}
               </div>
 
-              {/* 播放源列表弹窗 */}
+              {/* 播放源列表彈出視窗 */}
               {showSources && (
                 <div className='absolute bottom-full mb-2 right-0 sm:right-0 z-50'>
                   <div className='bg-gray-800/90 backdrop-blur-sm text-white text-xs sm:text-xs rounded-lg shadow-xl border border-white/10 p-1 sm:p-1.5 min-w-[70px] sm:min-w-[90px] max-w-[120px] sm:max-w-[160px] max-h-20 sm:max-h-40 overflow-auto'>
@@ -693,12 +693,12 @@ export default function VideoCard({
                       ))}
                     </div>
 
-                    {/* 小箭头 */}
+                    {/* 小箭頭 */}
                     <div className='absolute top-full right-2 sm:right-3 w-0 h-0 border-l-[4px] border-r-[4px] border-t-[4px] sm:border-l-[6px] sm:border-r-[6px] sm:border-t-[6px] border-transparent border-t-gray-800/90'></div>
                   </div>
                 </div>
               )}
-              {/* 播放源列表弹窗 */}
+              {/* 播放源列表彈出視窗 */}
             </div>
           </div>
         )}
@@ -732,7 +732,7 @@ export default function VideoCard({
         )}
       </div>
 
-      {/* 右键 / 长按 操作面板 */}
+      {/* 右鍵 / 長按 操作面板 */}
       <MobileActionSheet
         isOpen={isActionOpen}
         onClose={() => setIsActionOpen(false)}
@@ -760,7 +760,7 @@ export default function VideoCard({
           },
           {
             id: 'play-new-tab',
-            label: '在新标签页播放',
+            label: '在新標籤頁播放',
             icon: <ExternalLink size={20} />,
             color: 'default',
             onClick: () => {
@@ -802,7 +802,7 @@ export default function VideoCard({
                 following
                   ? {
                       id: 'unfollow',
-                      label: '取消追更',
+                      label: '取消追蹤',
                       icon: (
                         <FollowingIcon
                           variant='remove'
@@ -816,7 +816,7 @@ export default function VideoCard({
                     }
                   : {
                       id: 'follow',
-                      label: '加入追更',
+                      label: '加入追蹤',
                       icon: (
                         <FollowingIcon
                           variant='add'
@@ -834,7 +834,7 @@ export default function VideoCard({
             ? [
                 {
                   id: 'delete-record',
-                  label: '删除播放记录',
+                  label: '刪除播放紀錄',
                   icon: <Trash2 size={18} />,
                   color: 'danger' as const,
                   onClick: (e?: React.MouseEvent) =>
@@ -846,7 +846,7 @@ export default function VideoCard({
             ? [
                 {
                   id: 'open-link',
-                  label: isBangumi ? '打开 Bangumi 页面' : '打开豆瓣页面',
+                  label: isBangumi ? '開啟 Bangumi 頁面' : '開啟豆瓣頁面',
                   icon: <Link size={18} />,
                   onClick: () => {
                     if (isBangumi) {

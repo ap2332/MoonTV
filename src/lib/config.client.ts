@@ -34,7 +34,7 @@ export async function getAvailableApiSitesClient(): Promise<ApiSite[]> {
       throw new Error('Failed to fetch sources');
     }
     const data = await res.json();
-    // 服务器已做按用户与禁用过滤
+    // 伺服器已做按使用者與禁用過濾
     return data.map((site: any) => ({
       key: site.key,
       name: site.name,

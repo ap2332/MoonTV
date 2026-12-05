@@ -7,10 +7,10 @@ interface PlayerOverlayHeaderProps {
 }
 
 /**
- * 嵌在 ArtPlayer 内部的顶栏：返回 + 片名。
+ * 嵌在 ArtPlayer 內部的頂欄：返回 + 片名。
  *
- * 挂到 `.art-video-player` 里，全屏（网页/原生）时仍能看到；
- * 显隐交给播放器控制栏状态（见 globals.css）。
+ * 掛到 `.art-video-player` 裡，全螢幕（網頁/原生）時仍能看到；
+ * 顯隱交給播放器控制欄狀態（見 globals.css）。
  */
 export function PlayerOverlayHeader({ title }: PlayerOverlayHeaderProps) {
   return (

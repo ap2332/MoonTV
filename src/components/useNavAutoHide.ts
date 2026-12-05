@@ -7,26 +7,26 @@ import {
   NAV_SETTINGS_UPDATED_EVENT,
 } from '@/lib/nav-settings';
 
-/** 屏幕边缘触发显示的热区高度（px） */
+/** 螢幕邊緣觸發顯示的熱區高度（px） */
 const EDGE_HOT_ZONE_PX = 24;
-/** 指针离开导航后延迟收起的时长（ms） */
+/** 指標離開導航後延遲收起的時長（ms） */
 const HIDE_DELAY_MS = 320;
 
 export interface NavAutoHideState {
-  /** 是否启用了自动隐藏 */
+  /** 是否啟用了自動隱藏 */
   enabled: boolean;
-  /** 当前是否处于收起状态 */
+  /** 當前是否處於收起狀態 */
   hidden: boolean;
-  /** 需要挂到导航栏根节点上，用于判断指针/焦点是否在导航内 */
+  /** 需要掛到導航欄根節點上，用於判斷指標/焦點是否在導航內 */
   navRef: React.MutableRefObject<HTMLElement | null>;
 }
 
 /**
- * 桌面端顶部导航栏自动隐藏（类任务栏效果）。
+ * 桌面端頂部導航欄自動隱藏（類工作列效果）。
  *
- * 默认收起；当指针进入屏幕顶部边缘的热区、或悬停/聚焦在导航栏内部时展开，
- * 离开后延迟收起。设置项通过 localStorage 持久化，并监听同页变更事件即时生效。
- * 移动端导航栏不参与自动隐藏，始终常驻显示。
+ * 預設收起；當指標進入螢幕頂部邊緣的熱區、或懸停/聚焦在導航欄內部時展開，
+ * 離開後延遲收起。設定項透過 localStorage 持久化，並監聽同頁變更事件即時生效。
+ * 移動端導航欄不參與自動隱藏，始終常駐顯示。
  */
 export default function useNavAutoHide(): NavAutoHideState {
   const [enabled, setEnabled] = useState(false);
@@ -50,14 +50,14 @@ export default function useNavAutoHide(): NavAutoHideState {
     if (hideTimerRef.current !== null) return;
     hideTimerRef.current = window.setTimeout(() => {
       hideTimerRef.current = null;
-      // 导航内仍有焦点（例如正在输入搜索词）时不收起
+      // 導航內仍有焦點（例如正在輸入搜尋詞）時不收起
       const activeElement = document.activeElement;
       if (activeElement && navRef.current?.contains(activeElement)) return;
       setHidden(true);
     }, HIDE_DELAY_MS);
   }, []);
 
-  // 读取设置，并订阅设置变更（同标签页自定义事件 + 跨标签页 storage）
+  // 讀取設定，並訂閱設定變更（同標籤頁自定義事件 + 跨標籤頁 storage）
   useEffect(() => {
     const sync = () => {
       const nextEnabled = loadNavSettings().autoHideNav;
@@ -77,7 +77,7 @@ export default function useNavAutoHide(): NavAutoHideState {
     };
   }, [clearHideTimer]);
 
-  // 启用后监听指针 / 触摸 / 焦点，决定展开还是收起
+  // 啟用後監聽指標 / 觸控 / 焦點，決定展開還是收起
   useEffect(() => {
     if (!enabled) return;
 
@@ -87,7 +87,7 @@ export default function useNavAutoHide(): NavAutoHideState {
     const inHotZone = (clientY: number): boolean => clientY <= EDGE_HOT_ZONE_PX;
 
     const handlePointerMove = (event: PointerEvent) => {
-      // 触摸设备交给 touchstart 处理，避免滑动页面时反复触发
+      // 觸控裝置交給 touchstart 處理，避免滑動頁面時反覆觸發
       if (event.pointerType && event.pointerType !== 'mouse') return;
       if (isInsideNav(event.target) || inHotZone(event.clientY)) {
         reveal();

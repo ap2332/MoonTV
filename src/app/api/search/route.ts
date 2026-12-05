@@ -16,13 +16,13 @@ import { yellowWords } from '@/lib/yellow';
 export const runtime = 'edge';
 
 export async function GET(request: NextRequest) {
-  // 检查是否为本地存储模式
+  // 檢查是否為本地儲存模式
   const storageType = process.env.NEXT_PUBLIC_STORAGE_TYPE || 'localstorage';
   const isLocalStorage = storageType === 'localstorage';
 
   let authInfo = null;
   if (!isLocalStorage) {
-    // 非本地存储模式才需要认证
+    // 非本地儲存模式才需要認證
     authInfo = getAuthInfoFromCookie(request);
     if (!authInfo || !authInfo.username) {
       return new Response(JSON.stringify({ error: 'Unauthorized' }), {
@@ -35,18 +35,18 @@ export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
   const query = searchParams.get('q');
   const streamParam = searchParams.get('stream');
-  const enableStream = streamParam ? streamParam !== '0' : false; // 无该参数关闭流式
+  const enableStream = streamParam ? streamParam !== '0' : false; // 無該引數關閉流式
   const timeoutParam = searchParams.get('timeout');
-  const timeout = timeoutParam ? parseInt(timeoutParam, 10) * 1000 : undefined; // 转换为毫秒
+  const timeout = timeoutParam ? parseInt(timeoutParam, 10) * 1000 : undefined; // 轉換為毫秒
 
-  // 单次搜索同时查询的上游源数量，由前端搜索设置传入。
-  // 服务端再做一次收敛，避免被构造请求放大到不受控的并发。
+  // 單次搜尋同時查詢的上游源數量，由前端搜尋設定傳入。
+  // 服務端再做一次收斂，避免被構造請求放大到不受控的併發。
   const searchConcurrency = clampSearchConcurrency(
     searchParams.get('concurrency')
   );
 
   if (!query) {
-    // 空查询无需读取配置，也无需创建流，明确不缓存
+    // 空查詢無需讀取設定，也無需建立流，明確不快取
     return new Response(JSON.stringify({ results: [] }), {
       headers: {
         'Content-Type': 'application/json',
@@ -59,10 +59,10 @@ export async function GET(request: NextRequest) {
 
   const config = await getConfig();
 
-  // 获取用户可用的搜索源
+  // 獲取使用者可用的搜尋源
   let apiSites = await getAvailableApiSites(authInfo?.username);
 
-  // 如果指定了搜索源，只使用选中的搜索源
+  // 如果指定了搜尋源，只使用選中的搜尋源
   const selectedSourcesParam = searchParams.get('sources');
   if (selectedSourcesParam) {
     const selectedSources = selectedSourcesParam.split(',');
@@ -70,7 +70,7 @@ export async function GET(request: NextRequest) {
   }
 
   // -------------------------
-  // 非流式：并发
+  // 非流式：併發
   // -------------------------
   if (!enableStream) {
     const searchSite = async (site: ApiSite) => {
@@ -96,24 +96,24 @@ export async function GET(request: NextRequest) {
             });
           }
           if (hasResults && filteredResults.length === 0) {
-            throw new Error('结果被过滤');
+            throw new Error('結果被過濾');
           }
           siteResults.push(...filteredResults);
         }
         if (!hasResults) {
-          throw new Error('无搜索结果');
+          throw new Error('無搜尋結果');
         }
         return { siteResults, failed: null };
       } catch (err: any) {
-        let errorMessage = err.message || '未知的错误';
+        let errorMessage = err.message || '未知的錯誤';
 
-        // 根据错误类型提供更具体的错误信息
-        if (err.message === '请求超时') {
-          errorMessage = '请求超时';
-        } else if (err.message === '请求失败') {
-          errorMessage = '请求失败';
-        } else if (err.message?.includes('网络错误')) {
-          errorMessage = '网络错误';
+        // 根據錯誤型別提供更具體的錯誤資訊
+        if (err.message === '請求超時') {
+          errorMessage = '請求超時';
+        } else if (err.message === '請求失敗') {
+          errorMessage = '請求失敗';
+        } else if (err.message?.includes('網路錯誤')) {
+          errorMessage = '網路錯誤';
         }
 
         return {
@@ -154,14 +154,14 @@ export async function GET(request: NextRequest) {
   }
 
   // -------------------------
-  // 流式：并发
+  // 流式：併發
   // -------------------------
-  // 只有流式响应才需要创建 TransformStream 与 writer
+  // 只有流式響應才需要建立 TransformStream 與 writer
   const encoder = new TextEncoder();
   const { readable, writable } = new TransformStream();
   const writer = writable.getWriter();
 
-  // 安全写入与断连处理
+  // 安全寫入與斷連處理
   let shouldStop = false;
   const abortSignal = (request as any).signal as AbortSignal | undefined;
   abortSignal?.addEventListener('abort', () => {
@@ -210,7 +210,7 @@ export async function GET(request: NextRequest) {
             failedSources.push({
               name: site.name,
               key: site.key,
-              error: '结果被过滤',
+              error: '結果被過濾',
             });
             await safeWrite({ failedSources });
             return;
@@ -227,21 +227,21 @@ export async function GET(request: NextRequest) {
           failedSources.push({
             name: site.name,
             key: site.key,
-            error: '无搜索结果',
+            error: '無搜尋結果',
           });
           await safeWrite({ failedSources });
         }
       } catch (err: any) {
-        console.warn(`搜索失败 ${site.name}:`, err.message);
-        let errorMessage = err.message || '未知的错误';
+        console.warn(`搜尋失敗 ${site.name}:`, err.message);
+        let errorMessage = err.message || '未知的錯誤';
 
-        // 根据错误类型提供更具体的错误信息
-        if (err.message === '请求超时') {
-          errorMessage = '请求超时';
-        } else if (err.message === '请求失败') {
-          errorMessage = '请求失败';
-        } else if (err.message.includes('网络错误')) {
-          errorMessage = '网络错误';
+        // 根據錯誤型別提供更具體的錯誤資訊
+        if (err.message === '請求超時') {
+          errorMessage = '請求超時';
+        } else if (err.message === '請求失敗') {
+          errorMessage = '請求失敗';
+        } else if (err.message.includes('網路錯誤')) {
+          errorMessage = '網路錯誤';
         }
 
         failedSources.push({
@@ -253,7 +253,7 @@ export async function GET(request: NextRequest) {
       }
     };
 
-    // 等所有 site 跑完（受并发上限约束）
+    // 等所有 site 跑完（受併發上限約束）
     await mapWithConcurrency(apiSites, searchConcurrency, searchSite);
 
     if (failedSources.length > 0) {

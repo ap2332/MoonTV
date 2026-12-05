@@ -1,13 +1,13 @@
 /**
- * 视频片段本地缓存层。
+ * 影片片段本地快取層。
  *
- * 职责边界：Cache Storage 读写 + IndexedDB 元数据 + LRU 淘汰 + 设置持久化。
- * 不做任何与播放器状态相关的判断，因此可以在视频暂停、页面切到后台时继续工作。
+ * 職責邊界：Cache Storage 讀寫 + IndexedDB 後設資料 + LRU 淘汰 + 設定持久化。
+ * 不做任何與播放器狀態相關的判斷，因此可以在影片暫停、頁面切到後臺時繼續工作。
  *
- * 关于「为什么不用 Service Worker」：
- *   1. 代码里本来就在替换 hls.js 的 loader（做去广告），叠加 cache-first 零注册成本；
- *   2. next-pwa 的 dest 是 public，会在生产构建时覆盖手写的 public/sw.js，scope 会冲突；
- *   3. 跨域片段经 SW 拦截拿到的是 opaque response，cache.put 存不了内容。
+ * 關於「為什麼不用 Service Worker」：
+ *   1. 程式碼裡本來就在替換 hls.js 的 loader（做去廣告），疊加 cache-first 零註冊成本；
+ *   2. next-pwa 的 dest 是 public，會在生產構建時覆蓋手寫的 public/sw.js，scope 會衝突；
+ *   3. 跨域片段經 SW 攔截拿到的是 opaque response，cache.put 存不了內容。
  */
 
 import {
@@ -20,7 +20,7 @@ import {
 } from './segment-media-probe';
 import { type SegmentByteRange } from './video-byte-range';
 
-/** 片段响应体的 Cache Storage 桶名 */
+/** 片段響應體的 Cache Storage 桶名 */
 export const VIDEO_CACHE_NAME = 'moontv-video-v1';
 
 const META_DB = 'moontv-video-meta';
@@ -30,52 +30,52 @@ const META_STORE = 'segments';
 export const CACHE_SETTINGS_KEY = 'video_cache_settings';
 
 export interface SegmentMeta {
-  /** Cache Storage 中的 key（同源代理 URL 或源站绝对 URL） */
+  /** Cache Storage 中的 key（同源代理 URL 或源站絕對 URL） */
   key: string;
-  /** 剧集标识 `${source}:${id}:${episodeIndex}`，用于按集淘汰 */
+  /** 影集標識 `${source}:${id}:${episodeIndex}`，用於按集淘汰 */
   episodeKey: string;
-  /** 影片标题，用于缓存面板展示 */
+  /** 影片標題，用於快取面板展示 */
   title?: string;
-  /** 影视源说明文字，用于缓存面板展示 */
+  /** 影視源說明文字，用於快取面板展示 */
   source?: string;
-  /** 片段序号（1 基，便于排查） */
+  /** 片段序號（1 基，便於排查） */
   index: number;
-  /** 片段在视频中的实际起止时间（秒），旧缓存可能没有 */
+  /** 片段在影片中的實際起止時間（秒），舊快取可能沒有 */
   startTime?: number;
   endTime?: number;
-  /** 字节数 */
+  /** 位元組數 */
   bytes: number;
-  /** 预取时的实际耗时(ms)，用于给 hls.js 合成 LoaderStats，避免 ABR 高估带宽 */
+  /** 預取時的實際耗時(ms)，用於給 hls.js 合成 LoaderStats，避免 ABR 高估頻寬 */
   costMs: number;
-  /** 最后访问时间戳，LRU 依据 */
+  /** 最後存取時間戳，LRU 依據 */
   lastAccess: number;
 }
 
 /**
- * 前向缓存"不设上限"的哨兵值。
+ * 前向快取"不設上限"的哨兵值。
  *
- * 传 0 表示一直往后铺，直到播放列表最后一个分片；播放推进时只做增量续跑，
- * 暂停、页面切到后台都不会让队列停下来。真正的兜底交给字节上限
- * （`maxBytesPerEpisode` / `maxTotalBytes`）与 LRU 淘汰，而不是时间。
+ * 傳 0 表示一直往後鋪，直到播放列表最後一個分片；播放推進時只做增量續跑，
+ * 暫停、頁面切到後臺都不會讓佇列停下來。真正的兜底交給位元組上限
+ * （`maxBytesPerEpisode` / `maxTotalBytes`）與 LRU 淘汰，而不是時間。
  */
 export const UNLIMITED_HORIZON_SECONDS = 0;
 
-/** 缓存并发档位：只提供低/中/高三档，不开放任意数值 */
+/** 快取併發檔位：只提供低/中/高三檔，不開放任意數值 */
 export type CacheConcurrencyMode = 'low' | 'medium' | 'high';
 
 /**
- * 档位与分片并发数的对应关系（设置界面与调度器共用同一份定义）。
+ * 檔位與分片併發數的對應關係（設定介面與排程器共用同一份定義）。
  *
- * 取值依据（采集站 HLS 的实际分布：分片 0.5–5 MB，偶尔到 8–12 MB；
- * 1080p 常见码率 2.5–6 Mbps，分片 4–10 s）：
+ * 取值依據（採集站 HLS 的實際分佈：分片 0.5–5 MB，偶爾到 8–12 MB；
+ * 1080p 常見位元速率 2.5–6 Mbps，分片 4–10 s）：
  *
- * - 预取只需追上播放码率（1080p ≈ 0.6 MB/s），2 路就能覆盖实时预取，
- *   所以低档取 2，给弱网/省流留一档不抢带宽的选择；
- * - 中档 4 路是日常默认：按单分片 3 MB、单请求 ~0.6 s 计，
- *   4 路 ≈ 20 MB/s，一部 40 分钟、2.25 GB 的 1080p 约 2 分钟补齐视野，
- *   同时不会让播放器的 hls 请求排在大量预取后面；
- * - 高档 8 路用于批量预热：8 路足以跑满 50–100 Mbps 的家用带宽，
- *   再往上只是把 0.5–5 MB 的小分片堆成排队，收益递减而尾延迟变差。
+ * - 預取只需追上播放位元速率（1080p ≈ 0.6 MB/s），2 路就能覆蓋實時預取，
+ *   所以低檔取 2，給弱網/省流留一檔不搶頻寬的選擇；
+ * - 中檔 4 路是日常預設：按單分片 3 MB、單請求 ~0.6 s 計，
+ *   4 路 ≈ 20 MB/s，一部 40 分鐘、2.25 GB 的 1080p 約 2 分鐘補齊視野，
+ *   同時不會讓播放器的 hls 請求排在大量預取後面；
+ * - 高檔 8 路用於批次預熱：8 路足以跑滿 50–100 Mbps 的家用頻寬，
+ *   再往上只是把 0.5–5 MB 的小分片堆成排隊，收益遞減而尾延遲變差。
  */
 export const CACHE_CONCURRENCY_PRESETS: Record<CacheConcurrencyMode, number> = {
   low: 2,
@@ -84,25 +84,25 @@ export const CACHE_CONCURRENCY_PRESETS: Record<CacheConcurrencyMode, number> = {
 };
 
 export interface CacheSettings {
-  /** 总开关 */
+  /** 總開關 */
   enabled: boolean;
-  /** 切换集数或换片时清理缓存，保留当前集与下一集预热 */
+  /** 切換集數或換片時清理快取，保留當前集與下一集預熱 */
   autoClearOnEpisodeChange: boolean;
-  /** 分片下载并发数，由 concurrencyMode 决定（2 / 4 / 8），只读派生值 */
+  /** 分片下載併發數，由 concurrencyMode 決定（2 / 4 / 8），只讀派生值 */
   concurrency: number;
-  /** 并发档位 */
+  /** 併發檔位 */
   concurrencyMode: CacheConcurrencyMode;
   /**
-   * 前向缓存目标时长（秒）。
+   * 前向快取目標時長（秒）。
    *
-   * `UNLIMITED_HORIZON_SECONDS`（0）= 不设时间上限，缓存到片尾。
+   * `UNLIMITED_HORIZON_SECONDS`（0）= 不設時間上限，快取到片尾。
    */
   horizonSeconds: number;
-  /** 单集最大占用（字节） */
+  /** 單集最大佔用（位元組） */
   maxBytesPerEpisode: number;
-  /** 全部缓存最大占用（字节） */
+  /** 全部快取最大佔用（位元組） */
   maxTotalBytes: number;
-  /** 直连失败时是否允许同源代理兜底；同时决定缓存键格式以兼容旧缓存 */
+  /** 直連失敗時是否允許同源代理兜底；同時決定快取鍵格式以相容舊快取 */
   useProxy: boolean;
 }
 
@@ -111,7 +111,7 @@ export const DEFAULT_CACHE_SETTINGS: CacheSettings = {
   autoClearOnEpisodeChange: false,
   concurrency: CACHE_CONCURRENCY_PRESETS.low,
   concurrencyMode: 'low',
-  // 默认不设时间上限：暂停后一直往后缓存，直到片尾或触发字节上限淘汰
+  // 預設不設時間上限：暫停後一直往後快取，直到片尾或觸發位元組上限淘汰
   horizonSeconds: UNLIMITED_HORIZON_SECONDS,
   maxBytesPerEpisode: 800 * 1024 * 1024,
   maxTotalBytes: 3 * 1024 * 1024 * 1024,
@@ -128,7 +128,7 @@ function clampNumber(
 }
 
 /* ------------------------------------------------------------------ */
-/* 设置读写                                                            */
+/* 設定讀寫                                                            */
 /* ------------------------------------------------------------------ */
 
 export function loadCacheSettings(): CacheSettings {
@@ -142,7 +142,7 @@ export function loadCacheSettings(): CacheSettings {
   }
 }
 
-/** 把任意并发数收敛到最接近的预设档位 */
+/** 把任意併發數收斂到最接近的預設檔位 */
 export function closestConcurrencyMode(value: number): CacheConcurrencyMode {
   const modes: CacheConcurrencyMode[] = ['low', 'medium', 'high'];
   let best: CacheConcurrencyMode = modes[0];
@@ -158,12 +158,12 @@ export function closestConcurrencyMode(value: number): CacheConcurrencyMode {
 }
 
 /**
- * 解析并发档位。
+ * 解析併發檔位。
  *
- * 旧版本支持"自定义并发"，存量配置里可能是 `concurrencyMode: 'custom'`
- * 加一个 `customConcurrency`（也可能是更早的只存 `concurrency`）。
- * 现在只保留三档预设，这些历史值一律按最接近的档位收敛，
- * 保证升级后不会因为字段缺失回落到 1 路。
+ * 舊版本支援"自定義併發"，存量設定裡可能是 `concurrencyMode: 'custom'`
+ * 加一個 `customConcurrency`（也可能是更早的只存 `concurrency`）。
+ * 現在只保留三檔預設，這些歷史值一律按最接近的檔位收斂，
+ * 保證升級後不會因為欄位缺失回落到 1 路。
  */
 function normalizeConcurrencyMode(
   raw: Record<string, unknown>
@@ -183,7 +183,7 @@ function normalizeConcurrencyMode(
     : closestConcurrencyMode(legacy);
 }
 
-/** 对可能不可信的配置做字段级校验，避免脏数据导致配额失控 */
+/** 對可能不可信的設定做欄位級校驗，避免髒資料導致配額失控 */
 export function normalizeCacheSettings(input: unknown): CacheSettings {
   if (!input || typeof input !== 'object') return DEFAULT_CACHE_SETTINGS;
   const raw = input as Record<string, unknown>;
@@ -196,13 +196,13 @@ export function normalizeCacheSettings(input: unknown): CacheSettings {
   }
   if (typeof raw.useProxy === 'boolean') settings.useProxy = raw.useProxy;
 
-  // 并发只能来自三档预设，写入端的 concurrency 字段被忽略并重新派生。
+  // 併發只能來自三檔預設，寫入端的 concurrency 欄位被忽略並重新派生。
   settings.concurrencyMode = normalizeConcurrencyMode(raw);
   settings.concurrency = CACHE_CONCURRENCY_PRESETS[settings.concurrencyMode];
 
   const horizon = clampNumber(raw.horizonSeconds, 0, 7200);
   if (horizon !== undefined) {
-    // 0 是「无限」哨兵，必须原样保留；其余值低于 1 分钟没有意义，抬到 60s
+    // 0 是「無限」哨兵，必須原樣保留；其餘值低於 1 分鐘沒有意義，抬到 60s
     settings.horizonSeconds =
       horizon === 0
         ? UNLIMITED_HORIZON_SECONDS
@@ -236,13 +236,13 @@ export function saveCacheSettings(next: Partial<CacheSettings>): CacheSettings {
   try {
     window.localStorage.setItem(CACHE_SETTINGS_KEY, JSON.stringify(merged));
   } catch {
-    // 隐私模式 / 存储配额满时静默失败，不影响播放
+    // 隱私模式 / 儲存配額滿時靜默失敗，不影響播放
   }
   return merged;
 }
 
 /* ------------------------------------------------------------------ */
-/* IndexedDB 元数据                                                    */
+/* IndexedDB 後設資料                                                    */
 /* ------------------------------------------------------------------ */
 
 let dbPromise: Promise<IDBDatabase> | null = null;
@@ -280,7 +280,7 @@ function openMetaDb(): Promise<IDBDatabase> {
     request.onerror = () => reject(request.error);
   });
 
-  // 打开失败时清空缓存句柄，允许下次重试
+  // 開啟失敗時清除快取控制代碼，允許下次重試
   dbPromise.catch(() => {
     dbPromise = null;
   });
@@ -329,13 +329,13 @@ export const metaStore = {
   },
 };
 
-/** 30 秒内同一 key 只写一次 lastAccess，避免命中缓存时频繁写盘 */
+/** 30 秒內同一 key 只寫一次 lastAccess，避免命中快取時頻繁寫盤 */
 const lastTouchAt = new Map<string, number>();
 const TOUCH_INTERVAL_MS = 30_000;
 
 export async function touchMeta(key: string): Promise<void> {
   const now = Date.now();
-  // 先按所有变体更新内存里的 lastTouchAt，避免同一缓存内容因 key 形式不同频繁写盘
+  // 先按所有變體更新記憶體裡的 lastTouchAt，避免同一快取內容因 key 形式不同頻繁寫盤
   const variants = getCacheKeyVariants(key);
   const throttled = variants.some((v) => {
     const previous = lastTouchAt.get(v);
@@ -348,7 +348,7 @@ export async function touchMeta(key: string): Promise<void> {
   variants.forEach((v) => lastTouchAt.set(v, now));
 
   try {
-    // 按每个变体都尝试查找并更新 lastAccess，保证 LRU 语义正确
+    // 按每個變體都嘗試查詢並更新 lastAccess，保證 LRU 語義正確
     for (const v of variants) {
       const record = await metaStore.get(v);
       if (record) {
@@ -357,7 +357,7 @@ export async function touchMeta(key: string): Promise<void> {
       }
     }
   } catch {
-    // 元数据写入失败不影响播放
+    // 後設資料寫入失敗不影響播放
   }
 }
 
@@ -379,16 +379,16 @@ export async function openVideoCache(): Promise<Cache | null> {
 }
 
 /**
- * 把缓存键在「相对路径形式」和「绝对 URL 形式」之间互相换算，用于
- * 解决 cache.put 写入时某些浏览器自动把相对路径补成带 origin 的绝对 URL，
- * 导致读取侧用相对路径查不到的问题。
+ * 把快取鍵在「相對路徑形式」和「絕對 URL 形式」之間互相換算，用於
+ * 解決 cache.put 寫入時某些瀏覽器自動把相對路徑補成帶 origin 的絕對 URL，
+ * 導致讀取側用相對路徑查不到的問題。
  */
 export function getCacheKeyVariants(key: string): string[] {
   const variants: string[] = [key];
   try {
     if (typeof location !== 'undefined') {
       const origin = location.origin;
-      // 传入 key 是相对路径（以 / 开头，不是 //，不是 http...）
+      // 傳入 key 是相對路徑（以 / 開頭，不是 //，不是 http...）
       if (
         key.startsWith('/') &&
         !key.startsWith('//') &&
@@ -397,7 +397,7 @@ export function getCacheKeyVariants(key: string): string[] {
         const abs = `${origin}${key}`;
         if (abs !== key) variants.push(abs);
       } else {
-        // 传入 key 是绝对 URL：如果 origin 一致，推回相对路径再查一次
+        // 傳入 key 是絕對 URL：如果 origin 一致，推回相對路徑再查一次
         const u = new URL(key);
         if (u.origin === origin && u.pathname !== '') {
           const rel = `${u.pathname}${u.search}${u.hash}`;
@@ -424,7 +424,7 @@ export async function hasCachedSegment(key: string): Promise<boolean> {
   }
 }
 
-/** 申请持久化存储，降低磁盘紧张时被浏览器整块清理的概率 */
+/** 申請持久化儲存，降低磁碟緊張時被瀏覽器整塊清理的機率 */
 export async function ensurePersistentStorage(): Promise<boolean> {
   if (typeof navigator === 'undefined' || !navigator.storage?.persist)
     return false;
@@ -454,15 +454,15 @@ export async function estimateStorage(): Promise<CacheStorageEstimate | null> {
 }
 
 /* ------------------------------------------------------------------ */
-/* 命中率探针                                                          */
+/* 命中率探針                                                          */
 /* ------------------------------------------------------------------ */
 
 /**
- * 片段缓存命中/未命中计数。
+ * 片段快取命中/未命中計數。
  *
- * 用途：预取器与 loader 的缓存键必须字节一致，一旦 `applyURL` 之类的
- * URL 解析出现分歧，缓存会静默 0 命中（表现为"预取白跑、播放依旧走网络"）。
- * 命中率是最直接的观测手段，设置面板里会展示。
+ * 用途：預取器與 loader 的快取鍵必須位元組一致，一旦 `applyURL` 之類的
+ * URL 解析出現分歧，快取會靜默 0 命中（表現為"預取白跑、播放依舊走網路"）。
+ * 命中率是最直接的觀測手段，設定面板裡會展示。
  */
 const segmentProbe = { hits: 0, misses: 0 };
 
@@ -492,10 +492,10 @@ export function resetSegmentProbe(): void {
 /**
  * LRU 淘汰。
  *
- * 两轮：先按 episodeKey 内淘汰最久未访问的片段满足单集上限，
- * 再按全局最久未访问淘汰满足总上限。
+ * 兩輪：先按 episodeKey 內淘汰最久未存取的片段滿足單集上限，
+ * 再按全域性最久未存取淘汰滿足總上限。
  *
- * @returns 实际删除的片段数量
+ * @returns 實際刪除的片段數量
  */
 export async function enforceQuota(
   settings: CacheSettings = loadCacheSettings()
@@ -514,7 +514,7 @@ export async function enforceQuota(
   const victims = new Set<string>();
   let total = records.reduce((sum, record) => sum + (record.bytes || 0), 0);
 
-  // ① 单集超限
+  // ① 單集超限
   const grouped = new Map<string, SegmentMeta[]>();
   for (const record of records) {
     const list = grouped.get(record.episodeKey);
@@ -533,7 +533,7 @@ export async function enforceQuota(
     }
   }
 
-  // ② 全局超限
+  // ② 全域性超限
   if (total > settings.maxTotalBytes) {
     const rest = records
       .filter((record) => !victims.has(record.key))
@@ -617,7 +617,7 @@ export async function clearVideoCache(
   lastTouchAt.clear();
 }
 
-/** 统计已缓存字节数与片段数（设置面板展示用） */
+/** 統計已快取位元組數與片段數（設定面板展示用） */
 export async function getCacheSummary(): Promise<{
   bytes: number;
   segments: number;
@@ -635,19 +635,19 @@ export async function getCacheSummary(): Promise<{
   }
 }
 
-/** 单集缓存的聚合统计 */
+/** 單集快取的聚合統計 */
 export interface EpisodeCacheStat {
-  /** 剧集标识 `${source}:${id}:${episodeIndex}` */
+  /** 影集標識 `${source}:${id}:${episodeIndex}` */
   episodeKey: string;
-  /** 影片标题 */
+  /** 影片標題 */
   title?: string;
-  /** 影视源展示名称 */
+  /** 影視源展示名稱 */
   source?: string;
-  /** 片段数 */
+  /** 片段數 */
   segments: number;
-  /** 占用字节数 */
+  /** 佔用位元組數 */
   bytes: number;
-  /** 最近访问时间（用于排序） */
+  /** 最近存取時間（用於排序） */
   lastAccess: number;
 }
 
@@ -658,7 +658,7 @@ export interface CachedTimeRange {
   lastIndex: number;
 }
 
-/** 合并相邻或重叠的实际时间段，不把未缓存的间隙计入覆盖时长。 */
+/** 合併相鄰或重疊的實際時間段，不把未快取的間隙計入覆蓋時長。 */
 export function mergeCachedTimeRanges(
   records: Pick<SegmentMeta, 'index' | 'startTime' | 'endTime'>[]
 ): CachedTimeRange[] {
@@ -694,7 +694,7 @@ export function mergeCachedTimeRanges(
   return ranges;
 }
 
-/** 只返回仍存在于 Cache Storage 的元数据，排除已淘汰或被清空的片段。 */
+/** 只返回仍存在於 Cache Storage 的後設資料，排除已淘汰或被清除的片段。 */
 export async function getCachedSegmentRecords(): Promise<SegmentMeta[]> {
   const cache = await openVideoCache();
   if (!cache) return [];
@@ -722,7 +722,7 @@ export async function getCachedSegmentRecords(): Promise<SegmentMeta[]> {
   return cached;
 }
 
-/** 按剧集聚合已缓存内容的统计（缓存管理面板用），按最近访问倒序 */
+/** 按影集聚合已快取內容的統計（快取管理面板用），按最近存取倒序 */
 export async function getEpisodeCacheStats(): Promise<EpisodeCacheStat[]> {
   try {
     const records = await getCachedSegmentRecords();
@@ -740,7 +740,7 @@ export async function getEpisodeCacheStats(): Promise<EpisodeCacheStat[]> {
         const source =
           record.source ||
           record.episodeKey.split(':').slice(0, -2).join(':') ||
-          '未知来源';
+          '未知來源';
         const title = record.title || '未知影片';
         grouped.set(record.episodeKey, {
           episodeKey: record.episodeKey,
@@ -760,7 +760,7 @@ export async function getEpisodeCacheStats(): Promise<EpisodeCacheStat[]> {
   }
 }
 
-/** 删除指定剧集的全部缓存（片段 + 元数据） */
+/** 刪除指定影集的全部快取（片段 + 後設資料） */
 export async function deleteEpisodeCache(episodeKey: string): Promise<number> {
   const cache = await openVideoCache();
   if (!cache) return 0;
@@ -795,15 +795,15 @@ export async function deleteEpisodeCache(episodeKey: string): Promise<number> {
 }
 
 /* ------------------------------------------------------------------ */
-/* 缓存键                                                              */
+/* 快取鍵                                                              */
 /* ------------------------------------------------------------------ */
 
 /**
- * 归一化片段 URL。
+ * 歸一化片段 URL。
  *
- * 预取器（从 m3u8 文本解析）与读取侧（hls.js 的 context.url）必须得到
- * **字节完全一致**的 key，否则缓存永远 0 命中。统一走 URL 构造器，
- * 让默认端口、百分号编码、路径 `..` 的差异都被抹平。
+ * 預取器（從 m3u8 文字解析）與讀取側（hls.js 的 context.url）必須得到
+ * **位元組完全一致**的 key，否則快取永遠 0 命中。統一走 URL 構造器，
+ * 讓預設埠、百分號編碼、路徑 `..` 的差異都被抹平。
  */
 export function normalizeSegmentUrl(url: string): string {
   try {
@@ -814,11 +814,11 @@ export function normalizeSegmentUrl(url: string): string {
 }
 
 /**
- * 生成片段缓存键。
+ * 生成片段快取鍵。
  *
  * - `useProxy = true`：使用同源的 `/api/m3u8?url=...` 格式；
- * - `useProxy = false`：使用源站绝对 URL 格式。
- * 缓存键格式独立于下载路由：预取始终优先直连，按设置允许代理兜底。
+ * - `useProxy = false`：使用源站絕對 URL 格式。
+ * 快取鍵格式獨立於下載路由：預取始終優先直連，按設定允許代理兜底。
  */
 export function buildSegmentCacheKey(
   segmentUrl: string,
@@ -838,12 +838,12 @@ export function buildSegmentCacheKey(
 }
 
 /* ------------------------------------------------------------------ */
-/* 片段读写                                                            */
+/* 片段讀寫                                                            */
 /* ------------------------------------------------------------------ */
 
 /**
- * 缓存一个片段响应。仅保留渲染/解码必需的头，避免把源站的
- * CSP、鉴权相关头一起带进缓存。
+ * 快取一個片段響應。僅保留渲染/解碼必需的頭，避免把源站的
+ * CSP、鑑權相關頭一起帶進快取。
  */
 export async function putCachedSegment(
   key: string,
@@ -865,7 +865,7 @@ export async function putCachedSegment(
   );
 }
 
-/** 判断是否为 Cache Storage 配额耗尽（各浏览器报错类型不一，按 name + message 双判） */
+/** 判斷是否為 Cache Storage 配額耗盡（各瀏覽器報錯型別不一，按 name + message 雙判） */
 export function isQuotaExceededError(err: unknown): boolean {
   if (!err) return false;
   if (err instanceof DOMException && err.name === 'QuotaExceededError')
@@ -879,12 +879,12 @@ export function isQuotaExceededError(err: unknown): boolean {
 export type PutSegmentResult = 'ok' | 'quota' | 'failed';
 
 /**
- * 带配额自救的分片写入。
+ * 帶配額自救的分片寫入。
  *
- * 前向缓存在"无限模式"下会把整集都铺下来，必然更容易撞到存储配额。
- * 直接 `cache.put` 抛 QuotaExceededError 的话，worker 的 try/catch 会
- * 把每个后续分片都吞掉——表现为"缓存悄悄停在某个位置不动了"，
- * 很难排查。这里先按 LRU 淘汰一批再重试一次，真腾不出空间才上报。
+ * 前向快取在"無限模式"下會把整集都鋪下來，必然更容易撞到儲存配額。
+ * 直接 `cache.put` 拋 QuotaExceededError 的話，worker 的 try/catch 會
+ * 把每個後續分片都吞掉——表現為"快取悄悄停在某個位置不動了"，
+ * 很難排查。這裡先按 LRU 淘汰一批再重試一次，真騰不出空間才上報。
  */
 export async function putCachedSegmentResilient(
   key: string,
@@ -915,9 +915,9 @@ export interface CachedFragment {
   costMs: number;
 }
 
-/** 读取缓存片段，同时取回预取时记录的真实耗时（供合成 LoaderStats 用）。
- *  返回 { fragment, matchedKey }，便于后续用同一个 matchedKey 去更新 IndexedDB 的
- *  lastAccess（因为预取写入时可能用了绝对 URL 作为 key，和读取侧传的相对路径不一致）。
+/** 讀取快取片段，同時取回預取時記錄的真實耗時（供合成 LoaderStats 用）。
+ *  返回 { fragment, matchedKey }，便於後續用同一個 matchedKey 去更新 IndexedDB 的
+ *  lastAccess（因為預取寫入時可能用了絕對 URL 作為 key，和讀取側傳的相對路徑不一致）。
  */
 export async function readCachedSegment(
   key: string
@@ -940,7 +940,7 @@ export async function readCachedSegment(
   }
   if (!hit) return null;
 
-  // 同时按「读取侧传入的 key」和「实际命中的 key」去 IndexedDB 查元数据
+  // 同時按「讀取側傳入的 key」和「實際命中的 key」去 IndexedDB 查後設資料
   try {
     const [data, recordPrimary, recordMatched] = await Promise.all([
       hit.arrayBuffer(),
@@ -960,11 +960,11 @@ export async function readCachedSegment(
 }
 
 /**
- * 从 Cache Storage 里读某个分片的**头部**（只读前几 KB）。
+ * 從 Cache Storage 裡讀某個分片的**頭部**（只讀前幾 KB）。
  *
- * 注意：不能用 `readCachedSegment()`——它会把整片（1–2MB）`arrayBuffer()` 读进
- * 内存，44 个块轮一遍就是近百 MB 的瞬时分配，手机上很容易触发 GC 抖动。
- * 这里直接拿 `Response.body` 流，读够 `limit` 就 cancel。
+ * 注意：不能用 `readCachedSegment()`——它會把整片（1–2MB）`arrayBuffer()` 讀進
+ * 記憶體，44 個塊輪一遍就是近百 MB 的瞬時分配，手機上很容易觸發 GC 抖動。
+ * 這裡直接拿 `Response.body` 流，讀夠 `limit` 就 cancel。
  */
 async function readCachedSegmentHead(
   segmentUrl: string,
@@ -989,7 +989,7 @@ async function readCachedSegmentHead(
   return null;
 }
 
-/** 只查缓存（零网络）：命中则返回该分片的编码参数 */
+/** 只查快取（零網路）：命中則返回該分片的編碼引數 */
 export async function probeCachedSegmentProfile(
   segmentUrl: string
 ): Promise<MediaProfile | null> {
@@ -1001,35 +1001,35 @@ export async function probeCachedSegmentProfile(
     );
     return head ? parseMediaProfileHead(head) : null;
   } catch {
-    // 配额 / 隐私模式 / 缓存被清空：当作没缓存，交给调用方决定是否回源
+    // 配額 / 隱私模式 / 快取被清除：當作沒快取，交給呼叫方決定是否回源
     return null;
   }
 }
 
 /**
- * 去广告用的分片探测：**缓存优先，零请求**。
+ * 去廣告用的分片探測：**快取優先，零請求**。
  *
- * 播放器与预取器都按「结构特征 + 分片媒体参数」过滤同一份播放列表，而分片
- * 大多已经被预取写进 Cache Storage（上次播放 / 本次预取 / 拖动重解析）。
- * 两边必须用**完全同一条链路**：只要一方走缓存、另一方走网络，遇到防盗链的
- * 源就会出现「播放器读到参数删了广告、预取器 403 没删」——两个时间轴差一段
- * 广告时长，缓存元数据的开始时间、进度条覆盖区间全部错位。
+ * 播放器與預取器都按「結構特徵 + 分片媒體引數」過濾同一份播放列表，而分片
+ * 大多已經被預取寫進 Cache Storage（上次播放 / 本次預取 / 拖動重解析）。
+ * 兩邊必須用**完全同一條鏈路**：只要一方走快取、另一方走網路，遇到防盜鏈的
+ * 源就會出現「播放器讀到引數刪了廣告、預取器 403 沒刪」——兩個時間軸差一段
+ * 廣告時長，快取後設資料的開始時間、進度條覆蓋區間全部錯位。
  *
- * 命中缓存时探测开销为 0 网络请求；只有确实没缓存的分片才回源读 4KB。
+ * 命中快取時探測開銷為 0 網路請求；只有確實沒快取的分片才回源讀 4KB。
  */
 export async function probeSegmentProfileCacheFirst(
   segmentUrl: string
 ): Promise<MediaProfile | null> {
   const cached = await probeCachedSegmentProfile(segmentUrl);
   if (cached) {
-    // 回写共享缓存：另一个调用方解析同一份播放列表时直接命中
+    // 回寫共享快取：另一個呼叫方解析同一份播放列表時直接命中
     rememberSegmentProfile(segmentUrl, cached);
     return cached;
   }
   return probeSegmentProfile(segmentUrl);
 }
 
-/** 供调试：indexedDB 是否可用 */
+/** 供除錯：indexedDB 是否可用 */
 export function isMetaStoreAvailable(): boolean {
   return indexedDbAvailable();
 }

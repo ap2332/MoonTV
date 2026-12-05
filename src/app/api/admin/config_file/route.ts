@@ -13,7 +13,7 @@ export async function POST(request: NextRequest) {
   if (storageType === 'localstorage') {
     return NextResponse.json(
       {
-        error: '不支持本地存储进行管理员配置',
+        error: '不支援本地儲存進行管理員設定',
       },
       { status: 400 }
     );
@@ -26,7 +26,7 @@ export async function POST(request: NextRequest) {
   const username = authInfo.username;
 
   try {
-    // 检查用户权限
+    // 檢查使用者許可權
     const adminConfig = await getConfig();
     const storage = getStorage();
 
@@ -34,34 +34,34 @@ export async function POST(request: NextRequest) {
       const user = adminConfig.UserConfig.Users.find((u) => u.username === username);
       if (!user || user.role !== 'admin' || user.banned) {
         return NextResponse.json(
-          { error: '权限不足，只有管理员可以修改配置文件' },
+          { error: '許可權不足，只有管理員可以修改設定檔案' },
           { status: 403 }
         );
       }
     }
 
-    // 获取请求体
+    // 獲取請求體
     const body = await request.json();
     const { configFile } = body;
 
     if (!configFile || typeof configFile !== 'string') {
       return NextResponse.json(
-        { error: '配置文件内容不能为空' },
+        { error: '設定檔案內容不能為空' },
         { status: 400 }
       );
     }
 
-    // 验证 JSON 格式
+    // 驗證 JSON 格式
     try {
       JSON.parse(configFile);
     } catch (e) {
       return NextResponse.json(
-        { error: '配置文件格式错误，请检查 JSON 语法' },
+        { error: '設定檔案格式錯誤，請檢查 JSON 語法' },
         { status: 400 }
       );
     }
 
-    // 更新配置文件
+    // 更新設定檔案
     adminConfig.ConfigFile = configFile;
     
     if (storage && typeof (storage as any).setAdminConfig === 'function') {
@@ -69,19 +69,19 @@ export async function POST(request: NextRequest) {
 
       return NextResponse.json({
         success: true,
-        message: '配置文件更新成功',
+        message: '設定檔案更新成功',
       });
     } else {
       return NextResponse.json(
-        { error: '存储服务不可用' },
+        { error: '儲存服務不可用' },
         { status: 500 }
       );
     }
   } catch (error) {
-    console.error('更新配置文件失败:', error);
+    console.error('更新設定檔案失敗:', error);
     return NextResponse.json(
       {
-        error: '更新配置文件失败',
+        error: '更新設定檔案失敗',
         details: (error as Error).message,
       },
       { status: 500 }

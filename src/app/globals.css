@@ -1,34 +1,34 @@
 /*
- * 弹性导航栏设计令牌
- * 思路：导航栏是 <html> 的直属子级，直接相对视口宽度缩放最可靠。
- * 这里用视口单位（vw）而非容器单位，避免 @container 嵌套失效问题。
- * 所有值以 1280px 视口为基准换算成 vw，让元素尺寸随屏幕连续变化。
+ * 彈性導航欄設計令牌
+ * 思路：導航欄是 <html> 的直屬子級，直接相對視口寬度縮放最可靠。
+ * 這裡用視口單位（vw）而非容器單位，避免 @container 巢狀失效問題。
+ * 所有值以 1280px 視口為基準換算成 vw，讓元素尺寸隨螢幕連續變化。
  */
 :root {
-  --nav-h: 4.375vw; /* 导航栏高度：56px @1280 → 84px @1920   */
-  --nav-px: 1.25vw; /* 左右内边距：16px @1280 → 24px @1920   */
-  --nav-gap: 1.25vw; /* 区块间距：16px @1280 → 24px @1920     */
-  --nav-link-gap: 0.78125vw; /* 菜单项内间距：10px @1280 → 15px @1920  */
-  --nav-text: clamp(13px, 1.171875vw, 22.5px); /* ★ 菜单字号带上下限   */
-  --nav-icon: clamp(15px, 1.40625vw, 27px); /* ★ 图标带上下限      */
-  --nav-logo: clamp(18px, 1.875vw, 36px); /* ★ Logo 带上下限      */
-  --nav-btn: clamp(30px, 2.5vw, 48px); /* ★ 按钮带上下限      */
+  --nav-h: 4.375vw; /* 導航欄高度：56px @1280 → 84px @1920   */
+  --nav-px: 1.25vw; /* 左右內邊距：16px @1280 → 24px @1920   */
+  --nav-gap: 1.25vw; /* 區塊間距：16px @1280 → 24px @1920     */
+  --nav-link-gap: 0.78125vw; /* 選單項內間距：10px @1280 → 15px @1920  */
+  --nav-text: clamp(13px, 1.171875vw, 22.5px); /* ★ 選單字號帶上下限   */
+  --nav-icon: clamp(15px, 1.40625vw, 27px); /* ★ 圖示帶上下限      */
+  --nav-logo: clamp(18px, 1.875vw, 36px); /* ★ Logo 帶上下限      */
+  --nav-btn: clamp(30px, 2.5vw, 48px); /* ★ 按鈕帶上下限      */
 
-  /* ★ 搜索栏：与视口等比缩放，clamp 保护下限 */
+  /* ★ 搜尋欄：與視口等比縮放，clamp 保護下限 */
   --nav-search-w: clamp(210px, 21.875vw, 420px);
   --nav-search-h: clamp(36px, calc(var(--nav-h) * 0.64), 54px);
 
-  /* ★ 源选择器固定宽度：恒定不随内容变化 */
+  /* ★ 源選擇器固定寬度：恆定不隨內容變化 */
   --nav-source-w: clamp(60px, calc(var(--nav-search-w) * 0.26), 104px);
 
-  /* ★ 左侧菜单横向滚动容器的最大宽度：超出部分隐藏并可滚动查看 */
+  /* ★ 左側選單橫向滾動容器的最大寬度：超出部分隱藏並可滾動檢視 */
   --nav-menu-max-w: clamp(280px, 38vw, 700px);
 
-  /* ★ 字号 = 宽度的 5%，两者同边界 clamp，字宽比恒定 */
+  /* ★ 字號 = 寬度的 5%，兩者同邊界 clamp，字寬比恆定 */
   --nav-search-text: calc(var(--nav-search-w) * 0.05);
 }
 
-/* 窄屏下限保护 */
+/* 窄屏下限保護 */
 @media (max-width: 1024px) {
   :root {
     --nav-h: 56px;
@@ -47,7 +47,7 @@
   }
 }
 
-/* 超宽屏上限保护 */
+/* 超寬屏上限保護 */
 @media (min-width: 1920px) {
   :root {
     --nav-h: 84px;
@@ -66,7 +66,7 @@
   }
 }
 
-/* ★ 源数量角标：绝对定位，脱离文档流，不参与按钮宽度计算 */
+/* ★ 源數量角標：絕對定位，脫離檔案流，不參與按鈕寬度計算 */
 .top-nav__source-count {
   position: absolute;
   top: -4px;
@@ -81,7 +81,7 @@
   font-weight: 700;
   line-height: 16px;
   text-align: center;
-  pointer-events: none; /* ★ 不阻挡点击齿轮按钮 */
+  pointer-events: none; /* ★ 不阻擋點擊齒輪按鈕 */
   z-index: 10;
   box-shadow: 0 0 0 1.5px rgb(255 255 255 / 0.95);
 }
@@ -102,22 +102,22 @@
   }
 }
 
-/* ★ 搜索区：flex 容器，源选择器与搜索框横向并排 */
+/* ★ 搜尋區：flex 容器，源選擇器與搜尋框橫向並排 */
 .top-nav__search {
   width: var(--nav-search-w);
   flex-shrink: 0;
-  display: flex; /* ★ 正常文档流 */
-  align-items: stretch; /* ★ 子项等高 */
+  display: flex; /* ★ 正常檔案流 */
+  align-items: stretch; /* ★ 子項等高 */
   position: relative;
 }
 
-/* ★ 搜索框：flex-1 占满剩余空间 */
+/* ★ 搜尋框：flex-1 佔滿剩餘空間 */
 .top-nav__searchbox {
   flex: 1 1 auto;
   height: var(--nav-search-h);
   font-size: var(--nav-search-text);
-  min-width: 0; /* ★ 允许收缩，防止 flex 子项溢出 */
-  padding-left: 32px !important; /* ★ 固定值，只给放大镜图标留位 */
+  min-width: 0; /* ★ 允許收縮，防止 flex 子項溢位 */
+  padding-left: 32px !important; /* ★ 固定值，只給放大鏡圖示留位 */
   padding-right: 32px !important;
 }
 
@@ -126,7 +126,7 @@
   height: var(--nav-icon);
 }
 
-/* ★ 源选择器按钮（导航栏紧凑版）：与搜索框等高，随导航栏等比缩放 */
+/* ★ 源選擇器按鈕（導航欄緊湊版）：與搜尋框等高，隨導航欄等比縮放 */
 .top-nav__source-btn {
   height: var(--nav-search-h);
   padding-left: calc(var(--nav-search-h) * 0.3333);
@@ -147,7 +147,7 @@
   color: rgb(107 114 128);
 }
 
-/* ★ 刚性图标按钮：几何尺寸彻底锁死 */
+/* ★ 剛性圖示按鈕：幾何尺寸徹底鎖死 */
 .top-nav__btn-rigid {
   width: var(--nav-btn) !important;
   height: var(--nav-btn) !important;
@@ -180,7 +180,7 @@
   pointer-events: none;
 }
 
-/* 导航栏容器 */
+/* 導航欄容器 */
 .top-nav {
   height: var(--nav-h);
 }
@@ -226,39 +226,39 @@
 }
 
 /* ============================================================
- * ★ 导航左侧菜单横向滚动容器
- * 固定最大宽度；超出部分隐藏并可横向滚动，左侧选项整体占宽受限，
- * 不再挤压右侧搜索 / 功能按钮。
+ * ★ 導航左側選單橫向滾動容器
+ * 固定最大寬度；超出部分隱藏並可橫向滾動，左側選項整體佔寬受限，
+ * 不再擠壓右側搜尋 / 功能按鈕。
  * ============================================================ */
 .top-nav__scroll-wrap {
   position: relative;
   min-width: 0;
-  /* 允许在 flex 行内收缩，但不允许被压缩到内容以下 */
+  /* 允許在 flex 行內收縮，但不允許被壓縮到內容以下 */
   flex: 0 1 auto;
   width: max-content;
   max-width: var(--nav-menu-max-w);
   overflow: hidden;
-  /* 渐隐遮罩需要作为定位容器 */
+  /* 漸隱遮罩需要作為定位容器 */
   isolation: isolate;
 }
 
 .top-nav__scroll {
   display: flex;
   align-items: center;
-  gap: 0.25rem; /* 与原 nav 的 gap-1 保持一致 */
+  gap: 0.25rem; /* 與原 nav 的 gap-1 保持一致 */
   width: 100%;
   max-width: 100%;
   overflow-x: auto;
   overflow-y: hidden;
-  /* 菜单项强制单行、不被压缩 */
+  /* 選單項強制單行、不被壓縮 */
   flex-wrap: nowrap;
   flex-shrink: 0;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-x: contain;
-  /* 拖拽时禁止选中文本 / 禁止浏览器处理手势 */
+  /* 拖拽時禁止選中文字 / 禁止瀏覽器處理手勢 */
   user-select: none;
   -webkit-user-select: none;
-  touch-action: pan-x pan-y; /* 触屏横向交给本容器原生滚动，纵向仍可滚动页面 */
+  touch-action: pan-x pan-y; /* 觸屏橫向交給本容器原生滾動，縱向仍可滾動頁面 */
   scrollbar-width: none;
 }
 
@@ -266,22 +266,22 @@
   display: none;
 }
 
-/* 空闲时可拖动的光标提示 */
+/* 空閒時可拖動的游標提示 */
 .top-nav__scroll-wrap:hover .top-nav__scroll {
   cursor: grab;
 }
 
-/* 拖拽中：光标状态 + 屏蔽内部链接的点击/拖拽幽灵 */
+/* 拖拽中：游標狀態 + 遮蔽內部連結的點擊/拖拽幽靈 */
 .top-nav__scroll-wrap:hover .top-nav__scroll.is-dragging,
 .top-nav__scroll.is-dragging {
   cursor: grabbing !important;
-  scroll-behavior: auto; /* 拖拽时不要平滑滚动，否则手感粘滞 */
+  scroll-behavior: auto; /* 拖拽時不要平滑滾動，否則手感粘滯 */
 }
 .top-nav__scroll.is-dragging > * {
   pointer-events: none;
 }
 
-/* 内部所有菜单项：单行、不换行、不收缩 */
+/* 內部所有選單項：單行、不換行、不收縮 */
 .top-nav__scroll > * {
   flex: 0 0 auto;
   white-space: nowrap;
@@ -293,7 +293,7 @@
   white-space: nowrap;
 }
 
-/* 菜单项内的链接不再被浏览器当作可拖拽对象（避免拖出链接幽灵图并跳转） */
+/* 選單項內的連結不再被瀏覽器當作可拖拽物件（避免拖出連結幽靈圖並跳轉） */
 .top-nav__scroll a {
   -webkit-user-drag: none;
   user-select: none;
@@ -301,7 +301,7 @@
   -webkit-touch-callout: none;
 }
 
-/* 左右渐隐：用 mask 让内容自然淡出，避免覆盖一层色块（半透明导航下也不会色差） */
+/* 左右漸隱：用 mask 讓內容自然淡出，避免覆蓋一層色塊（半透明導航下也不會色差） */
 .top-nav__scroll[data-fade-left='true'] {
   --nav-fade-mask: linear-gradient(
     to right,
@@ -335,7 +335,7 @@
   --nav-fade-size: 1.5rem;
 }
 
-/* 悬停时出现的滚动箭头按钮：轻量、无边框感，避免挡住菜单 */
+/* 懸停時出現的滾動箭頭按鈕：輕量、無邊框感，避免擋住選單 */
 .top-nav__scroll-btn {
   position: absolute;
   top: 50%;
@@ -358,7 +358,7 @@
     color 0.18s ease;
   z-index: 3;
 }
-/* 只有存在溢出方向时才允许交互；悬停容器后淡入 */
+/* 只有存在溢位方向時才允許互動；懸停容器後淡入 */
 .top-nav__scroll-wrap:hover .top-nav__scroll-btn[data-visible='true'] {
   opacity: 1;
   pointer-events: auto;
@@ -385,18 +385,18 @@
 }
 
 /* ============================================================
- * ★ 长按拖动「调整菜单顺序」
+ * ★ 長按拖動「調整選單順序」
  * ============================================================ */
 
-/* 排序中：容器光标、禁用内部过渡干扰 */
+/* 排序中：容器游標、禁用內部過渡干擾 */
 .top-nav__scroll.is-reordering {
   cursor: grabbing !important;
-  /* 排序手势期间不要再让浏览器接管触摸滚动 */
+  /* 排序手勢期間不要再讓瀏覽器接管觸控滾動 */
   touch-action: none;
 }
 
 /* ============================================================
- * ★ 移动端底部导航：同样的横向滑动 + 长按拖动排序
+ * ★ 移動端底部導航：同樣的橫向滑動 + 長按拖動排序
  * ============================================================ */
 .mobile-bottom-nav__list {
   touch-action: pan-x pan-y;
@@ -415,7 +415,7 @@
   touch-action: none;
 }
 .mobile-bottom-nav__list.is-reordering > * {
-  /* 排序期间禁止点击内部的链接，避免误跳转 */
+  /* 排序期間禁止點擊內部的連結，避免誤跳轉 */
   pointer-events: none;
 }
 .mobile-bottom-nav__list .top-nav__reorder-source {
@@ -424,12 +424,12 @@
   outline-offset: -2px;
   border-radius: 0.75rem;
 }
-/* 底部导航的排序提示要挂在上方，否则会跑到屏幕外 */
+/* 底部導航的排序提示要掛在上方，否則會跑到螢幕外 */
 .mobile-bottom-nav .top-nav__reorder-tip {
   top: auto;
   bottom: calc(100% + 6px);
 }
-/* 移动端首次进入时的操作提示 */
+/* 移動端首次進入時的操作提示 */
 .mobile-bottom-nav .top-nav__scroll-hint {
   top: auto;
   bottom: calc(100% + 6px);
@@ -446,18 +446,18 @@
   }
 }
 .top-nav__scroll.is-reordering > * > * {
-  /* 正在被拖动的项之外，其余项禁止响应点击 */
+  /* 正在被拖動的項之外，其餘項禁止響應點擊 */
   pointer-events: none;
 }
 
-/* 长按等待中：菜单项缩小 + 描边，配合进度环给出"正在拿起"的反馈 */
+/* 長按等待中：選單項縮小 + 描邊，配合進度環給出"正在拿起"的回饋 */
 .top-nav__longpress {
   position: relative;
   transform: scale(0.94);
   transition: transform 0.12s ease;
   z-index: 1;
 }
-/* 长按进度环：从空到满绘制完时正好进入排序模式 */
+/* 長按進度環：從空到滿繪製完時正好進入排序模式 */
 .top-nav__longpress::after {
   content: '';
   position: absolute;
@@ -483,7 +483,7 @@
   }
 }
 
-/* 菜单项悬停时露出的"拖动把手"，暗示可以长按拿起 */
+/* 選單項懸停時露出的"拖動把手"，暗示可以長按拿起 */
 .top-nav__drag-handle {
   position: absolute;
   display: inline-flex;
@@ -493,11 +493,11 @@
   pointer-events: none;
   z-index: 2;
 }
-/* 悬停整条菜单栏时把手浮现（比只悬停单项更容易被注意到） */
+/* 懸停整條選單欄時把手浮現（比只懸停單項更容易被注意到） */
 .top-nav__scroll-wrap:hover .top-nav__drag-handle {
   opacity: 0.5;
 }
-/* 悬停到某个菜单项本身时把手更明显 */
+/* 懸停到某個選單項本身時把手更明顯 */
 .top-nav__scroll-wrap:hover
   .top-nav__link--sortable:hover
   .top-nav__drag-handle {
@@ -510,7 +510,7 @@
 .dark .top-nav__drag-handle {
   color: rgb(74 222 128);
 }
-/* 移动端底部导航：长按提示用的把手常显（触屏没有 hover） */
+/* 移動端底部導航：長按提示用的把手常顯（觸屏沒有 hover） */
 .mobile-bottom-nav .top-nav__drag-handle {
   position: absolute;
   opacity: 0.4;
@@ -521,7 +521,7 @@
   opacity: 0;
 }
 
-/* 被拿起的原始项：留在原位当占位符（保持布局不塌陷） */
+/* 被拿起的原始項：留在原位當佔位符（保持佈局不塌陷） */
 .top-nav__scroll .top-nav__reorder-source {
   opacity: 0.35;
   outline: 1px dashed rgb(34 197 94 / 0.7);
@@ -529,7 +529,7 @@
   border-radius: 0.5rem;
 }
 
-/* 跟随指针的浮动幽灵 */
+/* 跟隨指標的浮動幽靈 */
 .top-nav__reorder-ghost {
   position: fixed !important;
   z-index: 9999;
@@ -549,7 +549,7 @@
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.5), 0 0 0 1px rgb(74 222 128 / 0.35);
 }
 
-/* 排序期间禁止选中文本和指针手势干扰 */
+/* 排序期間禁止選中文字和指標手勢干擾 */
 html.top-nav__is-reordering,
 html.top-nav__is-reordering body {
   cursor: grabbing;
@@ -557,7 +557,7 @@ html.top-nav__is-reordering body {
   -webkit-user-select: none;
 }
 
-/* 首次溢出的操作提示气泡 */
+/* 首次溢位的操作提示氣泡 */
 .top-nav__scroll-hint {
   position: absolute;
   top: calc(100% + 4px);
@@ -585,7 +585,7 @@ html.top-nav__is-reordering body {
   }
 }
 
-/* 排序进行中的状态提示 */
+/* 排序進行中的狀態提示 */
 .top-nav__reorder-tip {
   position: absolute;
   top: calc(100% + 4px);
@@ -602,7 +602,7 @@ html.top-nav__is-reordering body {
   z-index: 9998;
   box-shadow: 0 4px 12px rgb(34 197 94 / 0.35);
 }
-/* 长按等待中：用更柔和的深色提示，与"已进入排序"区分开 */
+/* 長按等待中：用更柔和的深色提示，與"已進入排序"區分開 */
 .top-nav__reorder-tip--pressing {
   background: rgb(17 24 39 / 0.92);
   box-shadow: 0 4px 12px rgb(0 0 0 / 0.2);
@@ -622,7 +622,7 @@ html.top-nav__is-reordering body {
   }
 }
 
-/* 提示气泡里的"知道了"按钮 */
+/* 提示氣泡裡的"知道了"按鈕 */
 .top-nav__scroll-hint-close {
   margin-left: 0.375rem;
   padding: 0 0.375rem;
@@ -645,7 +645,7 @@ html.top-nav__is-reordering body {
   font-weight: 600;
 }
 
-/* 无障碍：偏好减少动效时关闭平滑滚动 */
+/* 無障礙：偏好減少動效時關閉平滑滾動 */
 @media (prefers-reduced-motion: reduce) {
   .top-nav__scroll {
     scroll-behavior: auto;
@@ -673,19 +673,7 @@ body {
   overscroll-behavior: none;
 }
 body {
-  color: rgb(var(--foreground-rgb));
-}
-html:not(.dark) body {
-  background: linear-gradient(
-    180deg,
-    #e6f3fb 0%,
-    #eaf3f7 18%,
-    #f7f7f3 38%,
-    #e9ecef 60%,
-    #dbe3ea 80%,
-    #d3dde6 100%
-  );
-  background-attachment: fixed;
+  font-family: Arial, "Noto Sans TC", "Microsoft JhengHei", sans-serif;
 }
 ::-webkit-scrollbar {
   width: 8px;
@@ -756,7 +744,7 @@ div[data-media-provider] video {
   height: 100%;
   object-fit: contain;
 }
-/* 移动端长按视频会触发浏览器原生长按菜单（复制视频帧 / 画中画），由手势逻辑接管 */
+/* 移動端長按影片會觸發瀏覽器原生長按選單（複製影片幀 / 子母畫面），由手勢邏輯接管 */
 .art-video-player video {
   -webkit-touch-callout: none;
   -webkit-user-select: none;
@@ -823,7 +811,7 @@ div[data-media-provider] video {
   }
 }
 
-/* 播放器内置文字提示（notice）：固定到画面左下角，替代默认的顶部居中提示条 */
+/* 播放器內建文字提示（notice）：固定到畫面左下角，替代預設的頂部居中提示條 */
 .art-video-player .art-notice.art-notice {
   inset: auto auto calc(var(--art-padding) + 4px) var(--art-padding);
   width: auto;
@@ -833,20 +821,20 @@ div[data-media-provider] video {
   transition: bottom 0.2s ease;
 }
 
-/* 控制栏显示 / 悬停时抬高一点，避免提示被进度条和按钮遮挡 */
+/* 控制欄顯示 / 懸停時抬高一點，避擴音示被進度條和按鈕遮擋 */
 .art-video-player.art-control-show .art-notice.art-notice,
 .art-video-player.art-hover .art-notice.art-notice {
   bottom: calc(var(--art-control-height) + 12px);
 }
 
-/* 自定义堆叠提示：右上角，新提示在最上方；内置 notice 仍在左下角 */
+/* 自定義堆疊提示：右上角，新提示在最上方；內建 notice 仍在左下角 */
 .art-video-player .moontv-notice-stack {
   position: absolute;
   z-index: 80;
   top: calc(var(--art-padding) + 4px);
   right: var(--art-padding);
   display: flex;
-  /* column-reverse：DOM 末尾的最新一条显示在最上方 */
+  /* column-reverse：DOM 末尾的最新一條顯示在最上方 */
   flex-direction: column-reverse;
   align-items: flex-end;
   gap: 6px;
@@ -877,7 +865,7 @@ div[data-media-provider] video {
   }
 }
 
-/* 移动端手势反馈：亮度遮罩盖在视频上，不挡住字幕 / 弹幕 / 控制栏 */
+/* 移動端手勢回饋：亮度遮罩蓋在影片上，不擋住字幕 / 彈幕 / 控制欄 */
 .art-video-player .moontv-gesture-dim {
   position: absolute;
   inset: 0;
@@ -888,7 +876,7 @@ div[data-media-provider] video {
   transition: opacity 0.12s linear;
 }
 
-/* 手势 HUD：音量 / 亮度 / 双击快进，仿系统音量浮层的顶部横向滑杆 */
+/* 手勢 HUD：音量 / 亮度 / 雙擊快進，仿系統音量浮層的頂部橫向滑桿 */
 .art-video-player .moontv-gesture-hud {
   position: absolute;
   left: 50%;
@@ -940,7 +928,7 @@ div[data-media-provider] video {
   height: 100%;
   border-radius: inherit;
   background-color: #fff;
-  /* 手势滑杆必须实时跟手，不能加过渡，否则会始终落后于手指 */
+  /* 手勢滑桿必須實時跟手，不能加過渡，否則會始終落後於手指 */
   transition: none;
   will-change: width;
 }

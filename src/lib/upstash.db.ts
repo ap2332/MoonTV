@@ -12,10 +12,10 @@ import {
   TodayUpdatedRecord,
 } from './types';
 
-// 搜索历史最大条数
+// 搜尋紀錄最大條數
 const SEARCH_HISTORY_LIMIT = 20;
 
-// 数据类型转换辅助函数
+// 資料型別轉換輔助函式
 function ensureString(value: any): string {
   return String(value);
 }
@@ -24,7 +24,7 @@ function ensureStringArray(value: any[]): string[] {
   return value.map((item) => String(item));
 }
 
-// 添加Upstash Redis操作重试包装器
+// 新增Upstash Redis操作重試包裝器
 async function withRetry<T>(
   operation: () => Promise<T>,
   maxRetries = 3
@@ -48,7 +48,7 @@ async function withRetry<T>(
         );
         console.error('Error:', err.message);
 
-        // 等待一段时间后重试
+        // 等待一段時間後重試
         await new Promise((resolve) => setTimeout(resolve, 1000 * (i + 1)));
         continue;
       }
@@ -67,7 +67,7 @@ export class UpstashRedisStorage implements IStorage {
     this.client = getUpstashRedisClient();
   }
 
-  // ---------- 播放记录 ----------
+  // ---------- 播放紀錄 ----------
   private prKey(user: string, key: string) {
     return `u:${user}:pr:${key}`; // u:username:pr:source+id
   }
@@ -87,7 +87,7 @@ export class UpstashRedisStorage implements IStorage {
     key: string,
     record: PlayRecord
   ): Promise<void> {
-    // 删除同名的旧记录
+    // 刪除同名的舊記錄
     if (record.title) {
       const pattern = `u:${userName}:pr:*`;
       const allKeys: string[] = await withRetry(() => this.client.keys(pattern));
@@ -96,7 +96,7 @@ export class UpstashRedisStorage implements IStorage {
         const val = await withRetry(() => this.client.get(fullKey));
         if (val) {
           const existingRecord = val as PlayRecord;
-          // 如果找到同名但不是当前key的记录，则删除它
+          // 如果找到同名但不是當前key的記錄，則刪除它
           if (existingRecord.title === record.title && fullKey !== this.prKey(userName, key)) {
             await withRetry(() => this.client.del(fullKey));
           }
@@ -118,7 +118,7 @@ export class UpstashRedisStorage implements IStorage {
     for (const fullKey of keys) {
       const value = await withRetry(() => this.client.get(fullKey));
       if (value) {
-        // 截取 source+id 部分
+        // 擷取 source+id 部分
         const keyPart = ensureString(fullKey.replace(`u:${userName}:pr:`, ''));
         result[keyPart] = value as PlayRecord;
       }
@@ -172,7 +172,7 @@ export class UpstashRedisStorage implements IStorage {
     await withRetry(() => this.client.del(this.favKey(userName, key)));
   }
 
-  // ---------- 追更 ----------
+  // ---------- 追蹤 ----------
   private folKey(user: string, key: string) {
     return `u:${user}:fol:${key}`;
   }
@@ -214,13 +214,13 @@ export class UpstashRedisStorage implements IStorage {
     await withRetry(() => this.client.del(this.folKey(userName, key)));
   }
 
-  // ---------- 用户注册 / 登录 ----------
+  // ---------- 使用者註冊 / 登入 ----------
   private userPwdKey(user: string) {
     return `u:${user}:pwd`;
   }
 
   async registerUser(userName: string, password: string): Promise<void> {
-    // 简单存储明文密码，生产环境应加密
+    // 簡單儲存明文密碼，生產環境應加密
     await withRetry(() => this.client.set(this.userPwdKey(userName), password));
   }
 
@@ -229,36 +229,36 @@ export class UpstashRedisStorage implements IStorage {
       this.client.get(this.userPwdKey(userName))
     );
     if (stored === null) return false;
-    // 确保比较时都是字符串类型
+    // 確保比較時都是字串型別
     return ensureString(stored) === password;
   }
 
-  // 检查用户是否存在
+  // 檢查使用者是否存在
   async checkUserExist(userName: string): Promise<boolean> {
-    // 使用 EXISTS 判断 key 是否存在
+    // 使用 EXISTS 判斷 key 是否存在
     const exists = await withRetry(() =>
       this.client.exists(this.userPwdKey(userName))
     );
     return exists === 1;
   }
 
-  // 修改用户密码
+  // 修改使用者密碼
   async changePassword(userName: string, newPassword: string): Promise<void> {
-    // 简单存储明文密码，生产环境应加密
+    // 簡單儲存明文密碼，生產環境應加密
     await withRetry(() =>
       this.client.set(this.userPwdKey(userName), newPassword)
     );
   }
 
-  // 删除用户及其所有数据
+  // 刪除使用者及其所有資料
   async deleteUser(userName: string): Promise<void> {
-    // 删除用户密码
+    // 刪除使用者密碼
     await withRetry(() => this.client.del(this.userPwdKey(userName)));
 
-    // 删除搜索历史
+    // 刪除搜尋紀錄
     await withRetry(() => this.client.del(this.shKey(userName)));
 
-    // 删除播放记录
+    // 刪除播放紀錄
     const playRecordPattern = `u:${userName}:pr:*`;
     const playRecordKeys = await withRetry(() =>
       this.client.keys(playRecordPattern)
@@ -267,7 +267,7 @@ export class UpstashRedisStorage implements IStorage {
       await withRetry(() => this.client.del(...playRecordKeys));
     }
 
-    // 删除收藏夹
+    // 刪除收藏
     const favoritePattern = `u:${userName}:fav:*`;
     const favoriteKeys = await withRetry(() =>
       this.client.keys(favoritePattern)
@@ -276,7 +276,7 @@ export class UpstashRedisStorage implements IStorage {
       await withRetry(() => this.client.del(...favoriteKeys));
     }
 
-    // 删除追更
+    // 刪除追蹤
     const followingPattern = `u:${userName}:fol:*`;
     const followingKeys = await withRetry(() =>
       this.client.keys(followingPattern)
@@ -285,7 +285,7 @@ export class UpstashRedisStorage implements IStorage {
       await withRetry(() => this.client.del(...followingKeys));
     }
 
-    // 删除跳过片头片尾配置
+    // 刪除跳過片頭片尾設定
     const skipConfigPattern = `u:${userName}:skip:*`;
     const skipConfigKeys = await withRetry(() =>
       this.client.keys(skipConfigPattern)
@@ -294,11 +294,11 @@ export class UpstashRedisStorage implements IStorage {
       await withRetry(() => this.client.del(...skipConfigKeys));
     }
 
-    // 删除“今日新更”记录
+    // 刪除“今日更新”記錄
     await withRetry(() => this.client.del(this.todayUpdatedKey(userName)));
   }
 
-  // ---------- 搜索历史 ----------
+  // ---------- 搜尋紀錄 ----------
   private shKey(user: string) {
     return `u:${user}:sh`; // u:username:sh
   }
@@ -307,7 +307,7 @@ export class UpstashRedisStorage implements IStorage {
     const result = await withRetry(() =>
       this.client.lrange(this.shKey(userName), 0, -1)
     );
-    // 确保返回的都是字符串类型
+    // 確保返回的都是字串型別
     return ensureStringArray(result as any[]);
   }
 
@@ -317,7 +317,7 @@ export class UpstashRedisStorage implements IStorage {
     await withRetry(() => this.client.lrem(key, 0, ensureString(keyword)));
     // 插入到最前
     await withRetry(() => this.client.lpush(key, ensureString(keyword)));
-    // 限制最大长度
+    // 限制最大長度
     await withRetry(() => this.client.ltrim(key, 0, SEARCH_HISTORY_LIMIT - 1));
   }
 
@@ -330,7 +330,7 @@ export class UpstashRedisStorage implements IStorage {
     }
   }
 
-  // ---------- 获取全部用户 ----------
+  // ---------- 獲取全部使用者 ----------
   async getAllUsers(): Promise<string[]> {
     const keys = await withRetry(() => this.client.keys('u:*:pwd'));
     return keys
@@ -341,7 +341,7 @@ export class UpstashRedisStorage implements IStorage {
       .filter((u): u is string => typeof u === 'string');
   }
 
-  // ---------- 管理员配置 ----------
+  // ---------- 管理員設定 ----------
   private adminConfigKey() {
     return 'admin:config';
   }
@@ -355,7 +355,7 @@ export class UpstashRedisStorage implements IStorage {
     await withRetry(() => this.client.set(this.adminConfigKey(), config));
   }
 
-  // ---------- 跳过片头片尾配置 ----------
+  // ---------- 跳過片頭片尾設定 ----------
   private skipConfigKey(user: string, source: string, id: string) {
     return `u:${user}:skip:${source}+${id}`;
   }
@@ -404,13 +404,13 @@ export class UpstashRedisStorage implements IStorage {
 
     const configs: { [key: string]: SkipConfig } = {};
 
-    // 批量获取所有配置
+    // 批次獲取所有設定
     const values = await withRetry(() => this.client.mget(keys));
 
     keys.forEach((key, index) => {
       const value = values[index];
       if (value) {
-        // 从key中提取source+id
+        // 從key中提取source+id
         const match = key.match(/^u:.+?:skip:(.+)$/);
         if (match) {
           const sourceAndId = match[1];
@@ -422,7 +422,7 @@ export class UpstashRedisStorage implements IStorage {
     return configs;
   }
 
-  // ---------- “今日新更” ----------
+  // ---------- “今日更新” ----------
   private todayUpdatedKey(user: string) {
     return `u:${user}:today_updated`; // u:username:today_updated
   }
@@ -445,14 +445,14 @@ export class UpstashRedisStorage implements IStorage {
     );
   }
 
-  // 清空所有数据
+  // 清除所有資料
   async clearAllData(): Promise<void> {
     const client = getUpstashRedisClient();
     await client.flushall();
   }
 }
 
-// 单例 Upstash Redis 客户端
+// 單例 Upstash Redis 用戶端
 function getUpstashRedisClient(): Redis {
   const globalKey = Symbol.for('__MOONTV_UPSTASH_REDIS_CLIENT__');
   let client: Redis | undefined = (global as any)[globalKey];
@@ -467,11 +467,11 @@ function getUpstashRedisClient(): Redis {
       );
     }
 
-    // 创建 Upstash Redis 客户端
+    // 建立 Upstash Redis 用戶端
     client = new Redis({
       url: upstashUrl,
       token: upstashToken,
-      // 可选配置
+      // 可選設定
       retry: {
         retries: 3,
         backoff: (retryCount: number) =>

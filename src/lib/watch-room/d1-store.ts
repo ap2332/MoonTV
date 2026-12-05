@@ -12,15 +12,15 @@ import {
 } from './types';
 
 /**
- * Cloudflare D1 房间存储（大房间优化版）。
+ * Cloudflare D1 房間儲存（大房間最佳化版）。
  *
- * 绑定获取方式与 `src/lib/d1.db.ts` 的 getD1Database() 完全一致：
- * Cloudflare Pages（@cloudflare/next-on-pages）会把 D1 binding 注入
- * 为 `process.env.DB`，项目现有的所有 D1 API 都是这么取的。
+ * 繫結獲取方式與 `src/lib/d1.db.ts` 的 getD1Database() 完全一致：
+ * Cloudflare Pages（@cloudflare/next-on-pages）會把 D1 binding 注入
+ * 為 `process.env.DB`，專案現有的所有 D1 API 都是這麼取的。
  *
- * 大房间下每个成员心跳只 UPDATE 一行 `watch_room_members`，
- * 不再重写包含全量成员名单的房间 JSON。`watch_room_members` 需要执行
- * 同目录下的 watch-room-d1-migration.sql 建立表与索引。
+ * 大房間下每個成員心跳只 UPDATE 一行 `watch_room_members`，
+ * 不再重寫包含全量成員名單的房間 JSON。`watch_room_members` 需要執行
+ * 同目錄下的 watch-room-d1-migration.sql 建立表與索引。
  */
 
 interface D1ResultLike<T = any> {
@@ -36,11 +36,11 @@ interface D1StatementLike {
 
 interface D1DatabaseLike {
   prepare(query: string): D1StatementLike;
-  /** Cloudflare D1 支持 batch；本地 mock 可能没有，按顺序回退 */
+  /** Cloudflare D1 支援 batch；本地 mock 可能沒有，按順序回退 */
   batch?(statements: D1StatementLike[]): Promise<unknown[]>;
 }
 
-/** SQLite 的 JSON 列可能以字符串或对象返回，统一解析 */
+/** SQLite 的 JSON 列可能以字串或物件返回，統一解析 */
 function parseValue<T>(value: unknown): T | null {
   if (value === null || value === undefined) return null;
   if (typeof value === 'string') {
@@ -57,7 +57,7 @@ function rowToMember(row: any): RoomMember | null {
   if (!row || typeof row.member_id !== 'string') return null;
   return {
     id: String(row.member_id),
-    name: String(row.name || '观众'),
+    name: String(row.name || '觀眾'),
     joinedAt: Number(row.joined_at) || 0,
     lastSeen: Number(row.last_seen) || 0,
     syncMode: (row.sync_mode === 'manual' ? 'manual' : 'auto') as RoomSyncMode,
@@ -65,7 +65,7 @@ function rowToMember(row: any): RoomMember | null {
   };
 }
 
-/** 每 5 分钟最多做一次过期清扫，避免每次心跳都多几条 SQL */
+/** 每 5 分鐘最多做一次過期清掃，避免每次心跳都多幾條 SQL */
 const SWEEP_INTERVAL_MS = 5 * 60 * 1000;
 let lastSweepAt = 0;
 
@@ -81,7 +81,7 @@ export class D1RoomStore implements RoomStore {
 
     if (!resolved || typeof resolved.prepare !== 'function') {
       throw new Error(
-        'D1 binding (DB) 不可用：请在 Cloudflare Pages 中绑定 D1 数据库'
+        'D1 binding (DB) 不可用：請在 Cloudflare Pages 中繫結 D1 資料庫'
       );
     }
     this.db = resolved;
@@ -96,7 +96,7 @@ export class D1RoomStore implements RoomStore {
     for (const statement of statements) await statement.run();
   }
 
-  /** 级联清理过期房间，防止房间号被复用时读到残留的旧事件 / 旧成员 */
+  /** 級聯清理過期房間，防止房間號被複用時讀到殘留的舊事件 / 舊成員 */
   private async sweepExpired(): Promise<void> {
     const now = Date.now();
     if (now - lastSweepAt < SWEEP_INTERVAL_MS) return;
@@ -105,7 +105,7 @@ export class D1RoomStore implements RoomStore {
     const expiredRooms =
       "SELECT id FROM watch_rooms WHERE updated_at < ? AND json_extract(data, '$.persistent') IS NOT 1";
 
-    // 顺序不可颠倒：前三条依赖 watch_rooms 中尚未删除的过期 id
+    // 順序不可顛倒：前三條依賴 watch_rooms 中尚未刪除的過期 id
     await this.db
       .prepare(
         `DELETE FROM watch_room_events WHERE room_id IN (${expiredRooms})`
@@ -211,7 +211,7 @@ export class D1RoomStore implements RoomStore {
         .first<any>();
       if (row?.seq !== undefined) last = Number(row.seq) || 0;
     } catch {
-      // 老版本 SQLite 不支持 RETURNING，落到下面的回退分支
+      // 老版本 SQLite 不支援 RETURNING，落到下面的回退分支
     }
     if (!last) {
       await this.db.prepare(upsert).bind(roomId, count).run();
@@ -231,7 +231,7 @@ export class D1RoomStore implements RoomStore {
         )
         .bind(roomId, event.seq, JSON.stringify(event))
     );
-    // 只保留最新 EVENT_LIMIT 条；seq 表独立维护，裁剪不会导致序号回退
+    // 只保留最新 EVENT_LIMIT 條；seq 表獨立維護，裁剪不會導致序號回退
     statements.push(
       this.db
         .prepare(
@@ -288,7 +288,7 @@ export class D1RoomStore implements RoomStore {
           Number(member.lastSeen) || Date.now(),
           Number(member.lastChatAt) || 0
         ),
-      // 心跳顺带续期房间 updated_at，避免活跃临时房间被 TTL 清扫误删
+      // 心跳順帶續期房間 updated_at，避免活躍臨時房間被 TTL 清掃誤刪
       this.db
         .prepare('UPDATE watch_rooms SET updated_at = ? WHERE id = ?')
         .bind(Date.now(), roomId),
@@ -374,7 +374,7 @@ export class D1RoomStore implements RoomStore {
     const members = rows
       .map(rowToMember)
       .filter((item): item is RoomMember => !!item);
-    // preferIds（房主、调用者）不一定落在按 joined_at 排序的前 N 条里，单独补齐
+    // preferIds（房主、呼叫者）不一定落在按 joined_at 排序的前 N 條裡，單獨補齊
     const missing = uniquePrefer.filter(
       (id) => !members.some((member) => member.id === id)
     );

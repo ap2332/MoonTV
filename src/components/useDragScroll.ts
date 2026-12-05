@@ -3,19 +3,19 @@
 import type { MouseEvent as ReactMouseEvent } from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-/** 长按多久进入「调整顺序」模式（ms） */
+/** 長按多久進入「調整順序」模式（ms） */
 const LONG_PRESS_MS = 420;
-/** 长按判定期间允许的抖动位移（px），超过则视为拖拽滚动 */
+/** 長按判定期間允許的抖動位移（px），超過則視為拖拽滾動 */
 const MOVE_TOLERANCE_PX = 6;
-/** 超过该位移才认为是拖拽滚动（px），否则视为点击 */
+/** 超過該位移才認為是拖拽滾動（px），否則視為點擊 */
 const DRAG_THRESHOLD_PX = 5;
-/** 拖拽/排序结束后屏蔽紧随其后的 click（ms） */
+/** 拖拽/排序結束後遮蔽緊隨其後的 click（ms） */
 const CLICK_SUPPRESS_MS = 300;
-/** 排序时的边缘自动滚动热区（px） */
+/** 排序時的邊緣自動滾動熱區（px） */
 const EDGE_SCROLL_ZONE_PX = 28;
-/** 排序时的边缘自动滚动步进（px / 帧） */
+/** 排序時的邊緣自動滾動步進（px / 幀） */
 const EDGE_SCROLL_STEP_PX = 10;
-/** 排序时拖动幽灵的缩放比例 */
+/** 排序時拖動幽靈的縮放比例 */
 const GHOST_LIFT_SCALE = 1.06;
 
 type Mode = 'idle' | 'pending' | 'scroll' | 'reorder';
@@ -28,9 +28,9 @@ interface InteractionState {
   lastX: number;
   startScrollLeft: number;
   timer: number | null;
-  /** 长按命中的可排序元素 */
+  /** 長按命中的可排序元素 */
   source: HTMLElement | null;
-  /** 跟随指针的克隆幽灵 */
+  /** 跟隨指標的克隆幽靈 */
   ghost: HTMLElement | null;
   ghostRect: DOMRect | null;
   autoScrollDir: -1 | 0 | 1;
@@ -51,21 +51,21 @@ const createState = (): InteractionState => ({
 });
 
 interface UseDragScrollOptions {
-  /** 顺序调整完成后回调新的 key 顺序 */
+  /** 順序調整完成後回撥新的 key 順序 */
   onReorder?: (order: string[]) => void;
-  /** 可排序项的属性选择器 */
+  /** 可排序項的屬性選擇器 */
   itemSelector?: string;
-  /** 记录顺序用的 data 属性名 */
+  /** 記錄順序用的 data 屬性名 */
   keyAttribute?: string;
 }
 
 /**
- * 导航菜单横向滚动容器的交互能力：
+ * 導航選單橫向滾動容器的互動能力：
  *
- * 1. 鼠标 / 触控笔「按住拖动」→ 横向滚动；
- * 2. 「长按菜单项」→ 进入调整顺序模式（不与滚动拖拽冲突：长按期间一旦明显移动就转为滚动）；
- * 3. 触屏保留原生横向滑动，长按同样可排序；
- * 4. 暴露左右溢出状态，供渐隐遮罩/箭头提示"可以拖动"。
+ * 1. 滑鼠 / 觸控筆「按住拖動」→ 橫向滾動；
+ * 2. 「長按選單項」→ 進入調整順序模式（不與滾動拖拽衝突：長按期間一旦明顯移動就轉為滾動）；
+ * 3. 觸屏保留原生橫向滑動，長按同樣可排序；
+ * 4. 暴露左右溢位狀態，供漸隱遮罩/箭頭提示"可以拖動"。
  */
 export default function useDragScroll<T extends HTMLElement = HTMLDivElement>({
   onReorder,
@@ -82,7 +82,7 @@ export default function useDragScroll<T extends HTMLElement = HTMLDivElement>({
 
   const [isDragging, setIsDragging] = useState(false);
   const [isReordering, setIsReordering] = useState(false);
-  /** 长按计时中（已按住但还没到长按时长），用于给用户"继续按住"的反馈 */
+  /** 長按計時中（已按住但還沒到長按時長），用於給使用者"繼續按住"的回饋 */
   const [isLongPressing, setIsLongPressing] = useState(false);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
@@ -92,14 +92,14 @@ export default function useDragScroll<T extends HTMLElement = HTMLDivElement>({
     if (!el) return;
     const { scrollLeft, clientWidth, scrollWidth } = el;
     const maxScroll = scrollWidth - clientWidth;
-    const threshold = 1; // 容差，避免浮点误差导致提示闪烁
+    const threshold = 1; // 容差，避免浮點誤差導致提示閃爍
     setCanScrollLeft(scrollLeft > threshold);
     setCanScrollRight(
       maxScroll > threshold && scrollLeft < maxScroll - threshold
     );
   }, []);
 
-  /* ========== 溢出状态监听（尺寸 / 内容 / 滚动） ========== */
+  /* ========== 溢位狀態監聽（尺寸 / 內容 / 滾動） ========== */
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
@@ -122,7 +122,7 @@ export default function useDragScroll<T extends HTMLElement = HTMLDivElement>({
         ? new ResizeObserver(scheduleUpdate)
         : null;
     resizeObserver?.observe(el);
-    // 内层内容宽度变化（菜单项增减、字体加载完成）也要重新判断
+    // 內層內容寬度變化（選單項增減、字型載入完成）也要重新判斷
     const inner = el.firstElementChild as HTMLElement | null;
     if (inner) resizeObserver?.observe(inner);
 
@@ -146,7 +146,7 @@ export default function useDragScroll<T extends HTMLElement = HTMLDivElement>({
     };
   }, [updateScrollState]);
 
-  /* ========== 指针交互 ========== */
+  /* ========== 指標互動 ========== */
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
@@ -179,7 +179,7 @@ export default function useDragScroll<T extends HTMLElement = HTMLDivElement>({
       }, CLICK_SUPPRESS_MS);
     };
 
-    /* ---------- 排序：幽灵 + 目标位移 ---------- */
+    /* ---------- 排序：幽靈 + 目標位移 ---------- */
     const createGhost = (source: HTMLElement) => {
       const rect = source.getBoundingClientRect();
       const ghost = source.cloneNode(true) as HTMLElement;
@@ -214,7 +214,7 @@ export default function useDragScroll<T extends HTMLElement = HTMLDivElement>({
       }px, 0, 0) scale(${GHOST_LIFT_SCALE})`;
     };
 
-    /** 依据指针位置把 source 插到合适的位置（带 FLIP 过渡） */
+    /** 依據指標位置把 source 插到合適的位置（帶 FLIP 過渡） */
     const updateReorderTarget = (clientX: number) => {
       const source = state.source;
       const parent = source?.parentElement;
@@ -253,7 +253,7 @@ export default function useDragScroll<T extends HTMLElement = HTMLDivElement>({
         parent.appendChild(source);
       }
 
-      // FLIP：让兄弟项平滑让位，避免生硬跳变
+      // FLIP：讓兄弟項平滑讓位，避免生硬跳變
       beforeRects.forEach((before, item) => {
         const after = item.getBoundingClientRect();
         const dx = before.left - after.left;
@@ -266,7 +266,7 @@ export default function useDragScroll<T extends HTMLElement = HTMLDivElement>({
       });
     };
 
-    /* ---------- 排序：边缘自动滚动 ---------- */
+    /* ---------- 排序：邊緣自動滾動 ---------- */
     const stopAutoScroll = () => {
       if (autoScrollTimerRef.current !== null) {
         window.clearInterval(autoScrollTimerRef.current);
@@ -298,7 +298,7 @@ export default function useDragScroll<T extends HTMLElement = HTMLDivElement>({
       }
     };
 
-    /* ---------- 长按等待的视觉反馈 ---------- */
+    /* ---------- 長按等待的視覺回饋 ---------- */
     const markPressed = (source: HTMLElement) => {
       source.classList.add('top-nav__longpress');
       setIsLongPressing(true);
@@ -306,14 +306,14 @@ export default function useDragScroll<T extends HTMLElement = HTMLDivElement>({
 
     const clearPressed = () => {
       state.source?.classList.remove('top-nav__longpress');
-      // 兜底：清掉可能残留的进度环
+      // 兜底：清掉可能殘留的進度環
       containerRef.current
         ?.querySelectorAll('.top-nav__longpress')
         .forEach((node) => node.classList.remove('top-nav__longpress'));
       setIsLongPressing(false);
     };
 
-    /* ---------- 进入排序模式 ---------- */
+    /* ---------- 進入排序模式 ---------- */
     const enterReorder = () => {
       const source = state.source;
       if (!source) return;
@@ -324,12 +324,12 @@ export default function useDragScroll<T extends HTMLElement = HTMLDivElement>({
       createGhost(source);
       setIsReordering(true);
       updateScrollState();
-      // 移动端轻微震动反馈，告诉用户"已拿起"
+      // 移動端輕微震動回饋，告訴使用者"已拿起"
       if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
         try {
           navigator.vibrate?.(12);
         } catch {
-          /* 忽略不支持振动的环境 */
+          /* 忽略不支援振動的環境 */
         }
       }
     };
@@ -366,7 +366,7 @@ export default function useDragScroll<T extends HTMLElement = HTMLDivElement>({
       updateScrollState();
     };
 
-    /* ---------- 指针事件 ---------- */
+    /* ---------- 指標事件 ---------- */
     const onPointerDown = (event: PointerEvent) => {
       if (event.button !== 0) return;
       stopAutoScroll();
@@ -388,7 +388,7 @@ export default function useDragScroll<T extends HTMLElement = HTMLDivElement>({
       state.source = inside;
 
       if (inside) {
-        // 长按 → 进入调整顺序（触屏与鼠标一致）
+        // 長按 → 進入調整順序（觸屏與滑鼠一致）
         markPressed(inside);
         state.timer = window.setTimeout(() => {
           state.timer = null;
@@ -416,7 +416,7 @@ export default function useDragScroll<T extends HTMLElement = HTMLDivElement>({
         return;
       }
 
-      /* ---- 长按等待中 ---- */
+      /* ---- 長按等待中 ---- */
       if (state.mode === 'pending') {
         if (
           Math.abs(dx) < MOVE_TOLERANCE_PX &&
@@ -426,13 +426,13 @@ export default function useDragScroll<T extends HTMLElement = HTMLDivElement>({
         }
         clearLongPressTimer();
         clearPressed();
-        // 触屏：交给浏览器原生横向滑动，不接管
+        // 觸屏：交給瀏覽器原生橫向滑動，不接管
         if (event.pointerType === 'touch' || !state.source) {
           state.mode = 'idle';
           return;
         }
         if (Math.abs(dy) > Math.abs(dx)) {
-          // 纵向手势不是水平滚动的意图
+          // 縱向手勢不是水平滾動的意圖
           state.mode = 'idle';
           return;
         }
@@ -440,7 +440,7 @@ export default function useDragScroll<T extends HTMLElement = HTMLDivElement>({
         setIsDragging(true);
       }
 
-      /* ---- 拖动滚动 ---- */
+      /* ---- 拖動滾動 ---- */
       if (state.mode === 'scroll') {
         if (Math.abs(dx) < DRAG_THRESHOLD_PX) return;
         el.scrollLeft = state.startScrollLeft - dx;
@@ -458,19 +458,19 @@ export default function useDragScroll<T extends HTMLElement = HTMLDivElement>({
       finishInteraction();
     };
 
-    // 触屏：排序中阻止页面/容器滚动，其余情况保留原生滑动
+    // 觸屏：排序中阻止頁面/容器滾動，其餘情況保留原生滑動
     const onTouchMove = (event: TouchEvent) => {
       if (state.mode === 'reorder' && event.cancelable) {
         event.preventDefault();
       }
     };
 
-    // 长按结束后浏览器可能弹出上下文菜单，排序中需要屏蔽
+    // 長按結束後瀏覽器可能彈出上下文選單，排序中需要遮蔽
     const onContextMenu = (event: Event) => {
       if (state.mode === 'reorder') event.preventDefault();
     };
 
-    // 长按等待期间避免选中文本
+    // 長按等待期間避免選中文字
     const onSelectStart = (event: Event) => {
       if (state.mode !== 'idle') event.preventDefault();
     };
@@ -500,12 +500,12 @@ export default function useDragScroll<T extends HTMLElement = HTMLDivElement>({
     };
   }, [itemSelector, keyAttribute, updateScrollState]);
 
-  /** 按距离平滑滚动（供左右提示按钮使用） */
+  /** 按距離平滑滾動（供左右提示按鈕使用） */
   const scrollBy = useCallback((distance: number) => {
     containerRef.current?.scrollBy({ left: distance, behavior: 'smooth' });
   }, []);
 
-  /** 捕获阶段拦截"拖拽/排序结束后的点击"，避免误触发链接跳转 */
+  /** 捕獲階段攔截"拖拽/排序結束後的點擊"，避免誤觸發連結跳轉 */
   const handleClickCapture = useCallback((event: ReactMouseEvent<T>) => {
     if (!suppressClickRef.current) return;
     suppressClickRef.current = false;
@@ -517,7 +517,7 @@ export default function useDragScroll<T extends HTMLElement = HTMLDivElement>({
     containerRef,
     isDragging,
     isReordering,
-    /** 已按住菜单项、正在等待长按判定完成 */
+    /** 已按住選單項、正在等待長按判定完成 */
     isLongPressing,
     canScrollLeft,
     canScrollRight,

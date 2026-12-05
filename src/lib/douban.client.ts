@@ -56,16 +56,16 @@ interface DoubanRecommendApiResponse {
 }
 
 /**
- * 带超时的 fetch 请求
+ * 帶超時的 fetch 請求
  */
 async function fetchWithTimeout(
   url: string,
   proxyUrl: string
 ): Promise<Response> {
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 10000); // 10秒超时
+  const timeoutId = setTimeout(() => controller.abort(), 10000); // 10秒超時
 
-  // 检查是否使用代理
+  // 檢查是否使用代理
   const finalUrl = proxyUrl ? `${proxyUrl}${encodeURIComponent(url)}` : url;
 
   const fetchOptions: RequestInit = {
@@ -112,7 +112,7 @@ function getDoubanProxyConfig(): {
 }
 
 /**
- * 浏览器端豆瓣分类数据获取函数
+ * 瀏覽器端豆瓣分類資料獲取函式
  */
 export async function fetchDoubanCategories(
   params: DoubanCategoriesParams,
@@ -122,21 +122,21 @@ export async function fetchDoubanCategories(
 ): Promise<DoubanResult> {
   const { kind, category, type, pageLimit = 20, pageStart = 0 } = params;
 
-  // 验证参数
+  // 驗證引數
   if (!['tv', 'movie'].includes(kind)) {
-    throw new Error('kind 参数必须是 tv 或 movie');
+    throw new Error('kind 引數必須是 tv 或 movie');
   }
 
   if (!category || !type) {
-    throw new Error('category 和 type 参数不能为空');
+    throw new Error('category 和 type 引數不能為空');
   }
 
   if (pageLimit < 1 || pageLimit > 100) {
-    throw new Error('pageLimit 必须在 1-100 之间');
+    throw new Error('pageLimit 必須在 1-100 之間');
   }
 
   if (pageStart < 0) {
-    throw new Error('pageStart 不能小于 0');
+    throw new Error('pageStart 不能小於 0');
   }
 
   const target = useTencentCDN
@@ -157,7 +157,7 @@ export async function fetchDoubanCategories(
 
     const doubanData: DoubanCategoryApiResponse = await response.json();
 
-    // 转换数据格式
+    // 轉換資料格式
     const list: DoubanItem[] = doubanData.items.map((item) => ({
       id: item.id,
       title: item.title,
@@ -168,28 +168,103 @@ export async function fetchDoubanCategories(
 
     return {
       code: 200,
-      message: '获取成功',
+      message: '獲取成功',
       list: list,
     };
   } catch (error) {
-    // 触发全局错误提示
+    // 觸發全域性錯誤提示
     if (typeof window !== 'undefined') {
       window.dispatchEvent(
         new CustomEvent('globalError', {
-          detail: { message: '获取豆瓣分类数据失败' },
+          detail: { message: '獲取豆瓣分類資料失敗' },
         })
       );
     }
-    throw new Error(`获取豆瓣分类数据失败: ${(error as Error).message}`);
+    throw new Error(`獲取豆瓣分類資料失敗: ${(error as Error).message}`);
   }
 }
 
+// 豆瓣的分類參數使用上游原有名稱。
+const doubanFilterValues = new Map([
+  ['中國大陸', '中国大陆'],
+  ['中國香港', '中国香港'],
+  ['丹麥', '丹麦'],
+  ['俄羅斯', '俄罗斯'],
+  ['傳記', '传记'],
+  ['優酷', '优酷'],
+  ['兒童', '儿童'],
+  ['冒險', '冒险'],
+  ['冷門佳片', '冷门佳片'],
+  ['劇情', '剧情'],
+  ['動作', '动作'],
+  ['動物', '动物'],
+  ['動畫', '动画'],
+  ['勵志', '励志'],
+  ['古裝', '古装'],
+  ['台灣', '中国台湾'],
+  ['喜劇', '喜剧'],
+  ['國外', '国外'],
+  ['國漫', '国漫'],
+  ['地區', '地区'],
+  ['型別', '类型'],
+  ['定格動畫', '定格动画'],
+  ['平臺', '平台'],
+  ['後宮', '后宫'],
+  ['德國', '德国'],
+  ['惡搞', '恶搞'],
+  ['愛奇藝', '爱奇艺'],
+  ['愛情', '爱情'],
+  ['愛爾蘭', '爱尔兰'],
+  ['懸疑', '悬疑'],
+  ['戀愛', '恋爱'],
+  ['戰爭', '战争'],
+  ['歐美', '欧美'],
+  ['武俠', '武侠'],
+  ['歷史', '历史'],
+  ['治癒', '治愈'],
+  ['法國', '法国'],
+  ['泰國', '泰国'],
+  ['湖南衛視', '湖南卫视'],
+  ['澳大利亞', '澳大利亚'],
+  ['災難', '灾难'],
+  ['熱門', '热门'],
+  ['短劇', '短剧'],
+  ['紀錄片', '纪录片'],
+  ['綜合排序', '综合排序'],
+  ['綜藝', '综艺'],
+  ['美國', '美国'],
+  ['美國動畫', '美国动画'],
+  ['義大利', '意大利'],
+  ['脫口秀', '脱口秀'],
+  ['英國', '英国'],
+  ['華語', '华语'],
+  ['近期熱度', '近期热度'],
+  ['運動', '运动'],
+  ['電視劇', '电视剧'],
+  ['韓國', '韩国'],
+  ['音樂', '音乐'],
+  ['騰訊影片', '腾讯视频'],
+  ['驚悚', '惊悚'],
+  ['高分優先', '高分优先'],
+]);
+
+function toDoubanFilter(value: string): string;
+function toDoubanFilter(value: string | undefined): string | undefined;
+function toDoubanFilter(value: string | undefined) {
+  return value === undefined ? undefined : doubanFilterValues.get(value) ?? value;
+}
+
 /**
- * 统一的豆瓣分类数据获取函数，根据代理设置选择使用服务端 API 或客户端代理获取
+ * 統一的豆瓣分類資料獲取函式，根據代理設定選擇使用服務端 API 或用戶端代理獲取
  */
 export async function getDoubanCategories(
-  params: DoubanCategoriesParams
+  filters: DoubanCategoriesParams
 ): Promise<DoubanResult> {
+  const params = {
+    ...filters,
+    category: toDoubanFilter(filters.category),
+    type: toDoubanFilter(filters.type),
+  };
   const { kind, category, type, pageLimit = 20, pageStart = 0 } = params;
   const { proxyType, proxyUrl } = getDoubanProxyConfig();
   switch (proxyType) {
@@ -252,21 +327,21 @@ export async function fetchDoubanList(
 ): Promise<DoubanResult> {
   const { tag, type, pageLimit = 20, pageStart = 0 } = params;
 
-  // 验证参数
+  // 驗證引數
   if (!tag || !type) {
-    throw new Error('tag 和 type 参数不能为空');
+    throw new Error('tag 和 type 引數不能為空');
   }
 
   if (!['tv', 'movie'].includes(type)) {
-    throw new Error('type 参数必须是 tv 或 movie');
+    throw new Error('type 引數必須是 tv 或 movie');
   }
 
   if (pageLimit < 1 || pageLimit > 100) {
-    throw new Error('pageLimit 必须在 1-100 之间');
+    throw new Error('pageLimit 必須在 1-100 之間');
   }
 
   if (pageStart < 0) {
-    throw new Error('pageStart 不能小于 0');
+    throw new Error('pageStart 不能小於 0');
   }
 
   const target = useTencentCDN
@@ -287,7 +362,7 @@ export async function fetchDoubanList(
 
     const doubanData: DoubanListApiResponse = await response.json();
 
-    // 转换数据格式
+    // 轉換資料格式
     const list: DoubanItem[] = doubanData.subjects.map((item) => ({
       id: item.id,
       title: item.title,
@@ -298,19 +373,19 @@ export async function fetchDoubanList(
 
     return {
       code: 200,
-      message: '获取成功',
+      message: '獲取成功',
       list: list,
     };
   } catch (error) {
-    // 触发全局错误提示
+    // 觸發全域性錯誤提示
     if (typeof window !== 'undefined') {
       window.dispatchEvent(
         new CustomEvent('globalError', {
-          detail: { message: '获取豆瓣列表数据失败' },
+          detail: { message: '獲取豆瓣列表資料失敗' },
         })
       );
     }
-    throw new Error(`获取豆瓣分类数据失败: ${(error as Error).message}`);
+    throw new Error(`獲取豆瓣分類資料失敗: ${(error as Error).message}`);
   }
 }
 
@@ -328,8 +403,17 @@ interface DoubanRecommendsParams {
 }
 
 export async function getDoubanRecommends(
-  params: DoubanRecommendsParams
+  filters: DoubanRecommendsParams
 ): Promise<DoubanResult> {
+  const params = {
+    ...filters,
+    category: toDoubanFilter(filters.category),
+    format: toDoubanFilter(filters.format),
+    label: toDoubanFilter(filters.label),
+    region: toDoubanFilter(filters.region),
+    year: toDoubanFilter(filters.year),
+    platform: toDoubanFilter(filters.platform),
+  };
   const {
     kind,
     pageLimit = 20,
@@ -462,20 +546,20 @@ async function fetchDoubanRecommends(
 
     return {
       code: 200,
-      message: '获取成功',
+      message: '獲取成功',
       list: list,
     };
   } catch (error) {
-    throw new Error(`获取豆瓣推荐数据失败: ${(error as Error).message}`);
+    throw new Error(`獲取豆瓣推薦資料失敗: ${(error as Error).message}`);
   }
 }
 
 /**
- * 豆瓣榜单类型（subject_collection 主题合集）
+ * 豆瓣榜單型別（subject_collection 主題合集）
  */
 export type DoubanCollectionId =
-  | 'movie_top250' // 豆瓣电影 Top250
-  | 'movie_weekly_best'; // 每周口碑榜
+  | 'movie_top250' // 豆瓣電影 Top250
+  | 'movie_weekly_best'; // 每週口碑榜
 
 interface DoubanCollectionItem {
   id: string;
@@ -493,11 +577,11 @@ interface DoubanCollectionResponse {
 }
 
 /**
- * 获取豆瓣榜单数据（Top250 / 每周口碑榜）。
+ * 獲取豆瓣榜單資料（Top250 / 每週口碑榜）。
  *
- * 数据源：rexxar `subject_collection/<id>/items`，条目带 rank（排名）、
- * cover_url/pic（海报）、rating.value（评分）、card_subtitle（含年份）。
- * 走与推荐接口一致的代理配置。
+ * 資料來源：rexxar `subject_collection/<id>/items`，條目帶 rank（排名）、
+ * cover_url/pic（海報）、rating.value（評分）、card_subtitle（含年份）。
+ * 走與推薦介面一致的代理設定。
  */
 export async function getDoubanCollection(
   collectionId: DoubanCollectionId,
@@ -541,15 +625,15 @@ export async function getDoubanCollection(
       })
     );
 
-    return { code: 200, message: '获取成功', list };
+    return { code: 200, message: '獲取成功', list };
   } catch (error) {
-    throw new Error(`获取豆瓣榜单失败: ${(error as Error).message}`);
+    throw new Error(`獲取豆瓣榜單失敗: ${(error as Error).message}`);
   }
 }
 
 /**
- * 获取豆瓣条目简介。
- * 根据代理设置选择服务端接口或客户端代理。
+ * 獲取豆瓣條目簡介。
+ * 根據代理設定選擇服務端介面或用戶端代理。
  */
 async function requestDoubanIntro(id: string): Promise<string> {
   const { proxyType, proxyUrl } = getDoubanProxyConfig();
@@ -590,10 +674,10 @@ async function requestDoubanIntro(id: string): Promise<string> {
   }
 
   if (!response.ok) {
-    throw new Error(`获取豆瓣简介失败: ${response.status}`);
+    throw new Error(`獲取豆瓣簡介失敗: ${response.status}`);
   }
 
-  // 直连模式返回 { desc }，代理模式返回豆瓣条目原始结构
+  // 直連模式返回 { desc }，代理模式返回豆瓣條目原始結構
   const data = (await response.json()) as {
     intro?: unknown;
     desc?: unknown;

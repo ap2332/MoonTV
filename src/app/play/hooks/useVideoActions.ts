@@ -16,28 +16,28 @@ import {
 } from '@/lib/db.client';
 import { SearchResult } from '@/lib/types';
 
-/** 最小化的引用类型，避免依赖 React 类型细节 */
+/** 最小化的引用型別，避免依賴 React 型別細節 */
 interface RefLike<T> {
   current: T;
 }
 
 interface VideoActionsDeps {
-  /** 当前播放源的标识（用于状态订阅），空串表示尚未确定 */
+  /** 當前播放源的標識（用於狀態訂閱），空串表示尚未確定 */
   source: string;
-  /** 当前视频 id（用于状态订阅） */
+  /** 當前影片 id（用於狀態訂閱） */
   id: string;
   sourceRef: RefLike<string>;
   idRef: RefLike<string>;
   titleRef: RefLike<string>;
   detailRef: RefLike<SearchResult | null>;
   episodeIndexRef: RefLike<number>;
-  /** 搜索标题，写入收藏/追更记录用于后续跳转 */
+  /** 搜尋標題，寫入收藏/追蹤記錄用於後續跳轉 */
   searchTitle: string;
 }
 
 /**
- * 管理当前视频的收藏（favorite）与追更（following）状态，
- * 包括初始加载、跨端数据更新订阅以及切换逻辑。
+ * 管理當前影片的收藏（favorite）與追蹤（following）狀態，
+ * 包括初始載入、跨端資料更新訂閱以及切換邏輯。
  */
 export function useVideoActions(deps: VideoActionsDeps) {
   const {
@@ -54,7 +54,7 @@ export function useVideoActions(deps: VideoActionsDeps) {
   const [favorited, setFavorited] = useState(false);
   const [following, setFollowing] = useState(false);
 
-  // 每当 source 或 id 变化时检查收藏状态
+  // 每當 source 或 id 變化時檢查收藏狀態
   useEffect(() => {
     if (!source || !id) return;
     (async () => {
@@ -62,12 +62,12 @@ export function useVideoActions(deps: VideoActionsDeps) {
         const fav = await isFavorited(source, id);
         setFavorited(fav);
       } catch (err) {
-        console.error('检查收藏状态失败:', err);
+        console.error('檢查收藏狀態失敗:', err);
       }
     })();
   }, [source, id]);
 
-  // 监听收藏数据更新事件
+  // 監聽收藏資料更新事件
   useEffect(() => {
     if (!source || !id) return;
 
@@ -83,7 +83,7 @@ export function useVideoActions(deps: VideoActionsDeps) {
     return unsubscribe;
   }, [source, id]);
 
-  // 切换收藏
+  // 切換收藏
   const handleToggleFavorite = async () => {
     if (
       !titleRef.current ||
@@ -95,11 +95,11 @@ export function useVideoActions(deps: VideoActionsDeps) {
 
     try {
       if (favorited) {
-        // 如果已收藏，删除收藏
+        // 如果已收藏，刪除收藏
         await deleteFavorite(sourceRef.current, idRef.current);
         setFavorited(false);
       } else {
-        // 如果未收藏，添加收藏
+        // 如果未收藏，新增收藏
         await saveFavorite(sourceRef.current, idRef.current, {
           title: titleRef.current,
           source_name: detailRef.current?.source_name || '',
@@ -112,11 +112,11 @@ export function useVideoActions(deps: VideoActionsDeps) {
         setFavorited(true);
       }
     } catch (err) {
-      console.error('切换收藏失败:', err);
+      console.error('切換收藏失敗:', err);
     }
   };
 
-  // 追更状态加载与订阅
+  // 追蹤狀態載入與訂閱
   useEffect(() => {
     if (!source || !id) return;
 
@@ -167,7 +167,7 @@ export function useVideoActions(deps: VideoActionsDeps) {
         setFollowing(true);
       }
     } catch (err) {
-      console.error('切换追更失败:', err);
+      console.error('切換追蹤失敗:', err);
     }
   };
 

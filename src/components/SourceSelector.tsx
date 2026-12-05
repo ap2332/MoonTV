@@ -90,8 +90,8 @@ export default function SourceSelector({
 
     Swal.fire({
       icon: 'success',
-      title: '保存成功',
-      text: '只保存在本地',
+      title: '儲存成功',
+      text: '只儲存在本地',
       toast: true,
       position: 'top-end',
       showConfirmButton: false,
@@ -103,7 +103,7 @@ export default function SourceSelector({
   const handleConcurrencyChange = (value: string) => {
     const next = clampSearchConcurrency(value);
     setSearchConcurrency(next);
-    // 即时生效：下一次搜索会直接读取 localStorage
+    // 即時生效：下一次搜尋會直接讀取 localStorage
     localStorage.setItem('searchConcurrency', next.toString());
   };
 
@@ -153,7 +153,7 @@ export default function SourceSelector({
     }
   }, [availableSources, onChange]);
 
-  // 紧凑版用于导航栏，尺寸由 CSS 设计令牌控制，随导航栏等比缩放
+  // 緊湊版用於導航欄，尺寸由 CSS 設計令牌控制，隨導航欄等比縮放
   const isCompact = size === 'compact';
   const baseButtonClass = isCompact
     ? 'top-nav__source-btn flex items-center font-medium'
@@ -172,7 +172,7 @@ export default function SourceSelector({
     );
   }
 
-  // 设置弹窗：Portal 到 body，避免导航栏的 backdrop-filter 影响 fixed 定位
+  // 設定彈出視窗：Portal 到 body，避免導航欄的 backdrop-filter 影響 fixed 定位
   const settingsModal = (
     <div
       data-source-settings-modal
@@ -183,21 +183,21 @@ export default function SourceSelector({
         onClick={(e) => e.stopPropagation()}
         className='flex max-h-[80vh] w-full max-w-lg flex-col overflow-hidden rounded-xl bg-white shadow-xl dark:bg-gray-800'
       >
-        {/* 标题栏 */}
+        {/* 標題欄 */}
         <div className='flex items-center justify-between border-b border-gray-200 p-4 dark:border-gray-700'>
           <h3 className='text-lg font-semibold text-gray-900 dark:text-gray-100'>
-            搜索源设置
+            搜尋源設定
           </h3>
           <button
             onClick={() => setOpenFilter(null)}
             className='rounded p-1 transition-colors hover:bg-gray-100 dark:hover:bg-gray-700'
-            aria-label='关闭'
+            aria-label='關閉'
           >
             <X className='h-5 w-5 text-gray-500 dark:text-gray-400' />
           </button>
         </div>
 
-        {/* 内容区 */}
+        {/* 內容區 */}
         <div className='overflow-y-auto p-4'>
           <div
             className='mb-3 grid gap-2'
@@ -208,24 +208,24 @@ export default function SourceSelector({
             <button
               onClick={handleSaveSources}
               className='px-3 py-1 text-sm bg-green-100 text-green-700 rounded hover:bg-green-200 dark:bg-green-900/30 dark:text-green-400 dark:hover:bg-green-800/50 flex items-center justify-center gap-1'
-              title='保存当前选中的搜索源、超时和并发设置'
+              title='儲存當前選中的搜尋源、超時和併發設定'
             >
               <Save className='w-3 h-3' />
-              保存
+              儲存
             </button>
 
             <button
               onClick={handleClearAll}
               className='px-2 py-1 text-sm bg-red-100 text-red-700 rounded hover:bg-red-200 dark:bg-red-900/30 dark:text-red-400 dark:hover:bg-red-800/50 flex items-center justify-center gap-1'
-              title='清空所有选中的搜索源'
+              title='清除所有選中的搜尋源'
             >
               <X className='w-4 h-4' />
-              清空
+              清除
             </button>
 
             <div className='flex items-center justify-center gap-2 bg-gray-100 dark:bg-gray-700 rounded px-2 py-1'>
               <label className='text-xs text-gray-700 dark:text-gray-300 whitespace-nowrap'>
-                超时:
+                超時:
               </label>
               <input
                 type='number'
@@ -238,7 +238,7 @@ export default function SourceSelector({
                   )
                 }
                 className='w-12 px-1 py-0.5 text-sm bg-white dark:bg-gray-600 border border-gray-300 dark:border-gray-500 rounded text-gray-700 dark:text-gray-300 focus:outline-none focus:ring-1 focus:ring-green-400'
-                title='请求超时时间（秒）'
+                title='請求超時時間（秒）'
               />
               <span className='text-xs text-gray-600 dark:text-gray-400 whitespace-nowrap'>
                 秒
@@ -247,7 +247,7 @@ export default function SourceSelector({
 
             <div className='flex items-center justify-center gap-2 bg-gray-100 dark:bg-gray-700 rounded px-2 py-1'>
               <label className='text-xs text-gray-700 dark:text-gray-300 whitespace-nowrap'>
-                并发:
+                併發:
               </label>
               <input
                 type='number'
@@ -256,16 +256,16 @@ export default function SourceSelector({
                 value={searchConcurrency}
                 onChange={(e) => handleConcurrencyChange(e.target.value)}
                 className='w-12 px-1 py-0.5 text-sm bg-white dark:bg-gray-600 border border-gray-300 dark:border-gray-500 rounded text-gray-700 dark:text-gray-300 focus:outline-none focus:ring-1 focus:ring-green-400'
-                title={`同时查询的搜索源数量（1-${MAX_SEARCH_CONCURRENCY}），立即生效`}
+                title={`同時查詢的搜尋源數量（1-${MAX_SEARCH_CONCURRENCY}），立即生效`}
               />
               <span className='text-xs text-gray-600 dark:text-gray-400 whitespace-nowrap'>
-                个源
+                個源
               </span>
             </div>
 
             <div className='flex items-center justify-center gap-2 bg-gray-100 dark:bg-gray-700 rounded px-2 py-1'>
               <label className='text-xs text-gray-700 dark:text-gray-300 whitespace-nowrap'>
-                搜索建议
+                搜尋建議
               </label>
               <button
                 onClick={handleToggleSearchSuggestions}
@@ -276,8 +276,8 @@ export default function SourceSelector({
                 }`}
                 title={
                   enableSearchSuggestions
-                    ? '点击关闭搜索建议（立即生效）'
-                    : '点击开启搜索建议（立即生效）'
+                    ? '點擊關閉搜尋建議（立即生效）'
+                    : '點擊開啟搜尋建議（立即生效）'
                 }
               >
                 <span
@@ -315,7 +315,7 @@ export default function SourceSelector({
             </div>
           ) : (
             <div className='py-4 text-center text-gray-500 dark:text-gray-400'>
-              请配置搜索源或清除缓存
+              請設定搜尋源或清除快取
             </div>
           )}
         </div>
@@ -325,18 +325,18 @@ export default function SourceSelector({
 
   return (
     <div className='relative inline-flex items-center'>
-      {/* ★ 按钮内部只保留齿轮，宽度完全固定 */}
+      {/* ★ 按鈕內部只保留齒輪，寬度完全固定 */}
       <div className='flex items-center bg-gray-200 dark:bg-gray-700 rounded-l-lg overflow-hidden'>
         <button
           onClick={toggleOpen}
           className={`${baseButtonClass} hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors`}
-          title='搜索源设置'
+          title='搜尋源設定'
         >
           <Settings className={iconClass} />
         </button>
       </div>
 
-      {/* ★ 数量以角标形式呈现：绝对定位在齿轮右上角，不占按钮宽度 */}
+      {/* ★ 數量以角標形式呈現：絕對定位在齒輪右上角，不佔按鈕寬度 */}
       {selectedSources.length > 0 && (
         <span className='top-nav__source-count'>
           {selectedSources.length > 99 ? '99+' : selectedSources.length}

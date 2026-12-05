@@ -2,48 +2,48 @@
 'use client';
 
 /**
- * 仅在浏览器端使用的数据库工具，目前基于 localStorage 实现。
- * 之所以单独拆分文件，是为了避免在客户端 bundle 中引入 `fs`, `path` 等 Node.js 内置模块，
- * 从而解决诸如 "Module not found: Can't resolve 'fs'" 的问题。
+ * 僅在瀏覽器端使用的資料庫工具，目前基於 localStorage 實現。
+ * 之所以單獨拆分檔案，是為了避免在用戶端 bundle 中引入 `fs`, `path` 等 Node.js 內建模組，
+ * 從而解決諸如 "Module not found: Can't resolve 'fs'" 的問題。
  *
  * 功能：
- * 1. 获取全部播放记录（getAllPlayRecords）。
- * 2. 保存播放记录（savePlayRecord）。
- * 3. 数据库存储模式下的混合缓存策略，提升用户体验。
+ * 1. 獲取全部播放紀錄（getAllPlayRecords）。
+ * 2. 儲存播放紀錄（savePlayRecord）。
+ * 3. 資料庫儲存模式下的混合快取策略，提升使用者體驗。
  *
- * 如后续需要在客户端读取收藏等其它数据，可按同样方式在此文件中补充实现。
+ * 如後續需要在用戶端讀取收藏等其它資料，可按同樣方式在此檔案中補充實現。
  */
 
 import { getAuthInfoFromBrowserCookie } from './auth';
 import { Following, SkipConfig, TodayUpdatedRecord } from './types';
 
 /**
- * 后台静默同步失败的上报。
+ * 後臺靜默同步失敗的上報。
  *
- * 这类失败发生在"缓存优先"的读取路径上：调用方已经拿到本地缓存数据，页面功能
- * 完全正常，用户也没有可做的动作。此前这里会弹全局红字，而红字提示不会自动消失
- * ——进入播放页时追更/收藏的后台刷新一旦失败，就会一直挂着一条红色错误条。
- * 改为只写控制台，避免非致命的后台同步失败干扰观看。
+ * 這類失敗發生在"快取優先"的讀取路徑上：呼叫方已經拿到本地快取資料，頁面功能
+ * 完全正常，使用者也沒有可做的動作。此前這裡會彈全域性紅字，而紅字提示不會自動消失
+ * ——進入播放頁時追蹤/收藏的後臺重新整理一旦失敗，就會一直掛著一條紅色錯誤條。
+ * 改為只寫控制檯，避免非致命的後臺同步失敗干擾觀看。
  */
 function reportBackgroundSyncFailure(label: string, err: unknown) {
-  console.warn(`后台同步${label}失败:`, err);
+  console.warn(`後臺同步${label}失敗:`, err);
 }
 
-// ---- 类型 ----
+// ---- 型別 ----
 export interface PlayRecord {
   title: string;
   source_name: string;
   year: string;
   cover: string;
-  index: number; // 第几集
-  total_episodes: number; // 总集数
-  play_time: number; // 播放进度（秒）
-  total_time: number; // 总进度（秒）
-  save_time: number; // 记录保存时间（时间戳）
-  search_title?: string; // 搜索时使用的标题
+  index: number; // 第幾集
+  total_episodes: number; // 總集數
+  play_time: number; // 播放進度（秒）
+  total_time: number; // 總進度（秒）
+  save_time: number; // 記錄儲存時間（時間戳）
+  search_title?: string; // 搜尋時使用的標題
 }
 
-// ---- 收藏类型 ----
+// ---- 收藏型別 ----
 export interface Favorite {
   title: string;
   source_name: string;
@@ -54,7 +54,7 @@ export interface Favorite {
   search_title?: string;
 }
 
-// ---- 缓存数据结构 ----
+// ---- 快取資料結構 ----
 interface CacheData<T> {
   data: T;
   timestamp: number;
@@ -76,12 +76,12 @@ const FAVORITES_KEY = 'moontv_favorites';
 const FOLLOWINGS_KEY = 'moontv_followings';
 const SEARCH_HISTORY_KEY = 'moontv_search_history';
 
-// 缓存相关常量
+// 快取相關常量
 const CACHE_PREFIX = 'moontv_cache_';
 const CACHE_VERSION = '1.0.0';
-const CACHE_EXPIRE_TIME = 60 * 60 * 1000; // 一小时缓存过期
+const CACHE_EXPIRE_TIME = 60 * 60 * 1000; // 一小時快取過期
 
-// ---- 环境变量 ----
+// ---- 環境變數 ----
 const STORAGE_TYPE = (() => {
   const raw =
     (typeof window !== 'undefined' &&
@@ -95,11 +95,11 @@ const STORAGE_TYPE = (() => {
   return raw;
 })();
 
-// ---------------- 搜索历史相关常量 ----------------
-// 搜索历史最大保存条数
+// ---------------- 搜尋紀錄相關常量 ----------------
+// 搜尋紀錄最大儲存條數
 const SEARCH_HISTORY_LIMIT = 20;
 
-// ---- 缓存管理器 ----
+// ---- 快取管理器 ----
 class HybridCacheManager {
   private static instance: HybridCacheManager;
 
@@ -111,7 +111,7 @@ class HybridCacheManager {
   }
 
   /**
-   * 获取当前用户名
+   * 獲取當前帳號
    */
   private getCurrentUsername(): string | null {
     const authInfo = getAuthInfoFromBrowserCookie();
@@ -119,14 +119,14 @@ class HybridCacheManager {
   }
 
   /**
-   * 生成用户专属的缓存key
+   * 生成使用者專屬的快取key
    */
   private getUserCacheKey(username: string): string {
     return `${CACHE_PREFIX}${username}`;
   }
 
   /**
-   * 获取用户缓存数据
+   * 獲取使用者快取資料
    */
   private getUserCache(username: string): UserCacheStore {
     if (typeof window === 'undefined') return {};
@@ -136,30 +136,30 @@ class HybridCacheManager {
       const cached = localStorage.getItem(cacheKey);
       return cached ? JSON.parse(cached) : {};
     } catch (error) {
-      console.warn('获取用户缓存失败:', error);
+      console.warn('獲取使用者快取失敗:', error);
       return {};
     }
   }
 
   /**
-   * 保存用户缓存数据
+   * 儲存使用者快取資料
    */
   private saveUserCache(username: string, cache: UserCacheStore): void {
     if (typeof window === 'undefined') return;
 
     try {
-      // 检查缓存大小，超过15MB时清理旧数据
+      // 檢查快取大小，超過15MB時清理舊資料
       const cacheSize = JSON.stringify(cache).length;
       if (cacheSize > 15 * 1024 * 1024) {
-        console.warn('缓存过大，清理旧数据');
+        console.warn('快取過大，清理舊資料');
         this.cleanOldCache(cache);
       }
 
       const cacheKey = this.getUserCacheKey(username);
       localStorage.setItem(cacheKey, JSON.stringify(cache));
     } catch (error) {
-      console.warn('保存用户缓存失败:', error);
-      // 存储空间不足时清理缓存后重试
+      console.warn('儲存使用者快取失敗:', error);
+      // 儲存空間不足時清理快取後重試
       if (
         error instanceof DOMException &&
         error.name === 'QuotaExceededError'
@@ -169,32 +169,32 @@ class HybridCacheManager {
           const cacheKey = this.getUserCacheKey(username);
           localStorage.setItem(cacheKey, JSON.stringify(cache));
         } catch (retryError) {
-          console.error('重试保存缓存仍然失败:', retryError);
+          console.error('重試儲存快取仍然失敗:', retryError);
         }
       }
     }
   }
 
   /**
-   * 清理过期缓存数据
+   * 清理過期快取資料
    */
   private cleanOldCache(cache: UserCacheStore): void {
     const now = Date.now();
-    const maxAge = 60 * 24 * 60 * 60 * 1000; // 两个月
+    const maxAge = 60 * 24 * 60 * 60 * 1000; // 兩個月
 
-    // 清理过期的播放记录缓存
+    // 清理過期的播放紀錄快取
     if (cache.playRecords && now - cache.playRecords.timestamp > maxAge) {
       delete cache.playRecords;
     }
 
-    // 清理过期的收藏缓存
+    // 清理過期的收藏快取
     if (cache.favorites && now - cache.favorites.timestamp > maxAge) {
       delete cache.favorites;
     }
   }
 
   /**
-   * 清理所有缓存
+   * 清理所有快取
    */
   private clearAllCache(): void {
     const keys = Object.keys(localStorage);
@@ -206,7 +206,7 @@ class HybridCacheManager {
   }
 
   /**
-   * 检查缓存是否有效
+   * 檢查快取是否有效
    */
   private isCacheValid<T>(cache: CacheData<T>): boolean {
     const now = Date.now();
@@ -217,7 +217,7 @@ class HybridCacheManager {
   }
 
   /**
-   * 创建缓存数据
+   * 建立快取資料
    */
   private createCacheData<T>(data: T): CacheData<T> {
     return {
@@ -228,7 +228,7 @@ class HybridCacheManager {
   }
 
   /**
-   * 获取缓存的播放记录
+   * 獲取快取的播放紀錄
    */
   getCachedPlayRecords(): Record<string, PlayRecord> | null {
     const username = this.getCurrentUsername();
@@ -245,7 +245,7 @@ class HybridCacheManager {
   }
 
   /**
-   * 缓存播放记录
+   * 快取播放紀錄
    */
   cachePlayRecords(data: Record<string, PlayRecord>): void {
     const username = this.getCurrentUsername();
@@ -257,7 +257,7 @@ class HybridCacheManager {
   }
 
   /**
-   * 获取缓存的收藏
+   * 獲取快取的收藏
    */
   getCachedFavorites(): Record<string, Favorite> | null {
     const username = this.getCurrentUsername();
@@ -274,7 +274,7 @@ class HybridCacheManager {
   }
 
   /**
-   * 缓存收藏
+   * 快取收藏
    */
   cacheFavorites(data: Record<string, Favorite>): void {
     const username = this.getCurrentUsername();
@@ -286,7 +286,7 @@ class HybridCacheManager {
   }
 
   /**
-   * 获取缓存的追更
+   * 獲取快取的追蹤
    */
   getCachedFollowings(): Record<string, Following> | null {
     const username = this.getCurrentUsername();
@@ -303,7 +303,7 @@ class HybridCacheManager {
   }
 
   /**
-   * 缓存追更
+   * 快取追蹤
    */
   cacheFollowings(data: Record<string, Following>): void {
     const username = this.getCurrentUsername();
@@ -315,7 +315,7 @@ class HybridCacheManager {
   }
 
   /**
-   * 获取缓存的搜索历史
+   * 獲取快取的搜尋紀錄
    */
   getCachedSearchHistory(): string[] | null {
     const username = this.getCurrentUsername();
@@ -332,7 +332,7 @@ class HybridCacheManager {
   }
 
   /**
-   * 缓存搜索历史
+   * 快取搜尋紀錄
    */
   cacheSearchHistory(data: string[]): void {
     const username = this.getCurrentUsername();
@@ -344,7 +344,7 @@ class HybridCacheManager {
   }
 
   /**
-   * 获取缓存的跳过片头片尾配置
+   * 獲取快取的跳過片頭片尾設定
    */
   getCachedSkipConfigs(): Record<string, SkipConfig> | null {
     const username = this.getCurrentUsername();
@@ -361,7 +361,7 @@ class HybridCacheManager {
   }
 
   /**
-   * 缓存跳过片头片尾配置
+   * 快取跳過片頭片尾設定
    */
   cacheSkipConfigs(data: Record<string, SkipConfig>): void {
     const username = this.getCurrentUsername();
@@ -373,7 +373,7 @@ class HybridCacheManager {
   }
 
   /**
-   * 获取缓存的“今日新更”记录
+   * 獲取快取的“今日更新”記錄
    */
   getCachedTodayUpdated(): TodayUpdatedRecord | null {
     const username = this.getCurrentUsername();
@@ -390,7 +390,7 @@ class HybridCacheManager {
   }
 
   /**
-   * 缓存“今日新更”记录
+   * 快取“今日更新”記錄
    */
   cacheTodayUpdated(data: TodayUpdatedRecord | null): void {
     const username = this.getCurrentUsername();
@@ -402,7 +402,7 @@ class HybridCacheManager {
   }
 
   /**
-   * 清除指定用户的所有缓存
+   * 清除指定使用者的所有快取
    */
   clearUserCache(username?: string): void {
     const targetUsername = username || this.getCurrentUsername();
@@ -412,12 +412,12 @@ class HybridCacheManager {
       const cacheKey = this.getUserCacheKey(targetUsername);
       localStorage.removeItem(cacheKey);
     } catch (error) {
-      console.warn('清除用户缓存失败:', error);
+      console.warn('清除使用者快取失敗:', error);
     }
   }
 
   /**
-   * 清除所有过期缓存
+   * 清除所有過期快取
    */
   clearExpiredCaches(): void {
     if (typeof window === 'undefined') return;
@@ -430,7 +430,7 @@ class HybridCacheManager {
         if (key?.startsWith(CACHE_PREFIX)) {
           try {
             const cache = JSON.parse(localStorage.getItem(key) || '{}');
-            // 检查是否有任何缓存数据过期
+            // 檢查是否有任何快取資料過期
             let hasValidData = false;
             for (const [, cacheData] of Object.entries(cache)) {
               if (cacheData && this.isCacheValid(cacheData as CacheData<any>)) {
@@ -442,7 +442,7 @@ class HybridCacheManager {
               keysToRemove.push(key);
             }
           } catch {
-            // 解析失败的缓存也删除
+            // 解析失敗的快取也刪除
             keysToRemove.push(key);
           }
         }
@@ -450,38 +450,38 @@ class HybridCacheManager {
 
       keysToRemove.forEach((key) => localStorage.removeItem(key));
     } catch (error) {
-      console.warn('清除过期缓存失败:', error);
+      console.warn('清除過期快取失敗:', error);
     }
   }
 }
 
-// 获取缓存管理器实例
+// 獲取快取管理器例項
 const cacheManager = HybridCacheManager.getInstance();
 
-// ---- 错误处理辅助函数 ----
+// ---- 錯誤處理輔助函式 ----
 /**
- * 乐观更新型写操作（先写本地缓存、后同步远端）失败时的降级处理。
+ * 樂觀更新型寫操作（先寫本地快取、後同步遠端）失敗時的降級處理。
  *
- * 此时本地缓存已经生效（UI 已经"成功"），远端同步失败不该弹全局红字——
- * 那会制造"操作失败"的假象（用户看到"能正常添加却提示失败"）。
- * 也不该再拉取远端数据覆盖本地：远端还是旧数据，拉回来会把刚做的乐观
- * 更新冲掉。因此这里只记录日志，保留本地乐观结果。
+ * 此時本地快取已經生效（UI 已經"成功"），遠端同步失敗不該彈全域性紅字——
+ * 那會製造"操作失敗"的假象（使用者看到"能正常新增卻提示失敗"）。
+ * 也不該再拉取遠端資料覆蓋本地：遠端還是舊資料，拉回來會把剛做的樂觀
+ * 更新沖掉。因此這裡只記錄日誌，保留本地樂觀結果。
  */
 async function handleDatabaseOperationFailure(
   dataType: 'playRecords' | 'favorites' | 'followings' | 'searchHistory',
   error: any
 ): Promise<void> {
-  console.warn(`数据库同步失败 (${dataType})，已保留本地结果:`, error);
+  console.warn(`資料庫同步失敗 (${dataType})，已保留本地結果:`, error);
 }
 
-// 页面加载时清理过期缓存
+// 頁面載入時清理過期快取
 if (typeof window !== 'undefined') {
   setTimeout(() => cacheManager.clearExpiredCaches(), 1000);
 }
 
-// ---- 工具函数 ----
+// ---- 工具函式 ----
 /**
- * 通用的 fetch 函数，处理 401 状态码自动跳转登录
+ * 通用的 fetch 函式，處理 401 狀態碼自動跳轉登入
  */
 async function fetchWithAuth(
   url: string,
@@ -489,35 +489,35 @@ async function fetchWithAuth(
 ): Promise<Response> {
   const res = await fetch(url, options);
   if (!res.ok) {
-    // 如果是 401 未授权，跳转到登录页面
+    // 如果是 401 未授權，跳轉到登入頁面
     if (res.status === 401) {
-      // 调用 logout 接口
+      // 呼叫 logout 介面
       try {
         await fetch('/api/logout', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
         });
       } catch (error) {
-        console.error('注销请求失败:', error);
+        console.error('登出請求失敗:', error);
       }
       const currentUrl = window.location.pathname + window.location.search;
       const loginUrl = new URL('/login', window.location.origin);
       loginUrl.searchParams.set('redirect', currentUrl);
       window.location.href = loginUrl.toString();
-      throw new Error('用户未授权，已跳转到登录页面');
+      throw new Error('使用者未授權，已跳轉到登入頁面');
     }
-    throw new Error(`请求 ${url} 失败: ${res.status}`);
+    throw new Error(`請求 ${url} 失敗: ${res.status}`);
   }
   return res;
 }
 
 /**
- * 并发去重的 GET 请求。
+ * 併發去重的 GET 請求。
  *
- * 首页每张卡片都会调 isFollowing/isFavorited → 各自触发一次
- * /api/followings、/api/favorites：20 张卡片就是 40 个相同请求，
- * 接口一旦失败还会连环弹错。这里按 path 合并并发中的相同请求，
- * 共享同一个 Promise（连同解析后的 JSON 一起共享，避免 Response 只能读一次）。
+ * 首頁每張卡片都會調 isFollowing/isFavorited → 各自觸發一次
+ * /api/followings、/api/favorites：20 張卡片就是 40 個相同請求，
+ * 介面一旦失敗還會連環彈錯。這裡按 path 合併併發中的相同請求，
+ * 共享同一個 Promise（連同解析後的 JSON 一起共享，避免 Response 只能讀一次）。
  */
 const inflightGets = new Map<string, Promise<unknown>>();
 
@@ -535,7 +535,7 @@ function fetchFromApi<T>(path: string): Promise<T> {
 }
 
 /**
- * 生成存储key
+ * 生成儲存key
  */
 export function generateStorageKey(source: string, id: string): string {
   return `${source}+${id}`;
@@ -543,29 +543,29 @@ export function generateStorageKey(source: string, id: string): string {
 
 // ---- API ----
 /**
- * 读取全部播放记录。
- * 非本地存储模式下使用混合缓存策略：优先返回缓存数据，后台异步同步最新数据。
- * 在服务端渲染阶段 (window === undefined) 时返回空对象，避免报错。
+ * 讀取全部播放紀錄。
+ * 非本地儲存模式下使用混合快取策略：優先返回快取資料，後臺非同步同步最新資料。
+ * 在服務端渲染階段 (window === undefined) 時返回空物件，避免報錯。
  */
 export async function getAllPlayRecords(): Promise<Record<string, PlayRecord>> {
-  // 服务器端渲染阶段直接返回空，交由客户端 useEffect 再行请求
+  // 伺服器端渲染階段直接返回空，交由用戶端 useEffect 再行請求
   if (typeof window === 'undefined') {
     return {};
   }
 
-  // 数据库存储模式：使用混合缓存策略（包括 redis 和 upstash）
+  // 資料庫儲存模式：使用混合快取策略（包括 redis 和 upstash）
   if (STORAGE_TYPE !== 'localstorage') {
-    // 优先从缓存获取数据
+    // 優先從快取獲取資料
     const cachedData = cacheManager.getCachedPlayRecords();
 
     if (cachedData) {
-      // 返回缓存数据，同时后台异步更新
+      // 返回快取資料，同時後臺非同步更新
       fetchFromApi<Record<string, PlayRecord>>(`/api/playrecords`)
         .then((freshData) => {
-          // 只有数据真正不同时才更新缓存
+          // 只有資料真正不同時才更新快取
           if (JSON.stringify(cachedData) !== JSON.stringify(freshData)) {
             cacheManager.cachePlayRecords(freshData);
-            // 触发数据更新事件，供组件监听
+            // 觸發資料更新事件，供元件監聽
             window.dispatchEvent(
               new CustomEvent('playRecordsUpdated', {
                 detail: freshData,
@@ -574,12 +574,12 @@ export async function getAllPlayRecords(): Promise<Record<string, PlayRecord>> {
           }
         })
         .catch((err) => {
-          reportBackgroundSyncFailure('播放记录', err);
+          reportBackgroundSyncFailure('播放紀錄', err);
         });
 
       return cachedData;
     } else {
-      // 缓存为空，直接从 API 获取并缓存
+      // 快取為空，直接從 API 獲取並快取
       try {
         const freshData = await fetchFromApi<Record<string, PlayRecord>>(
           `/api/playrecords`
@@ -587,7 +587,7 @@ export async function getAllPlayRecords(): Promise<Record<string, PlayRecord>> {
         cacheManager.cachePlayRecords(freshData);
         return freshData;
       } catch (err) {
-        console.warn('获取播放记录失败(使用缓存/空数据继续, 不弹全局提示):', err);
+        console.warn('獲取播放紀錄失敗(使用快取/空資料繼續, 不彈全域性提示):', err);
         return {};
       }
     }
@@ -599,14 +599,14 @@ export async function getAllPlayRecords(): Promise<Record<string, PlayRecord>> {
     if (!raw) return {};
     return JSON.parse(raw) as Record<string, PlayRecord>;
   } catch (err) {
-    console.warn('读取播放记录失败(使用缓存/空数据继续, 不弹全局提示):', err);
+    console.warn('讀取播放紀錄失敗(使用快取/空資料繼續, 不彈全域性提示):', err);
     return {};
   }
 }
 
 /**
- * 保存播放记录。
- * 数据库存储模式下使用乐观更新：先更新缓存（立即生效），再异步同步到数据库。
+ * 儲存播放紀錄。
+ * 資料庫儲存模式下使用樂觀更新：先更新快取（立即生效），再非同步同步到資料庫。
  */
 export async function savePlayRecord(
   source: string,
@@ -615,12 +615,12 @@ export async function savePlayRecord(
 ): Promise<void> {
   const key = generateStorageKey(source, id);
 
-  // 数据库存储模式：乐观更新策略（包括 redis 和 upstash）
+  // 資料庫儲存模式：樂觀更新策略（包括 redis 和 upstash）
   if (STORAGE_TYPE !== 'localstorage') {
-    // 立即更新缓存
+    // 立即更新快取
     const cachedRecords = cacheManager.getCachedPlayRecords() || {};
     
-    // 删除同名的旧记录
+    // 刪除同名的舊記錄
     if (record.title) {
       Object.keys(cachedRecords).forEach((existingKey) => {
         if (existingKey !== key && cachedRecords[existingKey].title === record.title) {
@@ -632,14 +632,14 @@ export async function savePlayRecord(
     cachedRecords[key] = record;
     cacheManager.cachePlayRecords(cachedRecords);
 
-    // 触发立即更新事件
+    // 觸發立即更新事件
     window.dispatchEvent(
       new CustomEvent('playRecordsUpdated', {
         detail: cachedRecords,
       })
     );
 
-    // 异步同步到数据库
+    // 非同步同步到資料庫
     try {
       await fetchWithAuth('/api/playrecords', {
         method: 'POST',
@@ -650,7 +650,7 @@ export async function savePlayRecord(
       });
     } catch (err) {
       await handleDatabaseOperationFailure('playRecords', err);
-      console.warn('保存播放记录失败(已本地处理, 不弹全局提示)');
+      console.warn('儲存播放紀錄失敗(已本地處理, 不彈全域性提示)');
       throw err;
     }
     return;
@@ -658,14 +658,14 @@ export async function savePlayRecord(
 
   // localstorage 模式
   if (typeof window === 'undefined') {
-    console.warn('无法在服务端保存播放记录到 localStorage');
+    console.warn('無法在服務端儲存播放紀錄到 localStorage');
     return;
   }
 
   try {
     const allRecords = await getAllPlayRecords();
     
-    // 删除同名的旧记录
+    // 刪除同名的舊記錄
     if (record.title) {
       Object.keys(allRecords).forEach((existingKey) => {
         if (existingKey !== key && allRecords[existingKey].title === record.title) {
@@ -682,15 +682,15 @@ export async function savePlayRecord(
       })
     );
   } catch (err) {
-    console.error('保存播放记录失败:', err);
-    console.warn('保存播放记录失败(已本地处理, 不弹全局提示)');
+    console.error('儲存播放紀錄失敗:', err);
+    console.warn('儲存播放紀錄失敗(已本地處理, 不彈全域性提示)');
     throw err;
   }
 }
 
 /**
- * 删除播放记录。
- * 数据库存储模式下使用乐观更新：先更新缓存，再异步同步到数据库。
+ * 刪除播放紀錄。
+ * 資料庫儲存模式下使用樂觀更新：先更新快取，再非同步同步到資料庫。
  */
 export async function deletePlayRecord(
   source: string,
@@ -698,28 +698,28 @@ export async function deletePlayRecord(
 ): Promise<void> {
   const key = generateStorageKey(source, id);
 
-  // 数据库存储模式：乐观更新策略（包括 redis 和 upstash）
+  // 資料庫儲存模式：樂觀更新策略（包括 redis 和 upstash）
   if (STORAGE_TYPE !== 'localstorage') {
-    // 立即更新缓存
+    // 立即更新快取
     const cachedRecords = cacheManager.getCachedPlayRecords() || {};
     delete cachedRecords[key];
     cacheManager.cachePlayRecords(cachedRecords);
 
-    // 触发立即更新事件
+    // 觸發立即更新事件
     window.dispatchEvent(
       new CustomEvent('playRecordsUpdated', {
         detail: cachedRecords,
       })
     );
 
-    // 异步同步到数据库
+    // 非同步同步到資料庫
     try {
       await fetchWithAuth(`/api/playrecords?key=${encodeURIComponent(key)}`, {
         method: 'DELETE',
       });
     } catch (err) {
       await handleDatabaseOperationFailure('playRecords', err);
-      console.warn('删除播放记录失败(已本地处理, 不弹全局提示)');
+      console.warn('刪除播放紀錄失敗(已本地處理, 不彈全域性提示)');
       throw err;
     }
     return;
@@ -727,7 +727,7 @@ export async function deletePlayRecord(
 
   // localstorage 模式
   if (typeof window === 'undefined') {
-    console.warn('无法在服务端删除播放记录到 localStorage');
+    console.warn('無法在服務端刪除播放紀錄到 localStorage');
     return;
   }
 
@@ -741,37 +741,37 @@ export async function deletePlayRecord(
       })
     );
   } catch (err) {
-    console.error('删除播放记录失败:', err);
-    console.warn('删除播放记录失败(已本地处理, 不弹全局提示)');
+    console.error('刪除播放紀錄失敗:', err);
+    console.warn('刪除播放紀錄失敗(已本地處理, 不彈全域性提示)');
     throw err;
   }
 }
 
-/* ---------------- 搜索历史相关 API ---------------- */
+/* ---------------- 搜尋紀錄相關 API ---------------- */
 
 /**
- * 获取搜索历史。
- * 数据库存储模式下使用混合缓存策略：优先返回缓存数据，后台异步同步最新数据。
+ * 獲取搜尋紀錄。
+ * 資料庫儲存模式下使用混合快取策略：優先返回快取資料，後臺非同步同步最新資料。
  */
 export async function getSearchHistory(): Promise<string[]> {
-  // 服务器端渲染阶段直接返回空
+  // 伺服器端渲染階段直接返回空
   if (typeof window === 'undefined') {
     return [];
   }
 
-  // 数据库存储模式：使用混合缓存策略（包括 redis 和 upstash）
+  // 資料庫儲存模式：使用混合快取策略（包括 redis 和 upstash）
   if (STORAGE_TYPE !== 'localstorage') {
-    // 优先从缓存获取数据
+    // 優先從快取獲取資料
     const cachedData = cacheManager.getCachedSearchHistory();
 
     if (cachedData) {
-      // 返回缓存数据，同时后台异步更新
+      // 返回快取資料，同時後臺非同步更新
       fetchFromApi<string[]>(`/api/searchhistory`)
         .then((freshData) => {
-          // 只有数据真正不同时才更新缓存
+          // 只有資料真正不同時才更新快取
           if (JSON.stringify(cachedData) !== JSON.stringify(freshData)) {
             cacheManager.cacheSearchHistory(freshData);
-            // 触发数据更新事件
+            // 觸發資料更新事件
             window.dispatchEvent(
               new CustomEvent('searchHistoryUpdated', {
                 detail: freshData,
@@ -780,18 +780,18 @@ export async function getSearchHistory(): Promise<string[]> {
           }
         })
         .catch((err) => {
-          reportBackgroundSyncFailure('搜索历史', err);
+          reportBackgroundSyncFailure('搜尋紀錄', err);
         });
 
       return cachedData;
     } else {
-      // 缓存为空，直接从 API 获取并缓存
+      // 快取為空，直接從 API 獲取並快取
       try {
         const freshData = await fetchFromApi<string[]>(`/api/searchhistory`);
         cacheManager.cacheSearchHistory(freshData);
         return freshData;
       } catch (err) {
-        console.warn('获取搜索历史失败(使用缓存/空数据继续, 不弹全局提示):', err);
+        console.warn('獲取搜尋紀錄失敗(使用快取/空資料繼續, 不彈全域性提示):', err);
         return [];
       }
     }
@@ -802,41 +802,41 @@ export async function getSearchHistory(): Promise<string[]> {
     const raw = localStorage.getItem(SEARCH_HISTORY_KEY);
     if (!raw) return [];
     const arr = JSON.parse(raw) as string[];
-    // 仅返回字符串数组
+    // 僅返回字串陣列
     return Array.isArray(arr) ? arr : [];
   } catch (err) {
-    console.warn('读取搜索历史失败(使用缓存/空数据继续, 不弹全局提示):', err);
+    console.warn('讀取搜尋紀錄失敗(使用快取/空資料繼續, 不彈全域性提示):', err);
     return [];
   }
 }
 
 /**
- * 将关键字添加到搜索历史。
- * 数据库存储模式下使用乐观更新：先更新缓存，再异步同步到数据库。
+ * 將關鍵字新增到搜尋紀錄。
+ * 資料庫儲存模式下使用樂觀更新：先更新快取，再非同步同步到資料庫。
  */
 export async function addSearchHistory(keyword: string): Promise<void> {
   const trimmed = keyword.trim();
   if (!trimmed) return;
 
-  // 数据库存储模式：乐观更新策略（包括 redis 和 upstash）
+  // 資料庫儲存模式：樂觀更新策略（包括 redis 和 upstash）
   if (STORAGE_TYPE !== 'localstorage') {
-    // 立即更新缓存
+    // 立即更新快取
     const cachedHistory = cacheManager.getCachedSearchHistory() || [];
     const newHistory = [trimmed, ...cachedHistory.filter((k) => k !== trimmed)];
-    // 限制长度
+    // 限制長度
     if (newHistory.length > SEARCH_HISTORY_LIMIT) {
       newHistory.length = SEARCH_HISTORY_LIMIT;
     }
     cacheManager.cacheSearchHistory(newHistory);
 
-    // 触发立即更新事件
+    // 觸發立即更新事件
     window.dispatchEvent(
       new CustomEvent('searchHistoryUpdated', {
         detail: newHistory,
       })
     );
 
-    // 异步同步到数据库
+    // 非同步同步到資料庫
     try {
       await fetchWithAuth('/api/searchhistory', {
         method: 'POST',
@@ -857,7 +857,7 @@ export async function addSearchHistory(keyword: string): Promise<void> {
   try {
     const history = await getSearchHistory();
     const newHistory = [trimmed, ...history.filter((k) => k !== trimmed)];
-    // 限制长度
+    // 限制長度
     if (newHistory.length > SEARCH_HISTORY_LIMIT) {
       newHistory.length = SEARCH_HISTORY_LIMIT;
     }
@@ -868,29 +868,29 @@ export async function addSearchHistory(keyword: string): Promise<void> {
       })
     );
   } catch (err) {
-    console.error('保存搜索历史失败:', err);
-    console.warn('保存搜索历史失败(已本地处理, 不弹全局提示)');
+    console.error('儲存搜尋紀錄失敗:', err);
+    console.warn('儲存搜尋紀錄失敗(已本地處理, 不彈全域性提示)');
   }
 }
 
 /**
- * 清空搜索历史。
- * 数据库存储模式下使用乐观更新：先更新缓存，再异步同步到数据库。
+ * 清除搜尋紀錄。
+ * 資料庫儲存模式下使用樂觀更新：先更新快取，再非同步同步到資料庫。
  */
 export async function clearSearchHistory(): Promise<void> {
-  // 数据库存储模式：乐观更新策略（包括 redis 和 upstash）
+  // 資料庫儲存模式：樂觀更新策略（包括 redis 和 upstash）
   if (STORAGE_TYPE !== 'localstorage') {
-    // 立即更新缓存
+    // 立即更新快取
     cacheManager.cacheSearchHistory([]);
 
-    // 触发立即更新事件
+    // 觸發立即更新事件
     window.dispatchEvent(
       new CustomEvent('searchHistoryUpdated', {
         detail: [],
       })
     );
 
-    // 异步同步到数据库
+    // 非同步同步到資料庫
     try {
       await fetchWithAuth(`/api/searchhistory`, {
         method: 'DELETE',
@@ -912,28 +912,28 @@ export async function clearSearchHistory(): Promise<void> {
 }
 
 /**
- * 删除单条搜索历史。
- * 数据库存储模式下使用乐观更新：先更新缓存，再异步同步到数据库。
+ * 刪除單條搜尋紀錄。
+ * 資料庫儲存模式下使用樂觀更新：先更新快取，再非同步同步到資料庫。
  */
 export async function deleteSearchHistory(keyword: string): Promise<void> {
   const trimmed = keyword.trim();
   if (!trimmed) return;
 
-  // 数据库存储模式：乐观更新策略（包括 redis 和 upstash）
+  // 資料庫儲存模式：樂觀更新策略（包括 redis 和 upstash）
   if (STORAGE_TYPE !== 'localstorage') {
-    // 立即更新缓存
+    // 立即更新快取
     const cachedHistory = cacheManager.getCachedSearchHistory() || [];
     const newHistory = cachedHistory.filter((k) => k !== trimmed);
     cacheManager.cacheSearchHistory(newHistory);
 
-    // 触发立即更新事件
+    // 觸發立即更新事件
     window.dispatchEvent(
       new CustomEvent('searchHistoryUpdated', {
         detail: newHistory,
       })
     );
 
-    // 异步同步到数据库
+    // 非同步同步到資料庫
     try {
       await fetchWithAuth(
         `/api/searchhistory?keyword=${encodeURIComponent(trimmed)}`,
@@ -960,36 +960,36 @@ export async function deleteSearchHistory(keyword: string): Promise<void> {
       })
     );
   } catch (err) {
-    console.error('删除搜索历史失败:', err);
-    console.warn('删除搜索历史失败(已本地处理, 不弹全局提示)');
+    console.error('刪除搜尋紀錄失敗:', err);
+    console.warn('刪除搜尋紀錄失敗(已本地處理, 不彈全域性提示)');
   }
 }
 
-// ---------------- 收藏相关 API ----------------
+// ---------------- 收藏相關 API ----------------
 
 /**
- * 获取全部收藏。
- * 数据库存储模式下使用混合缓存策略：优先返回缓存数据，后台异步同步最新数据。
+ * 獲取全部收藏。
+ * 資料庫儲存模式下使用混合快取策略：優先返回快取資料，後臺非同步同步最新資料。
  */
 export async function getAllFavorites(): Promise<Record<string, Favorite>> {
-  // 服务器端渲染阶段直接返回空
+  // 伺服器端渲染階段直接返回空
   if (typeof window === 'undefined') {
     return {};
   }
 
-  // 数据库存储模式：使用混合缓存策略（包括 redis 和 upstash）
+  // 資料庫儲存模式：使用混合快取策略（包括 redis 和 upstash）
   if (STORAGE_TYPE !== 'localstorage') {
-    // 优先从缓存获取数据
+    // 優先從快取獲取資料
     const cachedData = cacheManager.getCachedFavorites();
 
     if (cachedData) {
-      // 返回缓存数据，同时后台异步更新
+      // 返回快取資料，同時後臺非同步更新
       fetchFromApi<Record<string, Favorite>>(`/api/favorites`)
         .then((freshData) => {
-          // 只有数据真正不同时才更新缓存
+          // 只有資料真正不同時才更新快取
           if (JSON.stringify(cachedData) !== JSON.stringify(freshData)) {
             cacheManager.cacheFavorites(freshData);
-            // 触发数据更新事件
+            // 觸發資料更新事件
             window.dispatchEvent(
               new CustomEvent('favoritesUpdated', {
                 detail: freshData,
@@ -1003,7 +1003,7 @@ export async function getAllFavorites(): Promise<Record<string, Favorite>> {
 
       return cachedData;
     } else {
-      // 缓存为空，直接从 API 获取并缓存
+      // 快取為空，直接從 API 獲取並快取
       try {
         const freshData = await fetchFromApi<Record<string, Favorite>>(
           `/api/favorites`
@@ -1011,7 +1011,7 @@ export async function getAllFavorites(): Promise<Record<string, Favorite>> {
         cacheManager.cacheFavorites(freshData);
         return freshData;
       } catch (err) {
-        console.warn('获取收藏失败(使用缓存/空数据继续, 不弹全局提示):', err);
+        console.warn('獲取收藏失敗(使用快取/空資料繼續, 不彈全域性提示):', err);
         return {};
       }
     }
@@ -1023,13 +1023,13 @@ export async function getAllFavorites(): Promise<Record<string, Favorite>> {
     if (!raw) return {};
     return JSON.parse(raw) as Record<string, Favorite>;
   } catch (err) {
-    console.warn('读取收藏失败(使用缓存/空数据继续, 不弹全局提示):', err);
+    console.warn('讀取收藏失敗(使用快取/空資料繼續, 不彈全域性提示):', err);
     return {};
   }
 }
 
 /**
- * 获取全部追更列表。
+ * 獲取全部追蹤列表。
  */
 export async function getAllFollowings(
   forceRemote = false
@@ -1041,9 +1041,9 @@ export async function getAllFollowings(
   if (STORAGE_TYPE !== 'localstorage') {
     const cachedData = cacheManager.getCachedFollowings();
 
-    // 强制以远端为准：若有本地缓存则先返回缓存用于立即展示（避免显示加载中），
-    // 同时后台拉取远端数据，若与本地缓存不一致则用远端覆盖本地缓存并触发刷新；
-    // 若无本地缓存则阻塞拉取远端。
+    // 強制以遠端為準：若有本地快取則先返回快取用於立即展示（避免顯示載入中），
+    // 同時後臺拉取遠端資料，若與本地快取不一致則用遠端覆蓋本地快取並觸發重新整理；
+    // 若無本地快取則阻塞拉取遠端。
     if (forceRemote) {
       if (cachedData) {
         fetchFromApi<Record<string, Following>>(`/api/followings`)
@@ -1058,7 +1058,7 @@ export async function getAllFollowings(
             }
           })
           .catch((err) => {
-            reportBackgroundSyncFailure('追更', err);
+            reportBackgroundSyncFailure('追蹤', err);
           });
         return cachedData;
       }
@@ -1069,7 +1069,7 @@ export async function getAllFollowings(
         cacheManager.cacheFollowings(freshData);
         return freshData;
       } catch (err) {
-        console.warn('获取追更失败(使用缓存/空数据继续, 不弹全局提示):', err);
+        console.warn('獲取追蹤失敗(使用快取/空資料繼續, 不彈全域性提示):', err);
         return {};
       }
     }
@@ -1087,7 +1087,7 @@ export async function getAllFollowings(
           }
         })
         .catch((err) => {
-          reportBackgroundSyncFailure('追更', err);
+          reportBackgroundSyncFailure('追蹤', err);
         });
 
       return cachedData;
@@ -1100,7 +1100,7 @@ export async function getAllFollowings(
       cacheManager.cacheFollowings(freshData);
       return freshData;
     } catch (err) {
-      console.warn('获取追更失败(使用缓存/空数据继续, 不弹全局提示):', err);
+      console.warn('獲取追蹤失敗(使用快取/空資料繼續, 不彈全域性提示):', err);
       return {};
     }
   }
@@ -1110,13 +1110,13 @@ export async function getAllFollowings(
     if (!raw) return {};
     return JSON.parse(raw) as Record<string, Following>;
   } catch (err) {
-    console.warn('读取追更列表失败(使用缓存/空数据继续, 不弹全局提示):', err);
+    console.warn('讀取追蹤列表失敗(使用快取/空資料繼續, 不彈全域性提示):', err);
     return {};
   }
 }
 
 /**
- * 保存追更。
+ * 儲存追蹤。
  */
 export async function saveFollowing(
   source: string,
@@ -1145,7 +1145,7 @@ export async function saveFollowing(
       });
     } catch (err) {
       await handleDatabaseOperationFailure('followings', err);
-      console.warn('保存追更失败(已本地处理, 不弹全局提示)');
+      console.warn('儲存追蹤失敗(已本地處理, 不彈全域性提示)');
       throw err;
     }
     return;
@@ -1163,14 +1163,14 @@ export async function saveFollowing(
       })
     );
   } catch (err) {
-    console.error('保存追更失败:', err);
-    console.warn('保存追更失败(已本地处理, 不弹全局提示)');
+    console.error('儲存追蹤失敗:', err);
+    console.warn('儲存追蹤失敗(已本地處理, 不彈全域性提示)');
     throw err;
   }
 }
 
 /**
- * 删除追更。
+ * 刪除追蹤。
  */
 export async function deleteFollowing(
   source: string,
@@ -1194,7 +1194,7 @@ export async function deleteFollowing(
       });
     } catch (err) {
       await handleDatabaseOperationFailure('followings', err);
-      console.warn('删除追更失败(已本地处理, 不弹全局提示)');
+      console.warn('刪除追蹤失敗(已本地處理, 不彈全域性提示)');
       throw err;
     }
     return;
@@ -1212,14 +1212,14 @@ export async function deleteFollowing(
       })
     );
   } catch (err) {
-    console.error('删除追更失败:', err);
-    console.warn('删除追更失败(已本地处理, 不弹全局提示)');
+    console.error('刪除追蹤失敗:', err);
+    console.warn('刪除追蹤失敗(已本地處理, 不彈全域性提示)');
     throw err;
   }
 }
 
 /**
- * 判断是否已追更。
+ * 判斷是否已追蹤。
  */
 export async function isFollowing(
   source: string,
@@ -1231,13 +1231,13 @@ export async function isFollowing(
 }
 
 /**
- * 批量刷新追更条目的最新集数。
+ * 批次重新整理追蹤條目的最新集數。
  *
- * 通过一次 POST 调用服务端批量刷新接口，服务端会用搜索方式获取每个追更条目的
- * 最新集数并一次性写回数据库，避免逐个 POST。
+ * 透過一次 POST 呼叫服務端批次重新整理介面，服務端會用搜尋方式獲取每個追蹤條目的
+ * 最新集數並一次性寫回資料庫，避免逐個 POST。
  *
- * @param followings 当前用户的追更列表（key 为 source+id）。不传则由服务端从数据库读取。
- * @returns 刷新后的完整追更列表
+ * @param followings 當前使用者的追蹤列表（key 為 source+id）。不傳則由服務端從資料庫讀取。
+ * @returns 重新整理後的完整追蹤列表
  */
 export interface FollowingRefreshItem {
   key: string;
@@ -1264,18 +1264,18 @@ export interface FollowingRefreshCallbacks {
 }
 
 /**
- * 流式批量刷新追更集数。
+ * 流式批次重新整理追蹤集數。
  *
- * 服务端通过 SSE 逐条推送成功获取的集数结果，本函数实时解析并：
- *  - 通过 onItemResult / onItemFailed 回调逐条通知调用方（用于实时更新 UI）；
- *  - 维护本地 refreshed 副本，最终返回刷新后的完整追更列表。
+ * 服務端透過 SSE 逐條推送成功獲取的集數結果，本函式實時解析並：
+ *  - 透過 onItemResult / onItemFailed 回撥逐條通知呼叫方（用於實時更新 UI）；
+ *  - 維護本地 refreshed 副本，最終返回重新整理後的完整追蹤列表。
  *
- * @param followings 本次要刷新（发送给服务端）的追更子集。首次刷新时为完整列表，
- *                   重试失败项时仅含失败项。
- * @param callbacks 流式回调。
- * @param fullFollowings 完整追更列表（可选）。当 followings 仅为子集（如重试失败项）时，
- *                       传入完整列表作为本地副本/缓存/广播的基础，避免仅含子集的
- *                       refreshed 覆盖掉完整追更缓存与 UI。
+ * @param followings 本次要重新整理（傳送給服務端）的追蹤子集。首次重新整理時為完整列表，
+ *                   重試失敗項時僅含失敗項。
+ * @param callbacks 流式回撥。
+ * @param fullFollowings 完整追蹤列表（可選）。當 followings 僅為子集（如重試失敗項）時，
+ *                       傳入完整列表作為本地副本/快取/廣播的基礎，避免僅含子集的
+ *                       refreshed 覆蓋掉完整追蹤快取與 UI。
  */
 export async function refreshFollowingsStream(
   followings: Record<string, Following>,
@@ -1283,12 +1283,12 @@ export async function refreshFollowingsStream(
   fullFollowings?: Record<string, Following>
 ): Promise<Record<string, Following>> {
   if (STORAGE_TYPE === 'localstorage') {
-    // localstorage 模式无服务端，直接返回当前数据
+    // localstorage 模式無服務端，直接返回當前資料
     return followings || {};
   }
 
-  // 本地副本：逐条应用服务端返回的最新集数。
-  // 以完整列表为基础（若提供），确保广播/缓存时不会丢失未参与本次刷新的条目。
+  // 本地副本：逐條應用服務端返回的最新集數。
+  // 以完整列表為基礎（若提供），確保廣播/快取時不會丟失未參與本次重新整理的條目。
   const refreshed: Record<string, Following> = {
     ...(fullFollowings && Object.keys(fullFollowings).length > 0
       ? fullFollowings
@@ -1305,7 +1305,7 @@ export async function refreshFollowingsStream(
     });
 
     if (!res.body) {
-      throw new Error('响应无 body，无法流式读取');
+      throw new Error('響應無 body，無法流式讀取');
     }
 
     const reader = res.body.getReader();
@@ -1374,7 +1374,7 @@ export async function refreshFollowingsStream(
       }
     };
 
-    // 读取流并解析 SSE 事件
+    // 讀取流並解析 SSE 事件
     for (;;) {
       const { done, value } = await reader.read();
       if (done) break;
@@ -1387,12 +1387,12 @@ export async function refreshFollowingsStream(
         handleEvent(eventBlock);
       }
     }
-    // 处理剩余缓冲
+    // 處理剩餘緩衝
     if (buffer.trim()) {
       handleEvent(buffer);
     }
 
-    // 更新本地缓存并通知组件
+    // 更新本地快取並通知元件
     cacheManager.cacheFollowings(refreshed);
     window.dispatchEvent(
       new CustomEvent('followingsUpdated', {
@@ -1402,15 +1402,15 @@ export async function refreshFollowingsStream(
 
     return refreshed;
   } catch (err) {
-    console.error('批量刷新追更失败:', err);
-    console.warn('批量刷新追更失败(已本地处理, 不弹全局提示)');
+    console.error('批次重新整理追蹤失敗:', err);
+    console.warn('批次重新整理追蹤失敗(已本地處理, 不彈全域性提示)');
     return refreshed;
   }
 }
 
 /**
- * 保存收藏。
- * 数据库存储模式下使用乐观更新：先更新缓存，再异步同步到数据库。
+ * 儲存收藏。
+ * 資料庫儲存模式下使用樂觀更新：先更新快取，再非同步同步到資料庫。
  */
 export async function saveFavorite(
   source: string,
@@ -1419,21 +1419,21 @@ export async function saveFavorite(
 ): Promise<void> {
   const key = generateStorageKey(source, id);
 
-  // 数据库存储模式：乐观更新策略（包括 redis 和 upstash）
+  // 資料庫儲存模式：樂觀更新策略（包括 redis 和 upstash）
   if (STORAGE_TYPE !== 'localstorage') {
-    // 立即更新缓存
+    // 立即更新快取
     const cachedFavorites = cacheManager.getCachedFavorites() || {};
     cachedFavorites[key] = favorite;
     cacheManager.cacheFavorites(cachedFavorites);
 
-    // 触发立即更新事件
+    // 觸發立即更新事件
     window.dispatchEvent(
       new CustomEvent('favoritesUpdated', {
         detail: cachedFavorites,
       })
     );
 
-    // 异步同步到数据库
+    // 非同步同步到資料庫
     try {
       await fetchWithAuth('/api/favorites', {
         method: 'POST',
@@ -1444,7 +1444,7 @@ export async function saveFavorite(
       });
     } catch (err) {
       await handleDatabaseOperationFailure('favorites', err);
-      console.warn('保存收藏失败(已本地处理, 不弹全局提示)');
+      console.warn('儲存收藏失敗(已本地處理, 不彈全域性提示)');
       throw err;
     }
     return;
@@ -1452,7 +1452,7 @@ export async function saveFavorite(
 
   // localStorage 模式
   if (typeof window === 'undefined') {
-    console.warn('无法在服务端保存收藏到 localStorage');
+    console.warn('無法在服務端儲存收藏到 localStorage');
     return;
   }
 
@@ -1466,15 +1466,15 @@ export async function saveFavorite(
       })
     );
   } catch (err) {
-    console.error('保存收藏失败:', err);
-    console.warn('保存收藏失败(已本地处理, 不弹全局提示)');
+    console.error('儲存收藏失敗:', err);
+    console.warn('儲存收藏失敗(已本地處理, 不彈全域性提示)');
     throw err;
   }
 }
 
 /**
- * 删除收藏。
- * 数据库存储模式下使用乐观更新：先更新缓存，再异步同步到数据库。
+ * 刪除收藏。
+ * 資料庫儲存模式下使用樂觀更新：先更新快取，再非同步同步到資料庫。
  */
 export async function deleteFavorite(
   source: string,
@@ -1482,28 +1482,28 @@ export async function deleteFavorite(
 ): Promise<void> {
   const key = generateStorageKey(source, id);
 
-  // 数据库存储模式：乐观更新策略（包括 redis 和 upstash）
+  // 資料庫儲存模式：樂觀更新策略（包括 redis 和 upstash）
   if (STORAGE_TYPE !== 'localstorage') {
-    // 立即更新缓存
+    // 立即更新快取
     const cachedFavorites = cacheManager.getCachedFavorites() || {};
     delete cachedFavorites[key];
     cacheManager.cacheFavorites(cachedFavorites);
 
-    // 触发立即更新事件
+    // 觸發立即更新事件
     window.dispatchEvent(
       new CustomEvent('favoritesUpdated', {
         detail: cachedFavorites,
       })
     );
 
-    // 异步同步到数据库
+    // 非同步同步到資料庫
     try {
       await fetchWithAuth(`/api/favorites?key=${encodeURIComponent(key)}`, {
         method: 'DELETE',
       });
     } catch (err) {
       await handleDatabaseOperationFailure('favorites', err);
-      console.warn('删除收藏失败(已本地处理, 不弹全局提示)');
+      console.warn('刪除收藏失敗(已本地處理, 不彈全域性提示)');
       throw err;
     }
     return;
@@ -1511,7 +1511,7 @@ export async function deleteFavorite(
 
   // localStorage 模式
   if (typeof window === 'undefined') {
-    console.warn('无法在服务端删除收藏到 localStorage');
+    console.warn('無法在服務端刪除收藏到 localStorage');
     return;
   }
 
@@ -1525,15 +1525,15 @@ export async function deleteFavorite(
       })
     );
   } catch (err) {
-    console.error('删除收藏失败:', err);
-    console.warn('删除收藏失败(已本地处理, 不弹全局提示)');
+    console.error('刪除收藏失敗:', err);
+    console.warn('刪除收藏失敗(已本地處理, 不彈全域性提示)');
     throw err;
   }
 }
 
 /**
- * 判断是否已收藏。
- * 数据库存储模式下使用混合缓存策略：优先返回缓存数据，后台异步同步最新数据。
+ * 判斷是否已收藏。
+ * 資料庫儲存模式下使用混合快取策略：優先返回快取資料，後臺非同步同步最新資料。
  */
 export async function isFavorited(
   source: string,
@@ -1541,18 +1541,18 @@ export async function isFavorited(
 ): Promise<boolean> {
   const key = generateStorageKey(source, id);
 
-  // 数据库存储模式：使用混合缓存策略（包括 redis 和 upstash）
+  // 資料庫儲存模式：使用混合快取策略（包括 redis 和 upstash）
   if (STORAGE_TYPE !== 'localstorage') {
     const cachedFavorites = cacheManager.getCachedFavorites();
 
     if (cachedFavorites) {
-      // 返回缓存数据，同时后台异步更新
+      // 返回快取資料，同時後臺非同步更新
       fetchFromApi<Record<string, Favorite>>(`/api/favorites`)
         .then((freshData) => {
-          // 只有数据真正不同时才更新缓存
+          // 只有資料真正不同時才更新快取
           if (JSON.stringify(cachedFavorites) !== JSON.stringify(freshData)) {
             cacheManager.cacheFavorites(freshData);
-            // 触发数据更新事件
+            // 觸發資料更新事件
             window.dispatchEvent(
               new CustomEvent('favoritesUpdated', {
                 detail: freshData,
@@ -1566,7 +1566,7 @@ export async function isFavorited(
 
       return !!cachedFavorites[key];
     } else {
-      // 缓存为空，直接从 API 获取并缓存
+      // 快取為空，直接從 API 獲取並快取
       try {
         const freshData = await fetchFromApi<Record<string, Favorite>>(
           `/api/favorites`
@@ -1574,7 +1574,7 @@ export async function isFavorited(
         cacheManager.cacheFavorites(freshData);
         return !!freshData[key];
       } catch (err) {
-        console.warn('检查收藏状态失败:', err);
+        console.warn('檢查收藏狀態失敗:', err);
         return false;
       }
     }
@@ -1586,23 +1586,23 @@ export async function isFavorited(
 }
 
 /**
- * 清空全部播放记录
- * 数据库存储模式下使用乐观更新：先更新缓存，再异步同步到数据库。
+ * 清除全部播放紀錄
+ * 資料庫儲存模式下使用樂觀更新：先更新快取，再非同步同步到資料庫。
  */
 export async function clearAllPlayRecords(): Promise<void> {
-  // 数据库存储模式：乐观更新策略（包括 redis 和 upstash）
+  // 資料庫儲存模式：樂觀更新策略（包括 redis 和 upstash）
   if (STORAGE_TYPE !== 'localstorage') {
-    // 立即更新缓存
+    // 立即更新快取
     cacheManager.cachePlayRecords({});
 
-    // 触发立即更新事件
+    // 觸發立即更新事件
     window.dispatchEvent(
       new CustomEvent('playRecordsUpdated', {
         detail: {},
       })
     );
 
-    // 异步同步到数据库
+    // 非同步同步到資料庫
     try {
       await fetchWithAuth(`/api/playrecords`, {
         method: 'DELETE',
@@ -1610,7 +1610,7 @@ export async function clearAllPlayRecords(): Promise<void> {
       });
     } catch (err) {
       await handleDatabaseOperationFailure('playRecords', err);
-      console.warn('清空播放记录失败(已本地处理, 不弹全局提示)');
+      console.warn('清除播放紀錄失敗(已本地處理, 不彈全域性提示)');
       throw err;
     }
     return;
@@ -1627,23 +1627,23 @@ export async function clearAllPlayRecords(): Promise<void> {
 }
 
 /**
- * 清空全部收藏
- * 数据库存储模式下使用乐观更新：先更新缓存，再异步同步到数据库。
+ * 清除全部收藏
+ * 資料庫儲存模式下使用樂觀更新：先更新快取，再非同步同步到資料庫。
  */
 export async function clearAllFavorites(): Promise<void> {
-  // 数据库存储模式：乐观更新策略（包括 redis 和 upstash）
+  // 資料庫儲存模式：樂觀更新策略（包括 redis 和 upstash）
   if (STORAGE_TYPE !== 'localstorage') {
-    // 立即更新缓存
+    // 立即更新快取
     cacheManager.cacheFavorites({});
 
-    // 触发立即更新事件
+    // 觸發立即更新事件
     window.dispatchEvent(
       new CustomEvent('favoritesUpdated', {
         detail: {},
       })
     );
 
-    // 异步同步到数据库
+    // 非同步同步到資料庫
     try {
       await fetchWithAuth(`/api/favorites`, {
         method: 'DELETE',
@@ -1651,7 +1651,7 @@ export async function clearAllFavorites(): Promise<void> {
       });
     } catch (err) {
       await handleDatabaseOperationFailure('favorites', err);
-      console.warn('清空收藏失败(已本地处理, 不弹全局提示)');
+      console.warn('清除收藏失敗(已本地處理, 不彈全域性提示)');
       throw err;
     }
     return;
@@ -1667,11 +1667,11 @@ export async function clearAllFavorites(): Promise<void> {
   );
 }
 
-// ---------------- 混合缓存辅助函数 ----------------
+// ---------------- 混合快取輔助函式 ----------------
 
 /**
- * 清除当前用户的所有缓存数据
- * 用于用户登出时清理缓存
+ * 清除當前使用者的所有快取資料
+ * 用於使用者登出時清理快取
  */
 export function clearUserCache(): void {
   if (STORAGE_TYPE !== 'localstorage') {
@@ -1680,14 +1680,14 @@ export function clearUserCache(): void {
 }
 
 /**
- * 手动刷新所有缓存数据
- * 强制从服务器重新获取数据并更新缓存
+ * 手動重新整理所有快取資料
+ * 強制從伺服器重新獲取資料並更新快取
  */
 export async function refreshAllCache(): Promise<void> {
   if (STORAGE_TYPE === 'localstorage') return;
 
   try {
-    // 并行刷新所有数据
+    // 並行重新整理所有資料
     const [playRecords, favorites, followings, searchHistory, skipConfigs] =
       await Promise.allSettled([
         fetchFromApi<Record<string, PlayRecord>>(`/api/playrecords`),
@@ -1742,13 +1742,13 @@ export async function refreshAllCache(): Promise<void> {
       );
     }
   } catch (err) {
-    console.warn('刷新缓存失败(不影响使用):', err);
+    console.warn('重新整理快取失敗(不影響使用):', err);
   }
 }
 
 /**
- * 获取缓存状态信息
- * 用于调试和监控缓存健康状态
+ * 獲取快取狀態資訊
+ * 用於除錯和監控快取健康狀態
  */
 export function getCacheStatus(): {
   hasPlayRecords: boolean;
@@ -1780,7 +1780,7 @@ export function getCacheStatus(): {
   };
 }
 
-// ---------------- React Hook 辅助类型 ----------------
+// ---------------- React Hook 輔助型別 ----------------
 
 export type CacheUpdateEvent =
   | 'playRecordsUpdated'
@@ -1791,7 +1791,7 @@ export type CacheUpdateEvent =
   | 'todayUpdatedUpdated';
 
 /**
- * 用于 React 组件监听数据更新的事件监听器
+ * 用於 React 元件監聽資料更新的事件監聽器
  * 使用方法：
  *
  * useEffect(() => {
@@ -1821,13 +1821,13 @@ export function subscribeToDataUpdates<T>(
 }
 
 /**
- * 预加载所有用户数据到缓存
- * 适合在应用启动时调用，提升后续访问速度
+ * 預載入所有使用者資料到快取
+ * 適合在應用啟動時呼叫，提升後續存取速度
  */
 export async function preloadUserData(): Promise<void> {
   if (STORAGE_TYPE === 'localstorage') return;
 
-  // 检查是否已有有效缓存，避免重复请求
+  // 檢查是否已有有效快取，避免重複請求
   const status = getCacheStatus();
   if (
     status.hasPlayRecords &&
@@ -1839,42 +1839,42 @@ export async function preloadUserData(): Promise<void> {
     return;
   }
 
-  // 后台静默预加载，不阻塞界面
+  // 後臺靜默預載入，不阻塞介面
   refreshAllCache().catch((err) => {
-    console.warn('预加载用户数据失败:', err);
+    console.warn('預載入使用者資料失敗:', err);
   });
 }
 
-// ---------------- 跳过片头片尾配置相关 API ----------------
+// ---------------- 跳過片頭片尾設定相關 API ----------------
 
 /**
- * 获取跳过片头片尾配置。
- * 数据库存储模式下使用混合缓存策略：优先返回缓存数据，后台异步同步最新数据。
+ * 獲取跳過片頭片尾設定。
+ * 資料庫儲存模式下使用混合快取策略：優先返回快取資料，後臺非同步同步最新資料。
  */
 export async function getSkipConfig(
   source: string,
   id: string
 ): Promise<SkipConfig | null> {
-  // 服务器端渲染阶段直接返回空
+  // 伺服器端渲染階段直接返回空
   if (typeof window === 'undefined') {
     return null;
   }
 
   const key = generateStorageKey(source, id);
 
-  // 数据库存储模式：使用混合缓存策略（包括 redis 和 upstash）
+  // 資料庫儲存模式：使用混合快取策略（包括 redis 和 upstash）
   if (STORAGE_TYPE !== 'localstorage') {
-    // 优先从缓存获取数据
+    // 優先從快取獲取資料
     const cachedData = cacheManager.getCachedSkipConfigs();
 
     if (cachedData) {
-      // 返回缓存数据，同时后台异步更新
+      // 返回快取資料，同時後臺非同步更新
       fetchFromApi<Record<string, SkipConfig>>(`/api/skipconfigs`)
         .then((freshData) => {
-          // 只有数据真正不同时才更新缓存
+          // 只有資料真正不同時才更新快取
           if (JSON.stringify(cachedData) !== JSON.stringify(freshData)) {
             cacheManager.cacheSkipConfigs(freshData);
-            // 触发数据更新事件
+            // 觸發資料更新事件
             window.dispatchEvent(
               new CustomEvent('skipConfigsUpdated', {
                 detail: freshData,
@@ -1883,12 +1883,12 @@ export async function getSkipConfig(
           }
         })
         .catch((err) => {
-          console.warn('后台同步跳过片头片尾配置失败:', err);
+          console.warn('後臺同步跳過片頭片尾設定失敗:', err);
         });
 
       return cachedData[key] || null;
     } else {
-      // 缓存为空，直接从 API 获取并缓存
+      // 快取為空，直接從 API 獲取並快取
       try {
         const freshData = await fetchFromApi<Record<string, SkipConfig>>(
           `/api/skipconfigs`
@@ -1896,7 +1896,7 @@ export async function getSkipConfig(
         cacheManager.cacheSkipConfigs(freshData);
         return freshData[key] || null;
       } catch (err) {
-        console.warn('获取跳过片头片尾配置失败(使用缓存/空数据继续, 不弹全局提示):', err);
+        console.warn('獲取跳過片頭片尾設定失敗(使用快取/空資料繼續, 不彈全域性提示):', err);
         return null;
       }
     }
@@ -1909,14 +1909,14 @@ export async function getSkipConfig(
     const configs = JSON.parse(raw) as Record<string, SkipConfig>;
     return configs[key] || null;
   } catch (err) {
-    console.warn('读取跳过片头片尾配置失败(使用缓存/空数据继续, 不弹全局提示):', err);
+    console.warn('讀取跳過片頭片尾設定失敗(使用快取/空資料繼續, 不彈全域性提示):', err);
     return null;
   }
 }
 
 /**
- * 保存跳过片头片尾配置。
- * 数据库存储模式下使用乐观更新：先更新缓存，再异步同步到数据库。
+ * 儲存跳過片頭片尾設定。
+ * 資料庫儲存模式下使用樂觀更新：先更新快取，再非同步同步到資料庫。
  */
 export async function saveSkipConfig(
   source: string,
@@ -1925,21 +1925,21 @@ export async function saveSkipConfig(
 ): Promise<void> {
   const key = generateStorageKey(source, id);
 
-  // 数据库存储模式：乐观更新策略（包括 redis 和 upstash）
+  // 資料庫儲存模式：樂觀更新策略（包括 redis 和 upstash）
   if (STORAGE_TYPE !== 'localstorage') {
-    // 立即更新缓存
+    // 立即更新快取
     const cachedConfigs = cacheManager.getCachedSkipConfigs() || {};
     cachedConfigs[key] = config;
     cacheManager.cacheSkipConfigs(cachedConfigs);
 
-    // 触发立即更新事件
+    // 觸發立即更新事件
     window.dispatchEvent(
       new CustomEvent('skipConfigsUpdated', {
         detail: cachedConfigs,
       })
     );
 
-    // 异步同步到数据库
+    // 非同步同步到資料庫
     try {
       await fetchWithAuth('/api/skipconfigs', {
         method: 'POST',
@@ -1949,15 +1949,15 @@ export async function saveSkipConfig(
         body: JSON.stringify({ key, config }),
       });
     } catch (err) {
-      console.error('保存跳过片头片尾配置失败:', err);
-      console.warn('保存跳过片头片尾配置失败(已本地处理, 不弹全局提示)');
+      console.error('儲存跳過片頭片尾設定失敗:', err);
+      console.warn('儲存跳過片頭片尾設定失敗(已本地處理, 不彈全域性提示)');
     }
     return;
   }
 
   // localStorage 模式
   if (typeof window === 'undefined') {
-    console.warn('无法在服务端保存跳过片头片尾配置到 localStorage');
+    console.warn('無法在服務端儲存跳過片頭片尾設定到 localStorage');
     return;
   }
 
@@ -1972,35 +1972,35 @@ export async function saveSkipConfig(
       })
     );
   } catch (err) {
-    console.error('保存跳过片头片尾配置失败:', err);
-    console.warn('保存跳过片头片尾配置失败(已本地处理, 不弹全局提示)');
+    console.error('儲存跳過片頭片尾設定失敗:', err);
+    console.warn('儲存跳過片頭片尾設定失敗(已本地處理, 不彈全域性提示)');
     throw err;
   }
 }
 
 /**
- * 获取所有跳过片头片尾配置。
- * 数据库存储模式下使用混合缓存策略：优先返回缓存数据，后台异步同步最新数据。
+ * 獲取所有跳過片頭片尾設定。
+ * 資料庫儲存模式下使用混合快取策略：優先返回快取資料，後臺非同步同步最新資料。
  */
 export async function getAllSkipConfigs(): Promise<Record<string, SkipConfig>> {
-  // 服务器端渲染阶段直接返回空
+  // 伺服器端渲染階段直接返回空
   if (typeof window === 'undefined') {
     return {};
   }
 
-  // 数据库存储模式：使用混合缓存策略（包括 redis 和 upstash）
+  // 資料庫儲存模式：使用混合快取策略（包括 redis 和 upstash）
   if (STORAGE_TYPE !== 'localstorage') {
-    // 优先从缓存获取数据
+    // 優先從快取獲取資料
     const cachedData = cacheManager.getCachedSkipConfigs();
 
     if (cachedData) {
-      // 返回缓存数据，同时后台异步更新
+      // 返回快取資料，同時後臺非同步更新
       fetchFromApi<Record<string, SkipConfig>>(`/api/skipconfigs`)
         .then((freshData) => {
-          // 只有数据真正不同时才更新缓存
+          // 只有資料真正不同時才更新快取
           if (JSON.stringify(cachedData) !== JSON.stringify(freshData)) {
             cacheManager.cacheSkipConfigs(freshData);
-            // 触发数据更新事件
+            // 觸發資料更新事件
             window.dispatchEvent(
               new CustomEvent('skipConfigsUpdated', {
                 detail: freshData,
@@ -2009,12 +2009,12 @@ export async function getAllSkipConfigs(): Promise<Record<string, SkipConfig>> {
           }
         })
         .catch((err) => {
-          reportBackgroundSyncFailure('跳过片头片尾配置', err);
+          reportBackgroundSyncFailure('跳過片頭片尾設定', err);
         });
 
       return cachedData;
     } else {
-      // 缓存为空，直接从 API 获取并缓存
+      // 快取為空，直接從 API 獲取並快取
       try {
         const freshData = await fetchFromApi<Record<string, SkipConfig>>(
           `/api/skipconfigs`
@@ -2022,7 +2022,7 @@ export async function getAllSkipConfigs(): Promise<Record<string, SkipConfig>> {
         cacheManager.cacheSkipConfigs(freshData);
         return freshData;
       } catch (err) {
-        console.warn('获取跳过片头片尾配置失败(使用缓存/空数据继续, 不弹全局提示):', err);
+        console.warn('獲取跳過片頭片尾設定失敗(使用快取/空資料繼續, 不彈全域性提示):', err);
         return {};
       }
     }
@@ -2034,14 +2034,14 @@ export async function getAllSkipConfigs(): Promise<Record<string, SkipConfig>> {
     if (!raw) return {};
     return JSON.parse(raw) as Record<string, SkipConfig>;
   } catch (err) {
-    console.warn('读取跳过片头片尾配置失败(使用缓存/空数据继续, 不弹全局提示):', err);
+    console.warn('讀取跳過片頭片尾設定失敗(使用快取/空資料繼續, 不彈全域性提示):', err);
     return {};
   }
 }
 
 /**
- * 删除跳过片头片尾配置。
- * 数据库存储模式下使用乐观更新：先更新缓存，再异步同步到数据库。
+ * 刪除跳過片頭片尾設定。
+ * 資料庫儲存模式下使用樂觀更新：先更新快取，再非同步同步到資料庫。
  */
 export async function deleteSkipConfig(
   source: string,
@@ -2049,35 +2049,35 @@ export async function deleteSkipConfig(
 ): Promise<void> {
   const key = generateStorageKey(source, id);
 
-  // 数据库存储模式：乐观更新策略（包括 redis 和 upstash）
+  // 資料庫儲存模式：樂觀更新策略（包括 redis 和 upstash）
   if (STORAGE_TYPE !== 'localstorage') {
-    // 立即更新缓存
+    // 立即更新快取
     const cachedConfigs = cacheManager.getCachedSkipConfigs() || {};
     delete cachedConfigs[key];
     cacheManager.cacheSkipConfigs(cachedConfigs);
 
-    // 触发立即更新事件
+    // 觸發立即更新事件
     window.dispatchEvent(
       new CustomEvent('skipConfigsUpdated', {
         detail: cachedConfigs,
       })
     );
 
-    // 异步同步到数据库
+    // 非同步同步到資料庫
     try {
       await fetchWithAuth(`/api/skipconfigs?key=${encodeURIComponent(key)}`, {
         method: 'DELETE',
       });
     } catch (err) {
-      console.error('删除跳过片头片尾配置失败:', err);
-      console.warn('删除跳过片头片尾配置失败(已本地处理, 不弹全局提示)');
+      console.error('刪除跳過片頭片尾設定失敗:', err);
+      console.warn('刪除跳過片頭片尾設定失敗(已本地處理, 不彈全域性提示)');
     }
     return;
   }
 
   // localStorage 模式
   if (typeof window === 'undefined') {
-    console.warn('无法在服务端删除跳过片头片尾配置到 localStorage');
+    console.warn('無法在服務端刪除跳過片頭片尾設定到 localStorage');
     return;
   }
 
@@ -2094,41 +2094,41 @@ export async function deleteSkipConfig(
       );
     }
   } catch (err) {
-    console.error('删除跳过片头片尾配置失败:', err);
-    console.warn('删除跳过片头片尾配置失败(已本地处理, 不弹全局提示)');
+    console.error('刪除跳過片頭片尾設定失敗:', err);
+    console.warn('刪除跳過片頭片尾設定失敗(已本地處理, 不彈全域性提示)');
     throw err;
   }
 }
 
-// ---------------- “今日新更”相关 API ----------------
+// ---------------- “今日更新”相關 API ----------------
 
-// localStorage 模式下“今日新更”记录的存储 key
+// localStorage 模式下“今日更新”記錄的儲存 key
 const TODAY_UPDATED_KEY = 'moontv_today_updated';
 
 /**
- * 获取“今日新更”记录。
- * 数据库存储模式下使用混合缓存策略：优先返回缓存数据，后台异步同步最新数据。
- * 服务器端渲染阶段返回 null。
+ * 獲取“今日更新”記錄。
+ * 資料庫儲存模式下使用混合快取策略：優先返回快取資料，後臺非同步同步最新資料。
+ * 伺服器端渲染階段返回 null。
  */
 export async function getTodayUpdated(): Promise<TodayUpdatedRecord | null> {
-  // 服务器端渲染阶段直接返回空
+  // 伺服器端渲染階段直接返回空
   if (typeof window === 'undefined') {
     return null;
   }
 
-  // 数据库存储模式：使用混合缓存策略（包括 redis 和 upstash）
+  // 資料庫儲存模式：使用混合快取策略（包括 redis 和 upstash）
   if (STORAGE_TYPE !== 'localstorage') {
-    // 优先从缓存获取数据
+    // 優先從快取獲取資料
     const cachedData = cacheManager.getCachedTodayUpdated();
 
     if (cachedData !== null) {
-      // 返回缓存数据，同时后台异步更新
+      // 返回快取資料，同時後臺非同步更新
       fetchFromApi<TodayUpdatedRecord | null>(`/api/today-updated`)
         .then((freshData) => {
-          // 只有数据真正不同时才更新缓存
+          // 只有資料真正不同時才更新快取
           if (JSON.stringify(cachedData) !== JSON.stringify(freshData)) {
             cacheManager.cacheTodayUpdated(freshData);
-            // 触发数据更新事件
+            // 觸發資料更新事件
             window.dispatchEvent(
               new CustomEvent('todayUpdatedUpdated', {
                 detail: freshData,
@@ -2137,12 +2137,12 @@ export async function getTodayUpdated(): Promise<TodayUpdatedRecord | null> {
           }
         })
         .catch((err) => {
-          console.warn('后台同步“今日新更”记录失败:', err);
+          console.warn('後臺同步“今日更新”記錄失敗:', err);
         });
 
       return cachedData;
     } else {
-      // 缓存为空，直接从 API 获取并缓存
+      // 快取為空，直接從 API 獲取並快取
       try {
         const freshData = await fetchFromApi<TodayUpdatedRecord | null>(
           `/api/today-updated`
@@ -2150,7 +2150,7 @@ export async function getTodayUpdated(): Promise<TodayUpdatedRecord | null> {
         cacheManager.cacheTodayUpdated(freshData);
         return freshData;
       } catch (err) {
-        console.warn('获取“今日新更”记录失败(使用缓存/空数据继续, 不弹全局提示):', err);
+        console.warn('獲取“今日更新”記錄失敗(使用快取/空資料繼續, 不彈全域性提示):', err);
         return null;
       }
     }
@@ -2162,31 +2162,31 @@ export async function getTodayUpdated(): Promise<TodayUpdatedRecord | null> {
     if (!raw) return null;
     return JSON.parse(raw) as TodayUpdatedRecord;
   } catch (err) {
-    console.warn('读取“今日新更”记录失败(使用缓存/空数据继续, 不弹全局提示):', err);
+    console.warn('讀取“今日更新”記錄失敗(使用快取/空資料繼續, 不彈全域性提示):', err);
     return null;
   }
 }
 
 /**
- * 保存“今日新更”记录。
- * 数据库存储模式下使用乐观更新：先更新缓存，再异步同步到数据库。
+ * 儲存“今日更新”記錄。
+ * 資料庫儲存模式下使用樂觀更新：先更新快取，再非同步同步到資料庫。
  */
 export async function saveTodayUpdated(
   record: TodayUpdatedRecord
 ): Promise<void> {
-  // 数据库存储模式：乐观更新策略（包括 redis 和 upstash）
+  // 資料庫儲存模式：樂觀更新策略（包括 redis 和 upstash）
   if (STORAGE_TYPE !== 'localstorage') {
-    // 立即更新缓存
+    // 立即更新快取
     cacheManager.cacheTodayUpdated(record);
 
-    // 触发立即更新事件
+    // 觸發立即更新事件
     window.dispatchEvent(
       new CustomEvent('todayUpdatedUpdated', {
         detail: record,
       })
     );
 
-    // 异步同步到数据库
+    // 非同步同步到資料庫
     try {
       await fetchWithAuth('/api/today-updated', {
         method: 'POST',
@@ -2196,15 +2196,15 @@ export async function saveTodayUpdated(
         body: JSON.stringify(record),
       });
     } catch (err) {
-      console.error('保存“今日新更”记录失败:', err);
-      console.warn('保存“今日新更”记录失败(已本地处理, 不弹全局提示)');
+      console.error('儲存“今日更新”記錄失敗:', err);
+      console.warn('儲存“今日更新”記錄失敗(已本地處理, 不彈全域性提示)');
     }
     return;
   }
 
   // localStorage 模式
   if (typeof window === 'undefined') {
-    console.warn('无法在服务端保存“今日新更”记录到 localStorage');
+    console.warn('無法在服務端儲存“今日更新”記錄到 localStorage');
     return;
   }
 
@@ -2216,8 +2216,8 @@ export async function saveTodayUpdated(
       })
     );
   } catch (err) {
-    console.error('保存“今日新更”记录失败:', err);
-    console.warn('保存“今日新更”记录失败(已本地处理, 不弹全局提示)');
+    console.error('儲存“今日更新”記錄失敗:', err);
+    console.warn('儲存“今日更新”記錄失敗(已本地處理, 不彈全域性提示)');
     throw err;
   }
 }

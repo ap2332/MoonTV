@@ -1,8 +1,8 @@
 /**
- * 为异步加载函数增加「近似 LRU 缓存 + 并发去重」。
+ * 為非同步載入函式增加「近似 LRU 快取 + 併發去重」。
  *
- * - 成功结果才会缓存；失败会被剔除，下一次调用可以重试。
- * - 同一 key 在请求返回前复用同一个 Promise。
+ * - 成功結果才會快取；失敗會被剔除，下一次呼叫可以重試。
+ * - 同一 key 在請求返回前複用同一個 Promise。
  */
 export function memoizeAsync<TArgs extends unknown[], TResult>(
   keyFn: (...args: TArgs) => string,
@@ -26,7 +26,7 @@ export function memoizeAsync<TArgs extends unknown[], TResult>(
     const key = keyFn(...args);
     const cached = cache.get(key);
     if (cached !== undefined) {
-      // 命中后刷新顺序，实现近似 LRU 的淘汰顺序
+      // 命中後重新整理順序，實現近似 LRU 的淘汰順序
       cache.delete(key);
       cache.set(key, cached);
       return Promise.resolve(cached);
@@ -45,7 +45,7 @@ export function memoizeAsync<TArgs extends unknown[], TResult>(
     inflight.set(key, request);
     void request
       .catch(() => {
-        // 失败结果由调用方处理，此处仅避免未处理的 Promise 拒绝
+        // 失敗結果由呼叫方處理，此處僅避免未處理的 Promise 拒絕
       })
       .finally(() => {
         inflight.delete(key);

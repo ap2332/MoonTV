@@ -20,7 +20,7 @@ export function matchesFullSearchTitle(title: string, query: string): boolean {
 const SEARCH_TITLE_SEPARATORS =
   /[().,!?;:#&|/~\\\u3002\uff0c\u3001\uff01\uff1f\uff1b\uff1a\uff03\uff06\uff5c\uff0f\uff3c\uff5e\u301c\u2026]/;
 
-// A pure year annotation must not outrank a short main title, e.g. 三体(2024).
+// A pure year annotation must not outrank a short main title, e.g. 三體(2024).
 const YEAR_FRAGMENT = /^(?:19|20)\d{2}$/;
 
 /** Use the longest nonempty fragment; years never compete as the main title. */
@@ -38,7 +38,7 @@ function getMainTitle(title: string): string {
       longest = candidate;
     }
   }
-  // 整串只有年份时保持原样，避免返回空字符串
+  // 整串只有年份時保持原樣，避免返回空字串
   return longest || normalized;
 }
 
@@ -54,7 +54,7 @@ export function getFallbackSearchQuery(query: string): string | null {
 
 /**
  * Relevance depends on main titles, but a query may also target a subtitle.
- * e.g. 「黑铁的鱼影」 should match 「名侦探柯南：黑铁的鱼影」.
+ * e.g. 「黑鐵的魚影」 should match 「名偵探柯南：黑鐵的魚影」.
  * Pure-year queries still never match year annotations.
  */
 export function matchesSearchTitle(
@@ -72,7 +72,7 @@ export function matchesSearchTitle(
     return mainTitle === mainQuery || fullTitle === mainQuery;
   }
 
-  // 纯年份查询只按主标题判断，避免把「三体(2024)」里的年份当成片名匹配。
+  // 純年份查詢只按主標題判斷，避免把「三體(2024)」裡的年份當成片名匹配。
   const isYearOnlyQuery = YEAR_FRAGMENT.test(normalizeTitle(query));
   return (
     mainTitle.includes(mainQuery) ||

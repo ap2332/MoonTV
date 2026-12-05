@@ -16,19 +16,19 @@ interface ApiSearchItem {
   type_name?: string;
 }
 
-/** 上游搜索接口的响应结构 */
+/** 上游搜尋介面的響應結構 */
 interface ApiSearchResponse {
   list?: unknown[];
   pagecount?: number;
 }
 
-/** 单个采集站搜索请求的硬超时（毫秒），避免个别慢源拖垮整次搜索 */
+/** 單個採集站搜尋請求的硬超時（毫秒），避免個別慢源拖垮整次搜尋 */
 const SEARCH_API_TIMEOUT_MS = 5000;
 
-// 匹配 m3u8 链接的正则
+// 匹配 m3u8 連結的正則
 const M3U8_PATTERN = /(https?:\/\/[^"'\s]+?\.m3u8)/g;
 
-/** 封装带超时的 fetch，区分超时和网络错误 */
+/** 封裝帶超時的 fetch，區分超時和網路錯誤 */
 async function fetchWithTimeout(
   url: string,
   options: RequestInit,
@@ -44,18 +44,18 @@ async function fetchWithTimeout(
   try {
     return await fetch(url, { ...options, signal: controller.signal });
   } catch (error: unknown) {
-    // 区分超时错误和网络错误
+    // 區分超時錯誤和網路錯誤
     const err = error as Error;
     if (err.name === 'AbortError') {
-      throw new Error('请求超时');
+      throw new Error('請求超時');
     } else if (
       err.message?.includes('Failed to fetch') ||
       err.message?.includes('fetch failed') ||
       err.message?.includes('NetworkError')
     ) {
-      throw new Error('请求失败');
+      throw new Error('請求失敗');
     } else {
-      throw new Error(`网络错误: ${err.message || '未知错误'}`);
+      throw new Error(`網路錯誤: ${err.message || '未知錯誤'}`);
     }
   } finally {
     clearTimeout(timeoutId);
@@ -65,9 +65,9 @@ async function fetchWithTimeout(
 
 /**
  * 通用的播放源解析
- * 支持：
- *  1. vod_play_url (通过 $$$、#、$ 分割)
- *  2. 内容中的 m3u8 链接（正则提取）
+ * 支援：
+ *  1. vod_play_url (透過 $$$、#、$ 分割)
+ *  2. 內容中的 m3u8 連結（正則提取）
  */
 function parseEpisodes(
   vod_play_url?: string,
@@ -76,7 +76,7 @@ function parseEpisodes(
   let episodes: string[] = [];
   let titles: string[] = [];
 
-  // 1. 优先解析 vod_play_url
+  // 1. 優先解析 vod_play_url
   if (vod_play_url) {
     const sources = vod_play_url.split('$$$');
     sources.forEach((source) => {
@@ -94,7 +94,7 @@ function parseEpisodes(
         }
       });
 
-      // 选用分集最多的播放源
+      // 選用分集最多的播放源
       if (currentEpisodes.length > episodes.length) {
         episodes = currentEpisodes;
         titles = currentTitles;
@@ -102,20 +102,20 @@ function parseEpisodes(
     });
   }
 
-  // 2. 如果没有解析到，尝试 fallback 内容
+  // 2. 如果沒有解析到，嘗試 fallback 內容
   if (episodes.length === 0 && fallbackContent) {
     episodes = (fallbackContent.match(M3U8_PATTERN) ?? []).map((link: string) =>
       link.replace(/^\$/, '')
     );
-    titles = episodes.map((_, i) => (i + 1).toString()); // 默认用序号作为标题
+    titles = episodes.map((_, i) => (i + 1).toString()); // 預設用序號作為標題
   }
 
   return { episodes, titles };
 }
 
 /**
- * 映射 API 数据到 SearchResult。
- * 单条数据缺字段或类型异常时返回 null，避免整页 map 抛错拖垮整个源。
+ * 對映 API 資料到 SearchResult。
+ * 單條資料缺欄位或型別異常時返回 null，避免整頁 map 拋錯拖垮整個源。
  */
 function mapItemToResult(
   item: unknown,
@@ -150,7 +150,7 @@ function mapItemToResult(
     source: apiSite.key,
     source_name: apiName,
     class: typeof raw.vod_class === 'string' ? raw.vod_class : undefined,
-    // 上游可能把年份返回成数字，统一转成字符串再提取
+    // 上游可能把年份返回成數字，統一轉成字串再提取
     year: String(raw.vod_year ?? '').match(/\d{4}/)?.[0] || 'unknown',
     desc: cleanHtmlTags(
       typeof raw.vod_content === 'string' ? raw.vod_content : ''
@@ -163,7 +163,7 @@ function mapItemToResult(
   };
 }
 
-/** 批量映射并丢弃脏数据 */
+/** 批次對映並丟棄髒資料 */
 function mapItemsToResults(
   items: unknown[],
   apiSite: ApiSite,
@@ -177,7 +177,7 @@ function mapItemsToResults(
   return results;
 }
 
-/** API 搜索流 */
+/** API 搜尋流 */
 export async function* searchFromApiStream(
   apiSite: ApiSite,
   query: string,
@@ -228,24 +228,24 @@ async function* searchApiQuery(
     effectiveTimeout
   );
   if (!response.ok) {
-    // 不再静默当作“无结果”，让失败源显示真实原因
-    throw new Error(`请求失败（HTTP ${response.status}）`);
+    // 不再靜默當作“無結果”，讓失敗源顯示真實原因
+    throw new Error(`請求失敗（HTTP ${response.status}）`);
   }
 
   let data: ApiSearchResponse;
   try {
     data = (await response.json()) as ApiSearchResponse;
   } catch {
-    throw new Error('响应格式错误');
+    throw new Error('響應格式錯誤');
   }
   if (!Array.isArray(data?.list)) {
-    throw new Error('响应格式错误');
+    throw new Error('響應格式錯誤');
   }
 
-  // 第一页
+  // 第一頁
   yield mapItemsToResults(data.list, apiSite, apiSite.name);
 
-  // 分页
+  // 分頁
   if (signal?.aborted) return;
   const { SiteConfig } = await getConfig();
   const maxPages = SiteConfig.SearchDownstreamMaxPage;
@@ -254,7 +254,7 @@ async function* searchApiQuery(
 
   if (pagesToFetch > 1) {
     if (parallel) {
-      // ------------------ 并行模式 ------------------
+      // ------------------ 並行模式 ------------------
       const pagePromises: Promise<{
         page: number;
         results: SearchResult[];
@@ -304,7 +304,7 @@ async function* searchApiQuery(
         yield res.results;
       }
     } else {
-      // ------------------ 顺序模式 ------------------
+      // ------------------ 順序模式 ------------------
       for (let page = 2; page <= pagesToFetch; page++) {
         if (signal?.aborted) return;
         const pageUrl =
@@ -331,7 +331,7 @@ async function* searchApiQuery(
             if (results.length > 0) yield results;
           }
         } catch {
-          // 单页失败不影响已获得的结果，与并行模式保持一致
+          // 單頁失敗不影響已獲得的結果，與並行模式保持一致
           if (signal?.aborted) return;
         }
       }
@@ -339,7 +339,7 @@ async function* searchApiQuery(
   }
 }
 
-/** 获取详情 */
+/** 獲取詳情 */
 export async function getDetailFromApi(
   apiSite: ApiSite,
   id: string
@@ -351,11 +351,11 @@ export async function getDetailFromApi(
     headers: API_CONFIG.detail.headers,
   });
 
-  if (!response.ok) throw new Error(`详情请求失败: ${response.status}`);
+  if (!response.ok) throw new Error(`詳情請求失敗: ${response.status}`);
 
   const data = await response.json();
   if (!Array.isArray(data?.list) || data.list.length === 0) {
-    throw new Error('获取到的详情内容无效');
+    throw new Error('獲取到的詳情內容無效');
   }
 
   const video = data.list[0];
@@ -380,7 +380,7 @@ export async function getDetailFromApi(
   };
 }
 
-/** 特殊站点详情处理 */
+/** 特殊站點詳情處理 */
 async function handleSpecialSourceDetail(
   id: string,
   apiSite: ApiSite
@@ -390,11 +390,11 @@ async function handleSpecialSourceDetail(
     headers: API_CONFIG.detail.headers,
   });
 
-  if (!response.ok) throw new Error(`详情页请求失败: ${response.status}`);
+  if (!response.ok) throw new Error(`詳情頁請求失敗: ${response.status}`);
 
   const html = await response.text();
 
-  // 特定站点规则（优先）
+  // 特定站點規則（優先）
   let matches: string[] = [];
   if (apiSite.key === 'ffzy') {
     matches =
@@ -403,19 +403,19 @@ async function handleSpecialSourceDetail(
       ) || [];
   }
 
-  // 通用正则
+  // 通用正則
   if (matches.length === 0) {
     matches = html.match(/\$(https?:\/\/[^"'\s]+?\.m3u8)/g) || [];
   }
 
-  // 去重并清理
+  // 去重並清理
   matches = Array.from(new Set(matches)).map((link) => {
     const clean = link.substring(1); // 去掉 $
     const parenIndex = clean.indexOf('(');
     return parenIndex > 0 ? clean.substring(0, parenIndex) : clean;
   });
 
-  // 如果依旧没解析到，用 parseEpisodes fallback
+  // 如果依舊沒解析到，用 parseEpisodes fallback
   if (matches.length === 0) {
     const { episodes } = parseEpisodes(undefined, html);
     matches = episodes;

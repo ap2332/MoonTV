@@ -6,19 +6,19 @@ import { useEffect } from 'react';
 import { getAuthInfoFromBrowserCookie } from '@/lib/auth';
 
 /**
- * 用户在线心跳组件
- * 页面加载时记录一次用户的在线时间
- * 仅执行一次（组件挂载时）
- * 仅在用户登录状态下执行
+ * 使用者線上心跳元件
+ * 頁面載入時記錄一次使用者的線上時間
+ * 僅執行一次（元件掛載時）
+ * 僅在使用者登入狀態下執行
  */
 export default function UserOnlineUpdate() {
   useEffect(() => {
     const updateOnline = async () => {
       try {
-        // 检查用户是否已登录
+        // 檢查使用者是否已登入
         const authInfo = getAuthInfoFromBrowserCookie();
         if (!authInfo?.username) {
-          // 用户未登录，跳过在线时间更新
+          // 使用者未登入，跳過線上時間更新
           return;
         }
         const response = await fetch('/api/user/online', {
@@ -30,14 +30,14 @@ export default function UserOnlineUpdate() {
 
         if (!response.ok) {
           const body = await response.text().catch(() => '');
-          console.error('更新用户在线时间失败', {
+          console.error('更新使用者線上時間失敗', {
             status: response.status,
             statusText: response.statusText,
             body,
           });
         }
       } catch (error) {
-        console.error('调用更新用户在线时间接口出错', error);
+        console.error('呼叫更新使用者線上時間介面出錯', error);
       }
     };
     updateOnline();

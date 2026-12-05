@@ -11,13 +11,13 @@ export function NavigationLoadingIndicator() {
 
   useEffect(() => {
     if (isLoading) {
-      // 先挂载遮罩，再在下一帧打开，保证首次出现时也有淡入过渡
+      // 先掛載遮罩，再在下一幀開啟，保證首次出現時也有淡入過渡
       setVisible(true);
       const raf = requestAnimationFrame(() => setDoorsClosed(true));
       return () => cancelAnimationFrame(raf);
     }
 
-    // 关闭时先淡出，等过渡结束后再卸载，避免动画被截断
+    // 關閉時先淡出，等過渡結束後再解除安裝，避免動畫被截斷
     setDoorsClosed(false);
     const timer = setTimeout(() => setVisible(false), 500);
     return () => clearTimeout(timer);
@@ -27,7 +27,7 @@ export function NavigationLoadingIndicator() {
 
   return (
     <>
-      {/* 全屏加载遮罩 */}
+      {/* 全螢幕載入遮罩 */}
       <div
         className='fixed inset-0 z-[50] flex items-center justify-center bg-white/90 backdrop-blur-xl transition-opacity duration-500 dark:bg-gray-900/90'
         style={{
@@ -35,11 +35,11 @@ export function NavigationLoadingIndicator() {
           pointerEvents: doorsClosed ? 'auto' : 'none',
         }}
       >
-        {/* 中心加载动画 + 文字（flex-col 布局，保证首次加载也居中） */}
+        {/* 中心載入動畫 + 文字（flex-col 佈局，保證首次載入也居中） */}
         <div className='flex flex-col items-center justify-center gap-6'>
-          {/* 月亮形状 */}
+          {/* 月亮形狀 */}
           <div className='relative w-20 h-20'>
-            {/* 月亮主体 */}
+            {/* 月亮主體 */}
             <div
               className='absolute inset-0 bg-gradient-to-br from-yellow-300 to-yellow-500 dark:from-yellow-400 dark:to-yellow-600 rounded-full shadow-lg shadow-yellow-500/30 animate-bounce'
               style={{ animationDuration: '2s' }}
@@ -60,12 +60,12 @@ export function NavigationLoadingIndicator() {
             </div>
           </div>
 
-          {/* 加载文字 */}
+          {/* 載入文字 */}
           <div className='text-gray-700 dark:text-gray-300 font-medium text-sm'>
             <span className='animate-pulse'>🌙</span>
             <span className='animate-pulse' style={{ animationDelay: '0.2s' }}>
               {' '}
-              月亮正在努力加载中
+              月亮正在努力載入中
             </span>
             <span className='animate-pulse' style={{ animationDelay: '0.4s' }}>
               {' '}

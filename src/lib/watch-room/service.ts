@@ -24,11 +24,11 @@ import {
 
 const ID_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
-/** 房间列表的全表扫描结果缓存 4 秒，避免大厅页面反复 SCAN / 全表 SELECT */
+/** 房間列表的全表掃描結果快取 4 秒，避免大廳頁面反覆 SCAN / 全表 SELECT */
 const ROOMS_CACHE_MS = 4_000;
 let roomsCache: { at: number; rooms: WatchRoom[] } | null = null;
 
-/** 非房主实例最多每 5 秒帮忙刷新一次持久化的人数，防止大厅人数长期失真 */
+/** 非房主例項最多每 5 秒幫忙重新整理一次持久化的人數，防止大廳人數長期失真 */
 const COUNT_REFRESH_MS = 5_000;
 const lastCountRefresh = new Map<string, number>();
 
@@ -43,7 +43,7 @@ async function cachedListRooms(store: RoomStore): Promise<WatchRoom[]> {
   return freshListRooms(store, now);
 }
 
-/** 刷新列表：绕开 4 秒缓存直接读存储，并顺手把缓存更新为最新快照 */
+/** 重新整理列表：繞開 4 秒快取直接讀儲存，並順手把快取更新為最新快照 */
 async function freshListRooms(
   store: RoomStore,
   now: number
@@ -54,12 +54,12 @@ async function freshListRooms(
 }
 
 /**
- * 按 presence 层实时统计每个房间「已进入且保持心跳连接」的人数。
+ * 按 presence 層實時統計每個房間「已進入且保持心跳連線」的人數。
  *
- * 房间核心里的 memberCount 是房主心跳异步回写的快照，加上列表缓存后，
- * 观众离开 / 加入时大厅页面可能长期显示旧值。这里改用成员在线标记
- * （超过 MEMBER_TIMEOUT_MS 未 sync 即视为断开）逐个房间精确计数。
- * limit=0 只取人数、不拉成员明细，避免刷新列表放大存储读取。
+ * 房間核心裡的 memberCount 是房主心跳非同步回寫的快照，加上列表快取後，
+ * 觀眾離開 / 加入時大廳頁面可能長期顯示舊值。這裡改用成員線上標記
+ * （超過 MEMBER_TIMEOUT_MS 未 sync 即視為斷開）逐個房間精確計數。
+ * limit=0 只取人數、不拉成員明細，避免重新整理列表放大儲存讀取。
  */
 async function liveCountsFor(
   store: RoomStore,
@@ -75,14 +75,14 @@ async function liveCountsFor(
 }
 
 /**
- * 校验房间是否还能再进人。
+ * 校驗房間是否還能再進人。
  *
- * 人数以 presence 层的实时活跃数为准（与列表展示口径一致），而不是核心里
- * 异步回写的 memberCount 快照。selfId 是调用者自己持有的成员 id：若他本来
- * 就算在线，重连时不应把自己当成新占用一个名额，否则满员房间里的在线成员
- * 刷新一下页面就会被自己挤出去。
+ * 人數以 presence 層的實時活躍數為準（與列表展示口徑一致），而不是核心裡
+ * 非同步回寫的 memberCount 快照。selfId 是呼叫者自己持有的成員 id：若他本來
+ * 就算線上，重連時不應把自己當成新佔用一個名額，否則滿員房間裡的線上成員
+ * 重新整理一下頁面就會被自己擠出去。
  *
- * 返回 null 表示可进入，否则返回可直接下发的错误响应。
+ * 返回 null 表示可進入，否則返回可直接下發的錯誤響應。
  */
 async function capacityBlock(
   store: RoomStore,
@@ -103,7 +103,7 @@ async function capacityBlock(
     }
   }
   if (occupied >= cap) {
-    return fail(`观影室人数已满（上限 ${cap} 人）`);
+    return fail(`觀影室人數已滿（上限 ${cap} 人）`);
   }
   return null;
 }
@@ -113,8 +113,8 @@ function allowCountRefresh(roomId: string, now: number): boolean {
   if (now - last < COUNT_REFRESH_MS) return false;
   lastCountRefresh.set(roomId, now);
   if (lastCountRefresh.size > 512) {
-    // 简单容量保护，避免长期运行后 Map 无限增长
-    // Array.from 生成快照：既兼容低 target，也避免遍历中 delete 影响迭代器
+    // 簡單容量保護，避免長期執行後 Map 無限增長
+    // Array.from 生成快照：既相容低 target，也避免遍歷中 delete 影響迭代器
     for (const [id, at] of Array.from(lastCountRefresh.entries())) {
       if (now - at > COUNT_REFRESH_MS * 10) lastCountRefresh.delete(id);
     }
@@ -171,7 +171,7 @@ async function makeRoomId(store: RoomStore): Promise<string> {
     const id = randomString(6);
     if (!(await store.getRoom(id))) return id;
   }
-  // 极小概率碰撞，追加一位便于排查
+  // 極小機率碰撞，追加一位便於排查
   return randomString(7);
 }
 
@@ -179,7 +179,7 @@ function resolveName(identityName: string, fallback: unknown): string {
   return (
     cleanText(identityName, MAX_NAME_LENGTH) ||
     cleanText(fallback, MAX_NAME_LENGTH) ||
-    '观众'
+    '觀眾'
   );
 }
 
@@ -192,14 +192,14 @@ function makeDraft(
   return { type, actorId, actorName, text, at: Date.now() };
 }
 
-/** 所有房间核心写入统一走这里：递增版本号，供客户端判断是否需要刷新 */
+/** 所有房間核心寫入統一走這裡：遞增版本號，供用戶端判斷是否需要重新整理 */
 async function saveCore(store: RoomStore, room: WatchRoom): Promise<void> {
   room.rev = (Number.isFinite(room.rev) ? Number(room.rev) : 0) + 1;
   room.lastActiveAt = Date.now();
   await store.saveRoom(room);
 }
 
-/** 响应里永远只带裁剪后的名单预览 + 精确人数，不再推全量成员 */
+/** 響應裡永遠只帶裁剪後的名單預覽 + 精確人數，不再推全量成員 */
 function toView(
   room: WatchRoom,
   presence: PresenceView,
@@ -219,7 +219,7 @@ async function readEvents(
   since: number
 ): Promise<{ events: RoomEvent[]; latest: number }> {
   const latest = await store.getSeq(roomId);
-  // 绝大多数心跳没有新事件：一次轻量 GET/SELECT 即可完全跳过列表读取
+  // 絕大多數心跳沒有新事件：一次輕量 GET/SELECT 即可完全跳過列表讀取
   if (latest <= since) return { events: [], latest };
   const limit = Math.min(EVENT_LIMIT, Math.max(1, latest - since));
   const events = await store.listEvents(roomId, since, limit);
@@ -237,7 +237,7 @@ function presenceFor(
   ]);
 }
 
-/** 批量、原子分配 seq，一次写完所有事件；大房间批量离线不再逐条往返 */
+/** 批次、原子分配 seq，一次寫完所有事件；大房間批次離線不再逐條往返 */
 async function emitDrafts(
   store: RoomStore,
   room: WatchRoom,
@@ -247,7 +247,7 @@ async function emitDrafts(
   await store.appendEvents(room.id, drafts, ttlOf(room));
 }
 
-/** 临时房间房主离线时，把控制权交给最早加入的活跃成员 */
+/** 臨時房間房主離線時，把控制權交給最早加入的活躍成員 */
 async function transferHostIfNeeded(
   store: RoomStore,
   room: WatchRoom,
@@ -255,14 +255,14 @@ async function transferHostIfNeeded(
   drafts: EventDraft[]
 ): Promise<boolean> {
   if (room.persistent) return false;
-  // presenceFor 会把 hostId 放进 preferIds，仍在线就一定出现在预览里
+  // presenceFor 會把 hostId 放進 preferIds，仍線上就一定出現在預覽裡
   if (presence.members.some((m) => m.id === room.hostId)) return false;
   const next = await store.pickOldestActiveMember(room.id, MEMBER_TIMEOUT_MS);
   if (!next) return false;
   room.hostId = next.id;
   room.hostName = next.name;
   drafts.push(
-    makeDraft('system', next.id, next.name, `${next.name} 成为新房主`)
+    makeDraft('system', next.id, next.name, `${next.name} 成為新房主`)
   );
   return true;
 }
@@ -283,28 +283,28 @@ export async function handleRoomAction(
   if (action === 'create') {
     const name = resolveName(identity.name, input.name);
     if (input.persistent && !identity.owner) {
-      return fail('请登录后创建长期观影室');
+      return fail('請登入後建立長期觀影室');
     }
     if (input.persistent && identity.owner) {
       const existing = (await cachedListRooms(store)).find(
         (item) => item.owner === identity.owner
       );
       if (existing) {
-        return fail('你已经创建过观影室了，不能重复创建');
+        return fail('你已經建立過觀影室了，不能重複建立');
       }
     }
     const playPath = cleanText(input.playPath, 1000);
-    if (!playPath.startsWith('/play')) return fail('播放页地址无效');
+    if (!playPath.startsWith('/play')) return fail('播放頁地址無效');
 
     const id = await makeRoomId(store);
     const memberId = makeMemberId();
     const videoTitle = cleanText(input.title, 100) || '一起看片';
     const customNameValue = cleanText(input.roomName, 100);
     const roomName = customNameValue || videoTitle;
-    // 只有登录创建的持久房间才可以公开（临时房间无法在列表中持久展示）
+    // 只有登入建立的持久房間才可以公開（臨時房間無法在列表中持久展示）
     const publicAtCreate = input.persistent === true && input.isPublic === true;
-    // 创建房间只落核心状态，不预置在线成员：房主 / 成员真正打开播放页并完成
-    // 第一次 sync 心跳后才计入在线人数，避免「房间刚建好、没人连接」却显示 1 人。
+    // 建立房間只落核心狀態，不預置線上成員：房主 / 成員真正開啟播放頁並完成
+    // 第一次 sync 心跳後才計入線上人數，避免「房間剛建好、沒人連線」卻顯示 1 人。
     const room: WatchRoom = {
       id,
       hostId: memberId,
@@ -323,7 +323,7 @@ export async function handleRoomAction(
       state: { playing: false, time: 0, updatedAt: now },
       members: [],
       memberCount: 0,
-      // 老客户端不传 maxMembers 时由服务端兜底，保证新房间默认就有上限
+      // 老用戶端不傳 maxMembers 時由服務端兜底，保證新房間預設就有上限
       maxMembers: resolveCreateCapacity(input.maxMembers),
       seq: 0,
       rev: 1,
@@ -333,7 +333,7 @@ export async function handleRoomAction(
 
     await store.saveRoom(room);
     await emitDrafts(store, room, [
-      makeDraft('system', memberId, name, `${name} 创建了房间，等待伙伴加入`),
+      makeDraft('system', memberId, name, `${name} 建立了房間，等待夥伴加入`),
     ]);
     invalidateRoomsCache();
 
@@ -357,10 +357,10 @@ export async function handleRoomAction(
     const rooms = await cachedListRooms(store);
     const room = rooms.find((item) => item.owner === identity.owner);
     if (!room) return { ok: true, ...common };
-    // 房间核心里的 memberCount 只是房主心跳异步回写的快照：上次连接断开后
-    // 没人再心跳，它不会自动归零，可能永远停在 1。播放页的「我的观影室」
-    // 卡片只读这个接口，若直接透传快照就会出现「没加入却显示 1 人在线」。
-    // 这里按 presence 实时统计覆盖，口径与 myRooms / publicRooms 一致。
+    // 房間核心裡的 memberCount 只是房主心跳非同步回寫的快照：上次連線斷開後
+    // 沒人再心跳，它不會自動歸零，可能永遠停在 1。播放頁的「我的觀影室」
+    // 卡片只讀這個介面，若直接透傳快照就會出現「沒加入卻顯示 1 人線上」。
+    // 這裡按 presence 實時統計覆蓋，口徑與 myRooms / publicRooms 一致。
     const [count] = await liveCountsFor(store, [room]);
     return {
       ok: true,
@@ -370,7 +370,7 @@ export async function handleRoomAction(
   }
 
   if (action === 'myRooms') {
-    if (!identity.owner) return fail('请登录后查看自己的观影室');
+    if (!identity.owner) return fail('請登入後檢視自己的觀影室');
     const source =
       input.fresh === true
         ? await freshListRooms(store, now)
@@ -387,9 +387,9 @@ export async function handleRoomAction(
     };
   }
 
-  // 公开大厅：只返回展示所需字段，不暴露 owner、事件序号、成员明细。
-  // 在线人数按 presence 实时统计（已进入房间且心跳未超时的连接数），
-  // 不再依赖核心里由房主心跳异步回写的快照，保证刷新后拿到真实人数。
+  // 公開大廳：只返回展示所需欄位，不暴露 owner、事件序號、成員明細。
+  // 線上人數按 presence 實時統計（已進入房間且心跳未超時的連線數），
+  // 不再依賴核心裡由房主心跳非同步回寫的快照，保證重新整理後拿到真實人數。
   if (action === 'publicRooms') {
     const source =
       input.fresh === true
@@ -431,18 +431,18 @@ export async function handleRoomAction(
     return { ok: true, rooms, ...common };
   }
 
-  // 公开 / 取消公开：仅创建者可以操作，且仅限持久观影室。
+  // 公開 / 取消公開：僅建立者可以操作，且僅限持久觀影室。
   if (action === 'setPublic') {
-    if (!identity.owner) return fail('请登录后设置观影室公开状态');
-    if (!isRoomId(input.roomId)) return fail('房间号无效');
+    if (!identity.owner) return fail('請登入後設定觀影室公開狀態');
+    if (!isRoomId(input.roomId)) return fail('房間號無效');
     const room = await store.getRoom(input.roomId);
-    if (!room) return fail('房间不存在或已删除');
+    if (!room) return fail('房間不存在或已刪除');
     if (!room.persistent || room.owner !== identity.owner) {
-      return fail('只有创建者可以设置此观影室');
+      return fail('只有建立者可以設定此觀影室');
     }
     const nextPublic = input.public === true;
     if (nextPublic && room.enabled === false) {
-      return fail('请先开启观影室再公开');
+      return fail('請先開啟觀影室再公開');
     }
     room.isPublic = nextPublic;
     room.publicizedAt = nextPublic ? now : undefined;
@@ -461,12 +461,12 @@ export async function handleRoomAction(
   }
 
   if (action === 'close') {
-    if (!identity.owner) return fail('请登录后关闭观影室');
-    if (!isRoomId(input.roomId)) return fail('房间号无效');
+    if (!identity.owner) return fail('請登入後關閉觀影室');
+    if (!isRoomId(input.roomId)) return fail('房間號無效');
     const room = await store.getRoom(input.roomId);
-    if (!room) return fail('房间不存在或已删除');
+    if (!room) return fail('房間不存在或已刪除');
     if (!room.persistent || room.owner !== identity.owner) {
-      return fail('只有创建者可以关闭此观影室');
+      return fail('只有建立者可以關閉此觀影室');
     }
     room.enabled = false;
     room.isPublic = false;
@@ -477,12 +477,12 @@ export async function handleRoomAction(
   }
 
   if (action === 'delete') {
-    if (!identity.owner) return fail('请登录后删除观影室');
-    if (!isRoomId(input.roomId)) return fail('房间号无效');
+    if (!identity.owner) return fail('請登入後刪除觀影室');
+    if (!isRoomId(input.roomId)) return fail('房間號無效');
     const room = await store.getRoom(input.roomId);
-    if (!room) return fail('房间不存在或已删除');
+    if (!room) return fail('房間不存在或已刪除');
     if (!room.persistent || room.owner !== identity.owner) {
-      return fail('只有创建者可以删除此观影室');
+      return fail('只有建立者可以刪除此觀影室');
     }
     invalidateRoomsCache();
     await store.deleteRoom(room.id);
@@ -490,18 +490,18 @@ export async function handleRoomAction(
   }
 
   if (action === 'enterOwned' || action === 'activateOwned') {
-    if (!identity.owner) return fail('请登录后进入自己的观影室');
-    if (!isRoomId(input.roomId)) return fail('房间号无效');
+    if (!identity.owner) return fail('請登入後進入自己的觀影室');
+    if (!isRoomId(input.roomId)) return fail('房間號無效');
     const room = await store.getRoom(input.roomId);
     if (!room?.persistent || room.owner !== identity.owner) {
-      return fail('观影室不存在或不属于当前账号');
+      return fail('觀影室不存在或不屬於當前賬號');
     }
     const name = resolveName(
       identity.name,
       action === 'enterOwned' ? input.name : room.hostName
     );
-    // 房主回到自己的房间不受人数上限限制：满员时也应能重新接管，
-    // 否则房主会被自己设置的容量挡在门外。
+    // 房主回到自己的房間不受人數上限限制：滿員時也應能重新接管，
+    // 否則房主會被自己設定的容量擋在門外。
     let member = await store.getMember(room.id, room.hostId);
     let memberId: string;
     const drafts: EventDraft[] = [];
@@ -518,7 +518,7 @@ export async function handleRoomAction(
       room.hostId = memberId;
       room.hostName = name;
       drafts.push(
-        makeDraft('system', memberId, name, `${name} 作为房主重新进入观影室`)
+        makeDraft('system', memberId, name, `${name} 作為房主重新進入觀影室`)
       );
     } else {
       memberId = member.id;
@@ -552,30 +552,30 @@ export async function handleRoomAction(
 
   // ------------------------------------------------------------------ join
   if (action === 'join') {
-    if (!isRoomId(input.roomId)) return fail('房间号无效');
+    if (!isRoomId(input.roomId)) return fail('房間號無效');
     const room = await store.getRoom(input.roomId);
-    if (!room) return fail('房间不存在或已解散');
+    if (!room) return fail('房間不存在或已解散');
     if (room.enabled === false) {
-      return fail('观影室已关闭，重新开启后才可继续使用');
+      return fail('觀影室已關閉，重新開啟後才可繼續使用');
     }
-    // 房主手动输自己的房间号也会走 join。以前这里一律新建普通成员：既会
-    // 被人数上限挡在门外，又会在下一轮 sync 触发重接管、留下占名额的僵尸记录。
-    // 现在识别创建者账号，直接复用 hostId 并豁免容量校验。
+    // 房主手動輸自己的房間號也會走 join。以前這裡一律新建普通成員：既會
+    // 被人數上限擋在門外，又會在下一輪 sync 觸發重接管、留下佔名額的殭屍記錄。
+    // 現在識別建立者賬號，直接複用 hostId 並豁免容量校驗。
     const isOwner = !!(
       room.persistent &&
       room.owner &&
       identity.owner === room.owner
     );
     if (!isOwner) {
-      // 新建成员前先按实时在线人数卡上限，满了直接拒绝，不写入任何 presence
+      // 新建成員前先按實時線上人數卡上限，滿了直接拒絕，不寫入任何 presence
       const blocked = await capacityBlock(store, room, now);
       if (blocked) return blocked;
     }
 
     const name = resolveName(identity.name, input.name);
     const memberId = isOwner && room.hostId ? room.hostId : makeMemberId();
-    // 正常房间创建时 hostId 一定非空；这里只为异常/迁移数据兜底，避免
-    // 房主进房后 isHost 判定与后续 sync 的 hostId 对不上。
+    // 正常房間建立時 hostId 一定非空；這裡只為異常/遷移資料兜底，避免
+    // 房主進房後 isHost 判定與後續 sync 的 hostId 對不上。
     if (isOwner && !room.hostId) {
       room.hostId = memberId;
       room.hostName = name;
@@ -596,7 +596,7 @@ export async function handleRoomAction(
         'system',
         memberId,
         name,
-        isOwner ? `${name} 作为房主进入观影室` : `${name} 加入了房间`
+        isOwner ? `${name} 作為房主進入觀影室` : `${name} 加入了房間`
       ),
     ]);
     const presence = await presenceFor(store, room, [memberId]);
@@ -618,15 +618,15 @@ export async function handleRoomAction(
     };
   }
 
-  // -------------------------------------------------------------- 公共校验
-  if (!isRoomId((input as any).roomId)) return fail('房间号无效');
+  // -------------------------------------------------------------- 公共校驗
+  if (!isRoomId((input as any).roomId)) return fail('房間號無效');
   const roomId = (input as any).roomId as string;
   const room = await store.getRoom(roomId);
-  if (!room) return fail('房间不存在或已解散');
-  // 关闭 / 删除 / 重新开启 / 公开设置均在前面的分支处理并直接 return，
-  // 走到这里的只可能是成员侧动作，因此关闭的房间一律拒绝。
+  if (!room) return fail('房間不存在或已解散');
+  // 關閉 / 刪除 / 重新開啟 / 公開設定均在前面的分支處理並直接 return，
+  // 走到這裡的只可能是成員側動作，因此關閉的房間一律拒絕。
   if (room.enabled === false) {
-    return fail('观影室已关闭，重新开启后才可继续使用');
+    return fail('觀影室已關閉，重新開啟後才可繼續使用');
   }
 
   // ---------------------------------------------------------------- sync
@@ -634,21 +634,21 @@ export async function handleRoomAction(
     const drafts: EventDraft[] = [];
     let memberId = cleanText(input.memberId, 64);
     let member = memberId ? await store.getMember(roomId, memberId) : null;
-    // 元数据 key 的 TTL 比离线判定宽，在线标记已清掉时要当作未入房处理
+    // 後設資料 key 的 TTL 比離線判定寬，線上標記已清掉時要當作未入房處理
     if (member && now - (member.lastSeen || 0) > MEMBER_TIMEOUT_MS * 2) {
       member = null;
     }
     let rejoined = false;
-    // 提前声明：房主重接管会改 hostId / hostName，必须能在这里标脏。否则刚进
-    // 播放页、播放器尚未 ready（无 local 上报）且人数没变的前几轮根本不落盘，
-    // 下一轮读到的还是旧 hostId，于是每轮都重接管、事件刷屏。
+    // 提前宣告：房主重接管會改 hostId / hostName，必須能在這裡標髒。否則剛進
+    // 播放頁、播放器尚未 ready（無 local 上報）且人數沒變的前幾輪根本不落盤，
+    // 下一輪讀到的還是舊 hostId，於是每輪都重接管、事件刷屏。
     let coreChanged = false;
 
-    // 持久房间创建者重新接管房主身份。
-    // 同一账号的多标签页 / 多设备互相读不到对方的 memberId（sessionStorage
-    // 按标签页隔离），若一上来就无条件抢占 hostId，两个连接会按轮询节奏
-    // 交替互踢。因此只有「旧房主确认离线」才真正接管；仍在线时直接复用
-    // 当前 hostId，让多个连接共用同一房主席位。
+    // 持久房間建立者重新接管房主身份。
+    // 同一賬號的多標籤頁 / 多裝置互相讀不到對方的 memberId（sessionStorage
+    // 按標籤頁隔離），若一上來就無條件搶佔 hostId，兩個連線會按輪詢節奏
+    // 交替互踢。因此只有「舊房主確認離線」才真正接管；仍線上時直接複用
+    // 當前 hostId，讓多個連線共用同一房主席位。
     if (room.persistent && room.owner && identity.owner === room.owner) {
       if (!member || member.id !== room.hostId) {
         const hostMember = room.hostId
@@ -661,19 +661,19 @@ export async function handleRoomAction(
           now - hostLastSeen <= MEMBER_TIMEOUT_MS;
 
         if (hostOnline && room.hostId && hostMember) {
-          // 复用房主席位：不删在线记录、不改 hostId、不刷「加入了房间」。
-          // 两个连接共用同一 memberId 时 presence 只算 1 人，任一方心跳续期。
+          // 複用房主席位：不刪線上記錄、不改 hostId、不刷「加入了房間」。
+          // 兩個連線共用同一 memberId 時 presence 只算 1 人，任一方心跳續期。
           const staleId = cleanText(input.memberId, 64);
           if (staleId && staleId !== room.hostId) {
-            // 本次连接已放弃这个旧 id，直接清掉，避免它白占一个名额 20 秒。
-            // 共用同一旧 id 的其他连接下一轮同样会复用 hostId，删除是安全的。
+            // 本次連線已放棄這個舊 id，直接清掉，避免它白佔一個名額 20 秒。
+            // 共用同一舊 id 的其他連線下一輪同樣會複用 hostId，刪除是安全的。
             await store.removeMember(roomId, staleId);
           }
           memberId = room.hostId;
           member = hostMember;
           member.name = resolveName(identity.name, input.name);
         } else {
-          // 旧房主确认离线（或记录已失效）才接管
+          // 舊房主確認離線（或記錄已失效）才接管
           const oldHostId = room.hostId;
           memberId = makeMemberId();
           member = {
@@ -693,15 +693,15 @@ export async function handleRoomAction(
         }
       }
     } else if (room.persistent && room.owner) {
-      // 只能由持久房间创建账号掌控房主身份，普通成员不能继承离线房主权限。
+      // 只能由持久房間建立賬號掌控房主身份，普通成員不能繼承離線房主許可權。
       if (memberId === room.hostId && !member) memberId = '';
     }
 
-    // 自愈：房间重启 / 存储换实例后，旧的 memberId 可能已失效。
-    // 邀请链接自动入房走的也是这条路径，所以必须在重新分配成员 id 之前
-    // 卡一次容量，否则被拒绝的用户下一轮心跳又会悄悄挤进房间。
-    // 前面「持久房间创建者重新接管房主身份」的分支不受此限制，房主永远
-    // 能回到自己的房间。
+    // 自愈：房間重啟 / 儲存換例項後，舊的 memberId 可能已失效。
+    // 邀請連結自動入房走的也是這條路徑，所以必須在重新分配成員 id 之前
+    // 卡一次容量，否則被拒絕的使用者下一輪心跳又會悄悄擠進房間。
+    // 前面「持久房間建立者重新接管房主身份」的分支不受此限制，房主永遠
+    // 能回到自己的房間。
     if (!member) {
       const blocked = await capacityBlock(
         store,
@@ -725,10 +725,10 @@ export async function handleRoomAction(
     member.syncMode = normalizeSyncMode(
       member.syncMode ?? room.defaultSyncMode ?? 'auto'
     );
-    // 每个成员只写自己那一条小记录，不再重写整份房间对象
+    // 每個成員只寫自己那一條小記錄，不再重寫整份房間物件
     await store.putMember(roomId, member, ttlOf(room));
 
-    // 一次读取完成：超时清扫 + 精确人数 + 裁剪后的名单预览
+    // 一次讀取完成：超時清掃 + 精確人數 + 裁剪後的名單預覽
     const presence = await presenceFor(store, room, [memberId]);
 
     const normalizedDefault = normalizeSyncMode(room.defaultSyncMode ?? 'auto');
@@ -737,13 +737,13 @@ export async function handleRoomAction(
       coreChanged = true;
     }
 
-    // 临时房间房主离线时移交控制权
+    // 臨時房間房主離線時移交控制權
     if (await transferHostIfNeeded(store, room, presence, drafts)) {
       coreChanged = true;
     }
     const isHost = room.hostId === memberId;
 
-    // 人数变化主要由房主心跳持久化，其他实例低频兜底，避免 N 个成员同时抢写核心
+    // 人數變化主要由房主心跳持久化，其他例項低頻兜底，避免 N 個成員同時搶寫核心
     if (
       presence.count !== (Number(room.memberCount) || 0) &&
       (isHost || allowCountRefresh(room.id, now))
@@ -754,12 +754,12 @@ export async function handleRoomAction(
 
     if (rejoined) {
       drafts.push(
-        makeDraft('system', memberId, member.name, `${member.name} 加入了房间`)
+        makeDraft('system', memberId, member.name, `${member.name} 加入了房間`)
       );
     }
 
-    // 超时离开聚合为一条系统提示；大房间散场时不会生成 N 条事件。
-    // 只让房主上报，避免多实例并发清扫产生重复提示。
+    // 超時離開聚合為一條系統提示；大房間散場時不會生成 N 條事件。
+    // 只讓房主上報，避免多例項併發清掃產生重複提示。
     if (presence.removed > 0 && isHost) {
       drafts.push(
         makeDraft(
@@ -767,14 +767,14 @@ export async function handleRoomAction(
           '',
           '',
           presence.removed === 1
-            ? '有 1 位观众离开了房间'
-            : `有 ${presence.removed} 位观众离开了房间`
+            ? '有 1 位觀眾離開了房間'
+            : `有 ${presence.removed} 位觀眾離開了房間`
         )
       );
     }
 
     if (isHost) {
-      // 房主心跳：以房主播放器为准，成员不做权威上报
+      // 房主心跳：以房主播放器為準，成員不做權威上報
       if (input.local) {
         room.state = {
           time: safeTime(input.local.time),
@@ -803,7 +803,7 @@ export async function handleRoomAction(
             'control',
             memberId,
             member.name,
-            `房主切换了影片《${room.videoTitle || room.title}》第 ${
+            `房主切換了影片《${room.videoTitle || room.title}》第 ${
               room.episode
             } 集`
           )
@@ -820,8 +820,8 @@ export async function handleRoomAction(
     const { events, latest } = await readEvents(store, roomId, since);
 
     const currentRev = Number.isFinite(room.rev) ? Number(room.rev) : 0;
-    // 用 typeof 收窄成 number（Number.isFinite 不做类型收窄），既避免非空断言，
-    // 也顺手挡掉字符串等非法输入。
+    // 用 typeof 收窄成 number（Number.isFinite 不做型別收窄），既避免非空斷言，
+    // 也順手擋掉字串等非法輸入。
     const rawRev = input.rev;
     const rawCount = input.memberCount;
     const clientRev =
@@ -832,7 +832,7 @@ export async function handleRoomAction(
       typeof rawCount === 'number' && Number.isFinite(rawCount)
         ? Math.max(0, Math.floor(rawCount))
         : -1;
-    // 老客户端不带 rev / memberCount，一律返回完整（但仍是裁剪过的）快照
+    // 老用戶端不帶 rev / memberCount，一律返回完整（但仍是裁剪過的）快照
     const unchanged =
       clientRev >= 0 &&
       clientRev === currentRev &&
@@ -869,7 +869,7 @@ export async function handleRoomAction(
   // -------------------------------------------------------------- setSyncMode
   if (action === 'setSyncMode') {
     const member = await store.getMember(roomId, cleanText(input.memberId, 64));
-    if (!member) return fail('请先加入房间');
+    if (!member) return fail('請先加入房間');
 
     const nextMode = normalizeSyncMode(input.syncMode);
     member.syncMode = nextMode;
@@ -888,8 +888,8 @@ export async function handleRoomAction(
           'control',
           member.id,
           member.name,
-          `房主将默认同步模式切换为${
-            nextMode === 'manual' ? '手动同步' : '自动同步'
+          `房主將預設同步模式切換為${
+            nextMode === 'manual' ? '手動同步' : '自動同步'
           }`
         )
       );
@@ -899,8 +899,8 @@ export async function handleRoomAction(
           'control',
           member.id,
           member.name,
-          `${member.name} 将自己的同步模式切换为${
-            nextMode === 'manual' ? '手动同步' : '自动同步'
+          `${member.name} 將自己的同步模式切換為${
+            nextMode === 'manual' ? '手動同步' : '自動同步'
           }`
         )
       );
@@ -925,8 +925,8 @@ export async function handleRoomAction(
   // --------------------------------------------------------------- control
   if (action === 'control') {
     const member = await store.getMember(roomId, cleanText(input.memberId, 64));
-    if (!member) return fail('请先加入房间');
-    if (room.hostId !== member.id) return fail('仅房主可以控制播放');
+    if (!member) return fail('請先加入房間');
+    if (room.hostId !== member.id) return fail('僅房主可以控制播放');
 
     room.state = {
       time: safeTime(input.time),
@@ -936,21 +936,21 @@ export async function handleRoomAction(
     await saveCore(store, room);
 
     const verb: Record<string, string> = {
-      play: '开始播放',
-      pause: '暂停了播放',
-      seek: '拖动了进度',
-      episode: '切换了剧集',
+      play: '開始播放',
+      pause: '暫停了播放',
+      seek: '拖動了進度',
+      episode: '切換了影集',
     };
     await emitDrafts(store, room, [
       makeDraft(
         'control',
         member.id,
         member.name,
-        `${member.name} ${verb[input.kind] || '调整了播放'}`
+        `${member.name} ${verb[input.kind] || '調整了播放'}`
       ),
     ]);
 
-    // 控制动作不需要回传房间快照，下一次 sync 自然会带上最新状态
+    // 控制動作不需要回傳房間快照，下一次 sync 自然會帶上最新狀態
     return {
       ok: true,
       events: [],
@@ -963,12 +963,12 @@ export async function handleRoomAction(
   // ------------------------------------------------------------------ chat
   if (action === 'chat') {
     const member = await store.getMember(roomId, cleanText(input.memberId, 64));
-    if (!member) return fail('请先加入房间');
+    if (!member) return fail('請先加入房間');
     const text = cleanText(input.text, MAX_MESSAGE_LENGTH);
-    if (!text) return fail('消息不能为空');
-    // 大房间的消息风暴保护：同一成员短时间内只允许一条
+    if (!text) return fail('訊息不能為空');
+    // 大房間的訊息風暴保護：同一成員短時間內只允許一條
     if (member.lastChatAt && now - member.lastChatAt < CHAT_COOLDOWN_MS) {
-      return fail('发送太快了，请稍后再试');
+      return fail('傳送太快了，請稍後再試');
     }
 
     member.lastChatAt = now;
@@ -991,9 +991,9 @@ export async function handleRoomAction(
     const member = await store.getMember(roomId, cleanText(input.memberId, 64));
     if (!member) return { ok: true, ...common };
 
-    // 房主可能与同一账号的其他标签页 / 设备共用 hostId（见 sync 的席位复用）。
-    // 服务端无从判断还有几个连接在用这个 id，因此房主主动离开时保留在线记录，
-    // 让它随心跳超时自然清扫，避免关掉一个标签页把其他连接一起注销。
+    // 房主可能與同一賬號的其他標籤頁 / 裝置共用 hostId（見 sync 的席位複用）。
+    // 服務端無從判斷還有幾個連線在用這個 id，因此房主主動離開時保留線上記錄，
+    // 讓它隨心跳超時自然清掃，避免關掉一個標籤頁把其他連線一起登出。
     if (room.persistent && member.id === room.hostId) {
       const presence = await presenceFor(store, room);
       room.memberCount = presence.count;
@@ -1016,7 +1016,7 @@ export async function handleRoomAction(
     }
 
     const drafts: EventDraft[] = [
-      makeDraft('system', member.id, member.name, `${member.name} 离开了房间`),
+      makeDraft('system', member.id, member.name, `${member.name} 離開了房間`),
     ];
     await transferHostIfNeeded(store, room, presence, drafts);
     room.memberCount = presence.count;

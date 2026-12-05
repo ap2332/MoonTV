@@ -69,8 +69,8 @@ export const FollowingIconButton: React.FC<FollowingIconButtonProps> = ({
       onClick={onClick}
       style={{ width: buttonSize, height: buttonSize }}
       className={`flex flex-shrink-0 items-center justify-center rounded-full shadow-md transition-all duration-300 ease-out hover:scale-[1.1] ${themeClasses} ${className}`}
-      title={following ? '取消追更' : '加入追更'}
-      aria-label={following ? '取消追更' : '加入追更'}
+      title={following ? '取消追蹤' : '加入追蹤'}
+      aria-label={following ? '取消追蹤' : '加入追蹤'}
     >
       <FollowingIcon filled={following} size={size} />
     </button>

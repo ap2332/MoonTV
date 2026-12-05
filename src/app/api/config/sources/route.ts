@@ -19,9 +19,9 @@ export async function GET(request: NextRequest) {
       },
     });
   } catch (error) {
-    console.error('获取按用户过滤的视频源失败:', error);
+    console.error('獲取按使用者過濾的影片源失敗:', error);
     return NextResponse.json(
-      { error: '获取视频源失败' },
+      { error: '獲取影片源失敗' },
       { status: 500 }
     );
   }

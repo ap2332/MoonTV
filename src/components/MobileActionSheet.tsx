@@ -26,9 +26,9 @@ interface MobileActionSheetProps {
   currentEpisode?: number;
   totalEpisodes?: number;
   origin?: 'vod' | 'live';
-  /** 剧情简介（仅传入时展示） */
+  /** 劇情簡介（僅傳入時展示） */
   description?: string;
-  /** 剧情简介加载状态 */
+  /** 劇情簡介載入狀態 */
   descriptionLoading?: boolean;
 }
 
@@ -239,7 +239,7 @@ const MobileActionSheet: React.FC<MobileActionSheetProps> = ({
                 )}
               </div>
               <p className='text-sm text-gray-500 dark:text-gray-400'>
-                选择操作
+                選擇操作
               </p>
             </div>
           </div>
@@ -315,7 +315,7 @@ const MobileActionSheet: React.FC<MobileActionSheetProps> = ({
         {(descriptionLoading || description) && (
           <div className='px-4 pb-4 border-t border-gray-100 dark:border-gray-800'>
             <h4 className='mb-1 mt-3 text-sm font-medium text-gray-900 dark:text-gray-100'>
-              剧情简介
+              劇情簡介
             </h4>
             {descriptionLoading ? (
               <div className='space-y-2 pt-1' aria-hidden='true'>
@@ -338,7 +338,7 @@ const MobileActionSheet: React.FC<MobileActionSheetProps> = ({
                 可用播放源
               </h4>
               <p className='text-xs text-gray-500 dark:text-gray-400'>
-                共 {sources.length} 个播放源
+                共 {sources.length} 個播放源
               </p>
             </div>
 

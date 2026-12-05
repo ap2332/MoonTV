@@ -1,33 +1,33 @@
 /**
- * HLS 播放列表广告分片剔除。
+ * HLS 播放列表廣告分片剔除。
  *
- * 旧实现只删除 `#EXT-X-DISCONTINUITY` 行：既不删广告分片，又丢掉 PTS 断点
- * 信息，导致时间轴空洞（拖动报 `bufferSeekOverHole`）、画面回推与音画错位。
- * 这里改为**真正删除广告分片条目**，并保留所有不连续标记与 KEY/MAP 标签。
+ * 舊實現只刪除 `#EXT-X-DISCONTINUITY` 行：既不刪廣告分片，又丟掉 PTS 斷點
+ * 資訊，導致時間軸空洞（拖動報 `bufferSeekOverHole`）、畫面回推與音畫錯位。
+ * 這裡改為**真正刪除廣告分片條目**，並保留所有不連續標記與 KEY/MAP 標籤。
  *
- * 判定以「块」为单位（两个 `#EXT-X-DISCONTINUITY` 之间），命中任一即视为广告：
- *  1. 块内**所有**分片都落在 SCTE-35 广告窗内
- *     （`#EXT-X-CUE-OUT` 之后、`#EXT-X-CUE-IN` 之前；标记经常落在相邻块上，
- *     所以按"分片是否处于广告窗"判断，而不是看块里有没有标记行）；
- *  2. 块内所有分片 URL 都带广告特征词（`/ad/`、`preroll`、`guanggao` 等）；
- *  3. 短块（≤ 90s）里部分分片带广告特征 URL；
- *  4. 被两侧长内容夹住的短块（无 CUE、无 URL 特征的中插广告）。
+ * 判定以「塊」為單位（兩個 `#EXT-X-DISCONTINUITY` 之間），命中任一即視為廣告：
+ *  1. 塊內**所有**分片都落在 SCTE-35 廣告窗內
+ *     （`#EXT-X-CUE-OUT` 之後、`#EXT-X-CUE-IN` 之前；標記經常落在相鄰塊上，
+ *     所以按"分片是否處於廣告窗"判斷，而不是看塊裡有沒有標記行）；
+ *  2. 塊內所有分片 URL 都帶廣告特徵詞（`/ad/`、`preroll`、`guanggao` 等）；
+ *  3. 短塊（≤ 90s）裡部分分片帶廣告特徵 URL；
+ *  4. 被兩側長內容夾住的短塊（無 CUE、無 URL 特徵的中插廣告）。
  *
- * 以上四条都是「结构特征」。采集站的 VIP 线路还会把广告**重新编码后拼接**
- * 进正片：分片地址是同 CDN 的随机哈希、没有任何 CUE 标记、块时长与正文同量级，
- * 结构上一无所获（实测 44 个块里 2 个广告块全部漏判）。这种情况由
- * `stripAdSegmentsByMediaProfile()` 用分片本体的编码参数识别：
- * 广告帧尺寸与正文不同（实测正文 1920x800，广告 1920x1080）。
+ * 以上四條都是「結構特徵」。採集站的 VIP 播放來源還會把廣告**重新編碼後拼接**
+ * 進正片：分片地址是同 CDN 的隨機雜湊、沒有任何 CUE 標記、塊時長與正文同量級，
+ * 結構上一無所獲（實測 44 個塊裡 2 個廣告塊全部漏判）。這種情況由
+ * `stripAdSegmentsByMediaProfile()` 用分片本體的編碼引數識別：
+ * 廣告幀尺寸與正文不同（實測正文 1920x800，廣告 1920x1080）。
  *
  * 安全性：
- *  - 仅处理含 `#EXT-X-ENDLIST` 的点播列表，直播列表原样返回；
- *  - 单块超过 5 分钟不判广告；
- *  - 剔除时长超过总时长 50%、或会把分片删光时放弃；
- *  - `#EXT-X-KEY` / `#EXT-X-MAP` 等标签永不删除；
- *  - 媒体参数探测失败 / 样本不足时不做判定（只会少删，不会误删）。
+ *  - 僅處理含 `#EXT-X-ENDLIST` 的點播列表，直播列表原樣返回；
+ *  - 單塊超過 5 分鐘不判廣告；
+ *  - 剔除時長超過總時長 50%、或會把分片刪光時放棄；
+ *  - `#EXT-X-KEY` / `#EXT-X-MAP` 等標籤永不刪除；
+ *  - 媒體引數探測失敗 / 樣本不足時不做判定（只會少刪，不會誤刪）。
  *
- * 排查：处理过程会输出 `[ad-filter]` 日志，包含块数 / 段数 / 总时长与
- * 命中的广告块信息，可据此确认广告为什么没被识别。
+ * 排查：處理過程會輸出 `[ad-filter]` 日誌，包含塊數 / 段數 / 總時長與
+ * 命中的廣告塊資訊，可據此確認廣告為什麼沒被識別。
  */
 
 import { mapWithConcurrency } from './concurrency';
@@ -40,26 +40,26 @@ import {
 } from './segment-media-probe';
 
 /**
- * 已判定过的播放列表结论缓存（同一份列表会被解析多次）。
+ * 已判定過的播放列表結論快取（同一份列表會被解析多次）。
  *
- * 播放器的 `LEVEL_LOADING`、预取器的 `ensure()`、下一集预热、切集后的重新
- * 解析——同一集播放列表在一次观影里会被解析 3–4 次。每解析一次就重新探测
- * 一遍分片头，既慢又会把源站的 403 / CORS 刷到控制台上；更糟的是几次调用
- * 拿到的样本数不同，可能出现「播放器删了广告、预取器没删」这种**两个调用方
- * 时间轴不一致**（缓存元数据里的开始时间整体偏后一个广告时长）。
+ * 播放器的 `LEVEL_LOADING`、預取器的 `ensure()`、下一集預熱、切集後的重新
+ * 解析——同一集播放列表在一次觀影裡會被解析 3–4 次。每解析一次就重新探測
+ * 一遍分片頭，既慢又會把源站的 403 / CORS 刷到控制檯上；更糟的是幾次呼叫
+ * 拿到的樣本數不同，可能出現「播放器刪了廣告、預取器沒刪」這種**兩個呼叫方
+ * 時間軸不一致**（快取後設資料裡的開始時間整體偏後一個廣告時長）。
  *
- * 所以只要某次解析真的删掉了广告块，就把结论（过滤后的文本）记住，后续同一
- * 份列表直接复用：零探测、零请求、结论完全一致。
+ * 所以只要某次解析真的刪掉了廣告塊，就把結論（過濾後的文字）記住，後續同一
+ * 份列表直接複用：零探測、零請求、結論完全一致。
  *
- * 只缓存「有删除」的结论：失败/样本不足的结论不缓存，否则一旦某次因为在
- * 缓存还没写入时探测失败而被钉死成"没广告"，之后即使分片已落盘也再也纠正
- * 不过来（宁可多探测一次，也不能永久漏删）。
+ * 只快取「有刪除」的結論：失敗/樣本不足的結論不快取，否則一旦某次因為在
+ * 快取還沒寫入時探測失敗而被釘死成"沒廣告"，之後即使分片已落盤也再也糾正
+ * 不過來（寧可多探測一次，也不能永久漏刪）。
  */
 const DECISION_TTL_MS = 10 * 60 * 1000;
 const DECISION_CACHE_LIMIT = 24;
 const decisions = new Map<string, { output: string; at: number }>();
 
-/** 轻量内容指纹（FNV-1a 32 位）：播放列表 20–30KB，没必要上密码学哈希 */
+/** 輕量內容指紋（FNV-1a 32 位）：播放列表 20–30KB，沒必要上密碼學雜湊 */
 function contentFingerprint(input: string): string {
   let hash = 0x811c9dc5;
   for (let i = 0; i < input.length; i += 1) {
@@ -89,79 +89,79 @@ function rememberDecision(content: string, output: string): void {
   decisions.set(key, { output, at: Date.now() });
 }
 
-/** 清空结论缓存（测试用；切源/清缓存时无需手动调用，TTL 会自然过期） */
+/** 清除結論快取（測試用；切源/清快取時無需手動呼叫，TTL 會自然過期） */
 export function resetAdFilterDecisionCache(): void {
   decisions.clear();
 }
 
-/** 强广告特征：必须出现在路径/文件名的分隔边界上，避免 `shadow` 误判 */
+/** 強廣告特徵：必須出現在路徑/檔名的分隔邊界上，避免 `shadow` 誤判 */
 const AD_URL_PATTERN =
   /(^|[/_.-])(ad|ads|adv|advert|advertisement|advertising|guanggao|preroll|pre-roll|midroll|mid-roll|commercial|cueout|cue-out)([/_.-]|$)/i;
 
-/** 单个广告块的时长上限（秒），超过更可能是正文 */
+/** 單個廣告塊的時長上限（秒），超過更可能是正文 */
 const MAX_AD_BLOCK_SECONDS = 300;
 
-/** 短块阈值（秒）：局部命中广告特征即可判定 */
+/** 短塊閾值（秒）：區域性命中廣告特徵即可判定 */
 const SHORT_BLOCK_SECONDS = 90;
 
 /**
- * 「中插短块」阈值（秒）。
+ * 「中插短塊」閾值（秒）。
  *
- * 采集站常见形态：广告块没有任何 CUE 标记、文件名也是随机哈希，但会被
- * `#EXT-X-DISCONTINUITY` 切成 15–30s 的独立块，两侧是数十分钟的正文。
- * 被长内容夹住的短块几乎只能是广告。
+ * 採集站常見形態：廣告塊沒有任何 CUE 標記、檔名也是隨機雜湊，但會被
+ * `#EXT-X-DISCONTINUITY` 切成 15–30s 的獨立塊，兩側是數十分鐘的正文。
+ * 被長內容夾住的短塊幾乎只能是廣告。
  */
 const SANDWICHED_AD_SECONDS = 30;
 
-/** 两侧正文至少是短块的多少倍才判定为中插广告 */
+/** 兩側正文至少是短塊的多少倍才判定為中插廣告 */
 const SANDWICHED_CONTENT_RATIO = 4;
 
-/** 最多允许剔除的时长占比，超过则视为规则误判 */
+/** 最多允許剔除的時長佔比，超過則視為規則誤判 */
 const MAX_REMOVED_RATIO = 0.5;
 
 /**
- * 媒体参数探测的默认并发。
+ * 媒體引數探測的預設併發。
  *
- * 每块只读 4KB，走浏览器同源/跨域 Range 请求，12 路并行足以让 44 个块在
- * 0.3–0.5s 内探完（实测 RTT 100ms 左右）；再高只会给采集站 CDN 添乱。
+ * 每塊只讀 4KB，走瀏覽器同源/跨域 Range 請求，12 路並行足以讓 44 個塊在
+ * 0.3–0.5s 內探完（實測 RTT 100ms 左右）；再高只會給採集站 CDN 添亂。
  */
 const PROFILE_PROBE_CONCURRENCY = 12;
 
 /**
- * 参与媒体参数探测的块数上限。
+ * 參與媒體引數探測的塊數上限。
  *
- * 每块要发一个 Range 请求，块数太多时收益不抵成本（长剧集通常 20–60 块）。
- * 超过上限直接跳过探测，退化为结构特征判定。
+ * 每塊要發一個 Range 請求，塊數太多時收益不抵成本（長影集通常 20–60 塊）。
+ * 超過上限直接跳過探測，退化為結構特徵判定。
  */
 const MAX_PROFILE_PROBE_BLOCKS = 120;
 
-/** 判定「正文参数」所需的最低占比，低于它说明播放列表本身混着多种编码 */
+/** 判定「正文引數」所需的最低佔比，低於它說明播放列表本身混著多種編碼 */
 const MIN_DOMINANT_RATIO = 0.6;
 
-/** 试探阶段的块数：全部失败就认定这份播放列表的分片不可读，直接放弃 */
+/** 試探階段的塊數：全部失敗就認定這份播放列表的分片不可讀，直接放棄 */
 const PROFILE_WARMUP_BLOCKS = 3;
 
 /**
- * 每个块最多探测几个分片。
+ * 每個塊最多探測幾個分片。
  *
- * 只读块内**第一个**分片是不够稳的：采集站个别分片会 404 / 被清理，首分片
- * 挂掉并不代表整块读不到参数。块内分片本来就是同一套编码，换个分片再读一次
- * 既不会改变判定结论，也不会引入误判；上限 2 是为了不给死源翻倍刷请求
- * （真正整站 403 时，`segment-media-probe` 的 origin 负缓存会在第 2 次失败后
- * 直接掐断，实际请求数仍然只有 2–3 个）。
+ * 只讀塊內**第一個**分片是不夠穩的：採集站個別分片會 404 / 被清理，首分片
+ * 掛掉並不代表整塊讀不到引數。塊內分片本來就是同一套編碼，換個分片再讀一次
+ * 既不會改變判定結論，也不會引入誤判；上限 2 是為了不給死源翻倍刷請求
+ * （真正整站 403 時，`segment-media-probe` 的 origin 負快取會在第 2 次失敗後
+ * 直接掐斷，實際請求數仍然只有 2–3 個）。
  */
 const PROBE_SEGMENTS_PER_BLOCK = 2;
 
 /**
- * 探测的总时间预算（毫秒）。
+ * 探測的總時間預算（毫秒）。
  *
- * 单个探测自带 4s 超时，但采集站 CDN 偶发挂起时，44 个块按波次排队会把
- * 播放列表解析拖到十几秒——那比广告本身还难受。这里给整轮探测一个硬上限：
- * 超预算的块直接按「未知」处理（不参与判定），已经拿到的样本照常使用。
+ * 單個探測自帶 4s 超時，但採集站 CDN 偶發掛起時，44 個塊按波次排隊會把
+ * 播放列表解析拖到十幾秒——那比廣告本身還難受。這裡給整輪探測一個硬上限：
+ * 超預算的塊直接按「未知」處理（不參與判定），已經拿到的樣本照常使用。
  */
 const PROFILE_PROBE_BUDGET_MS = 6000;
 
-/** 与具体分片绑定、可随分片一起删除的标签 */
+/** 與具體分片繫結、可隨分片一起刪除的標籤 */
 const SEGMENT_TAGS = [
   '#EXTINF:',
   '#EXT-X-BYTERANGE:',
@@ -177,7 +177,7 @@ type RemovalReason =
   | 'ratio-guard'
   | 'would-remove-all';
 
-/** 命中来源，仅用于日志区分 */
+/** 命中來源，僅用於日誌區分 */
 type RemovalSource = 'structural' | 'profile' | 'mixed' | 'none';
 
 interface SegmentToken {
@@ -201,14 +201,14 @@ interface BlockStats {
   uris: string[];
   hasCueOut: boolean;
   hasCueIn: boolean;
-  /** 落在 SCTE-35 广告窗内的分片数 */
+  /** 落在 SCTE-35 廣告窗內的分片數 */
   cueSegments: number;
   segmentCount: number;
 }
 
 interface AnalyzedPlaylist {
   tokens: Token[];
-  /** 按出现顺序、只含分片的块 */
+  /** 按出現順序、只含分片的塊 */
   blocks: BlockStats[];
   totalDuration: number;
   totalSegments: number;
@@ -222,27 +222,27 @@ function isAdBlock(block: BlockStats): boolean {
   if (block.segmentCount === 0 || block.duration <= 0) return false;
   if (block.duration > MAX_AD_BLOCK_SECONDS) return false;
 
-  // 整块都在 SCTE-35 广告窗内：最可靠的信号
+  // 整塊都在 SCTE-35 廣告窗內：最可靠的訊號
   if (block.cueSegments > 0 && block.cueSegments === block.segmentCount) {
     return true;
   }
 
   const hits = block.uris.filter((uri) => AD_URL_PATTERN.test(uri)).length;
   if (hits === 0) return false;
-  // 整个块都是广告地址，或短块里出现广告地址
+  // 整個塊都是廣告地址，或短塊裡出現廣告地址
   return hits === block.uris.length || block.duration <= SHORT_BLOCK_SECONDS;
 }
 
-/** 秒数简写：只保留整数，避免日志出现 34.90000000000001 */
+/** 秒數簡寫：只保留整數，避免日誌出現 34.90000000000001 */
 function formatSeconds(value: number): string {
   return `${Math.round(value)}s`;
 }
 
 /**
- * 日志去重。
+ * 日誌去重。
  *
- * 播放器与进度条抽帧各有一个 Hls 实例，都会过滤同一份 level 播放列表；
- * 两条完全相同的日志除了刷屏没有价值。5 秒内相同结果只输出一次。
+ * 播放器與進度條抽幀各有一個 Hls 例項，都會過濾同一份 level 播放列表；
+ * 兩條完全相同的日誌除了刷屏沒有價值。5 秒內相同結果只輸出一次。
  */
 let lastLogSignature = '';
 let lastLogAt = 0;
@@ -259,15 +259,15 @@ function shouldLog(signature: string): boolean {
 }
 
 /**
- * 把播放列表切成 token 与块。
+ * 把播放列表切成 token 與塊。
  *
- * @returns 直播列表 / 主播放列表 / 空内容返回 null（调用方原样返回）
+ * @returns 直播列表 / 主播放列表 / 空內容返回 null（呼叫方原樣返回）
  */
 function analyzePlaylist(content: string): AnalyzedPlaylist | null {
   if (!content) return null;
-  // 主播放列表没有分片，交给子播放列表处理，避免刷无意义的日志
+  // 主播放列表沒有分片，交給子播放列表處理，避免刷無意義的日誌
   if (content.includes('#EXT-X-STREAM-INF')) return null;
-  // 直播列表不做处理，也不打日志（每次刷新播放列表都会触发，纯噪音）
+  // 直播列表不做處理，也不打日誌（每次重新整理播放列表都會觸發，純噪音）
   if (!content.includes('#EXT-X-ENDLIST')) return null;
 
   const lines = content.split('\n');
@@ -277,7 +277,7 @@ function analyzePlaylist(content: string): AnalyzedPlaylist | null {
   let blockId = 0;
   let pending: string[] = [];
   let pendingDuration = 0;
-  /** 当前分片是否处于 SCTE-35 广告窗内（CUE-OUT 之后、CUE-IN 之前） */
+  /** 當前分片是否處於 SCTE-35 廣告窗內（CUE-OUT 之後、CUE-IN 之前） */
   let cueWindow = false;
 
   const ensureBlock = (id: number): BlockStats => {
@@ -327,14 +327,14 @@ function analyzePlaylist(content: string): AnalyzedPlaylist | null {
     }
     if (line.startsWith('#EXT-X-CUE-IN')) {
       ensureBlock(blockId).hasCueIn = true;
-      // CUE-IN 之后的分片回到正文，先关闭窗口再处理后续行
+      // CUE-IN 之後的分片回到正文，先關閉視窗再處理後續行
       cueWindow = false;
       tokens.push({ kind: 'plain', lines: [rawLine] });
       continue;
     }
 
     if (line.startsWith('#')) {
-      // 只有"绑定到具体分片"的标签跟随分片，其余（KEY/MAP/版本等）一律保留
+      // 只有"繫結到具體分片"的標籤跟隨分片，其餘（KEY/MAP/版本等）一律保留
       if (isSegmentTag(line)) {
         if (line.startsWith('#EXTINF:')) {
           pendingDuration =
@@ -381,20 +381,20 @@ function analyzePlaylist(content: string): AnalyzedPlaylist | null {
   return { tokens, blocks: ordered, totalDuration, totalSegments };
 }
 
-/** 结构特征判定：CUE 广告窗 / 广告特征 URL / 被长内容夹住的短块 */
+/** 結構特徵判定：CUE 廣告窗 / 廣告特徵 URL / 被長內容夾住的短塊 */
 function detectStructuralAdBlocks(blocks: BlockStats[]): Set<number> {
   const adBlocks = new Set<number>();
   blocks.forEach((block) => {
     if (isAdBlock(block)) adBlocks.add(block.id);
   });
 
-  // 被两侧长内容夹住的短块（无 CUE / 无 URL 特征的中插广告）
+  // 被兩側長內容夾住的短塊（無 CUE / 無 URL 特徵的中插廣告）
   blocks.forEach((block, index) => {
     if (adBlocks.has(block.id)) return;
     if (block.duration <= 0 || block.duration > SANDWICHED_AD_SECONDS) return;
     const prev = index > 0 ? blocks[index - 1] : null;
     const next = index < blocks.length - 1 ? blocks[index + 1] : null;
-    // 只处理"中插"：首块可能是片头、末块可能是片尾，不做无依据的删除
+    // 只處理"中插"：首塊可能是片頭、末塊可能是片尾，不做無依據的刪除
     if (!prev || !next) return;
     if (
       prev.duration >= block.duration * SANDWICHED_CONTENT_RATIO &&
@@ -408,9 +408,9 @@ function detectStructuralAdBlocks(blocks: BlockStats[]): Set<number> {
 }
 
 /**
- * 应用守卫并输出结果。
+ * 應用守衛並輸出結果。
  *
- * 三个兜底：不许删光、删除占比不超过 50%、真的删了才返回新播放列表。
+ * 三個兜底：不許刪光、刪除佔比不超過 50%、真的刪了才返回新播放列表。
  */
 function finalizeAdRemoval(
   content: string,
@@ -449,24 +449,24 @@ function finalizeAdRemoval(
     if (reason === 'filtered') {
       const how =
         source === 'profile'
-          ? '媒体参数'
+          ? '媒體引數'
           : source === 'mixed'
-          ? '结构特征+媒体参数'
-          : '结构特征';
-      // 只有真的删了东西才用 info，便于用户确认去广告生效
+          ? '結構特徵+媒體引數'
+          : '結構特徵';
+      // 只有真的刪了東西才用 info，便於使用者確認去廣告生效
       // eslint-disable-next-line no-console
       console.info(
-        `[ad-filter] 已移除 ${adBlocks.size} 个广告块（${how}命中${suffix}）：` +
-          `${removedSegments}/${analyzed.totalSegments} 段，约 ${formatSeconds(
+        `[ad-filter] 已移除 ${adBlocks.size} 個廣告塊（${how}命中${suffix}）：` +
+          `${removedSegments}/${analyzed.totalSegments} 段，約 ${formatSeconds(
             removedDuration
-          )}（总长 ${formatSeconds(analyzed.totalDuration)}）`
+          )}（總長 ${formatSeconds(analyzed.totalDuration)}）`
       );
     } else {
-      // 未命中广告是常态：降到 debug，默认控制台不显示
+      // 未命中廣告是常態：降到 debug，預設控制檯不顯示
       // eslint-disable-next-line no-console
       console.debug(
-        `[ad-filter] 未发现可识别广告（${analyzed.blocks.length} 个块 / ` +
-          `${analyzed.totalSegments} 段，总长 ${formatSeconds(
+        `[ad-filter] 未發現可識別廣告（${analyzed.blocks.length} 個塊 / ` +
+          `${analyzed.totalSegments} 段，總長 ${formatSeconds(
             analyzed.totalDuration
           )}）${suffix}`
       );
@@ -484,14 +484,14 @@ function finalizeAdRemoval(
 }
 
 /**
- * 从点播 HLS 播放列表中移除广告分片（结构特征）。
+ * 從點播 HLS 播放列表中移除廣告分片（結構特徵）。
  *
- * @returns 过滤后的播放列表；无法安全判定时原样返回
+ * @returns 過濾後的播放列表；無法安全判定時原樣返回
  */
 export function stripAdSegmentsFromM3U8(content: string): string {
   if (!content) return content;
-  // 只读不写：结构特征看不到「重新编码拼接」的广告，如果让它抢先写入结论，
-  // 后面的媒体参数探测就再也没机会纠正了。
+  // 只讀不寫：結構特徵看不到「重新編碼拼接」的廣告，如果讓它搶先寫入結論，
+  // 後面的媒體引數探測就再也沒機會糾正了。
   const decided = readDecision(content);
   if (decided !== null) return decided;
   const analyzed = analyzePlaylist(content);
@@ -502,27 +502,27 @@ export function stripAdSegmentsFromM3U8(content: string): string {
 
 export interface ProfileAdFilterOptions {
   /**
-   * 播放列表地址；用来把相对分片地址解析成绝对地址。
-   * 缺省时只探测本身就是绝对地址的分片。
+   * 播放列表地址；用來把相對分片地址解析成絕對地址。
+   * 預設時只探測本身就是絕對地址的分片。
    */
   baseUrl?: string;
-  /** 自定义探测函数（测试注入）；默认走 Range 请求读取分片头 */
+  /** 自定義探測函式（測試注入）；預設走 Range 請求讀取分片頭 */
   probe?: (absoluteUrl: string) => Promise<MediaProfile | null>;
-  /** 探测并发，默认 12 */
+  /** 探測併發，預設 12 */
   concurrency?: number;
-  /** 整轮探测的总时间预算（毫秒），默认 6s；超时的块按「未知」处理 */
+  /** 整輪探測的總時間預算（毫秒），預設 6s；超時的塊按「未知」處理 */
   budgetMs?: number;
-  /** 判定正文参数的最低占比，默认 0.6 */
+  /** 判定正文引數的最低佔比，預設 0.6 */
   minDominantRatio?: number;
-  /** 参与探测的块数上限，超过则跳过探测 */
+  /** 參與探測的塊數上限，超過則跳過探測 */
   maxProbeBlocks?: number;
 }
 
 /**
- * 给 Promise 套一个「到点就走」的时限。
+ * 給 Promise 套一個「到點就走」的時限。
  *
- * 底层请求（fetch / 缓存读取）不跟着取消也没关系，它自己的超时会收尾；
- * 播放列表解析不能为了等它把首帧拖住。
+ * 底層請求（fetch / 快取讀取）不跟著取消也沒關係，它自己的超時會收尾；
+ * 播放列表解析不能為了等它把首幀拖住。
  */
 function withDeadline<T>(task: Promise<T>, ms: number): Promise<T | null> {
   if (!(ms > 0)) return Promise.resolve(null);
@@ -541,7 +541,7 @@ function withDeadline<T>(task: Promise<T>, ms: number): Promise<T | null> {
   });
 }
 
-/** 相对地址按播放列表地址解析；解析失败返回 null（跳过该块探测） */
+/** 相對地址按播放列表地址解析；解析失敗返回 null（跳過該塊探測） */
 function absoluteSegmentUrl(uri: string, baseUrl?: string): string | null {
   if (!uri) return null;
   try {
@@ -552,35 +552,35 @@ function absoluteSegmentUrl(uri: string, baseUrl?: string): string | null {
 }
 
 /**
- * 从点播 HLS 播放列表中移除广告分片（结构特征 + 分片媒体参数）。
+ * 從點播 HLS 播放列表中移除廣告分片（結構特徵 + 分片媒體引數）。
  *
- * 两套规则**互补取并集**，不是二选一：结构特征只用来确定"这批块是广告"，
- * 并不会因此跳过对剩余块的媒体参数探测——同一集里完全可能既有带
- * `CUE-OUT` 标记的片头贴片广告，又有重新编码后拼进来的中插广告
- * （编码参数与正文不同）。所以流程是：
+ * 兩套規則**互補取並集**，不是二選一：結構特徵只用來確定"這批塊是廣告"，
+ * 並不會因此跳過對剩餘塊的媒體引數探測——同一集裡完全可能既有帶
+ * `CUE-OUT` 標記的片頭貼片廣告，又有重新編碼後拼進來的中插廣告
+ * （編碼引數與正文不同）。所以流程是：
  *
- *  1. 结构特征先圈出已知广告块（这些块不再参与探测）；
- *  2. 其余块按 `#EXT-X-DISCONTINUITY` 逐块读首分片头的 SPS，
- *     与「正文参数」（出现最多的宽高 + 帧率）不一致的也判为广告；
- *  3. 两次结果取并集，再统一套"不许删光 / 不超 50%"守卫。
+ *  1. 結構特徵先圈出已知廣告塊（這些塊不再參與探測）；
+ *  2. 其餘塊按 `#EXT-X-DISCONTINUITY` 逐塊讀首分片頭的 SPS，
+ *     與「正文引數」（出現最多的寬高 + 幀率）不一致的也判為廣告；
+ *  3. 兩次結果取並集，再統一套"不許刪光 / 不超 50%"守衛。
  *
- * 广告块的一个前提：广告是**整块**拼接的（采集站实际做法），块内首分片的
- * 参数就能代表整块；首分片与正文一致的中途切换不做猜测。
+ * 廣告塊的一個前提：廣告是**整塊**拼接的（採集站實際做法），塊內首分片的
+ * 引數就能代表整塊；首分片與正文一致的中途切換不做猜測。
  *
- * @returns 过滤后的播放列表；探测失败 / 样本不足时只保留结构特征结论
+ * @returns 過濾後的播放列表；探測失敗 / 樣本不足時只保留結構特徵結論
  */
 export async function stripAdSegmentsByMediaProfile(
   content: string,
   options: ProfileAdFilterOptions = {}
 ): Promise<string> {
   if (!content) return content;
-  // 已经判定过（且真的删了东西）的同一份列表：直接复用，不再探测
+  // 已經判定過（且真的刪了東西）的同一份列表：直接複用，不再探測
   const decided = readDecision(content);
   if (decided !== null) {
     if (shouldLog(`reuse|${contentFingerprint(content)}`)) {
       // eslint-disable-next-line no-console
       console.debug(
-        '[ad-filter] 复用上一轮判定结论（同一份列表，不再探测分片）'
+        '[ad-filter] 複用上一輪判定結論（同一份列表，不再探測分片）'
       );
     }
     return decided;
@@ -590,7 +590,7 @@ export async function stripAdSegmentsByMediaProfile(
   return output;
 }
 
-/** 实际判定流程：结构特征与分片媒体参数取并集（见上方函数注释） */
+/** 實際判定流程：結構特徵與分片媒體引數取並集（見上方函式註釋） */
 async function computeStrippedByMediaProfile(
   content: string,
   options: ProfileAdFilterOptions = {}
@@ -600,7 +600,7 @@ async function computeStrippedByMediaProfile(
 
   const structural = detectStructuralAdBlocks(analyzed.blocks);
 
-  /** 探测没给出结论时，退回"只按结构特征删"（没有命中就原样返回） */
+  /** 探測沒給出結論時，退回"只按結構特徵刪"（沒有命中就原樣返回） */
   const finishWithoutProbe = (detail?: string) =>
     finalizeAdRemoval(
       content,
@@ -613,13 +613,13 @@ async function computeStrippedByMediaProfile(
   const maxProbeBlocks = options.maxProbeBlocks ?? MAX_PROFILE_PROBE_BLOCKS;
   const candidates = analyzed.blocks.filter(
     (block) =>
-      // 结构特征判定的广告块已经要删了，不必再为它们发请求
+      // 結構特徵判定的廣告塊已經要刪了，不必再為它們發請求
       !structural.has(block.id) &&
       block.segmentCount > 0 &&
       block.duration > 0 &&
       block.duration <= MAX_AD_BLOCK_SECONDS
   );
-  // 剩余块太少/太多都不足以做统计判断，只保留结构特征结论
+  // 剩餘塊太少/太多都不足以做統計判斷，只保留結構特徵結論
   if (candidates.length < 3 || candidates.length > maxProbeBlocks) {
     return finishWithoutProbe();
   }
@@ -630,11 +630,11 @@ async function computeStrippedByMediaProfile(
   const concurrency = options.concurrency ?? PROFILE_PROBE_CONCURRENCY;
   const deadline = Date.now() + (options.budgetMs ?? PROFILE_PROBE_BUDGET_MS);
   /**
-   * 探测一个块的编码参数。
+   * 探測一個塊的編碼引數。
    *
-   * 按顺序试块内前 `PROBE_SEGMENTS_PER_BLOCK` 个分片：首分片 404 / 读不到头时
-   * 换下一个再试（同块同编码，判定结论不变）。每次尝试都重新检查时间预算，
-   * 超预算立刻放弃，不会为了重试把播放列表解析拖住。
+   * 按順序試塊內前 `PROBE_SEGMENTS_PER_BLOCK` 個分片：首分片 404 / 讀不到頭時
+   * 換下一個再試（同塊同編碼，判定結論不變）。每次嘗試都重新檢查時間預算，
+   * 超預算立刻放棄，不會為了重試把播放列表解析拖住。
    */
   const probeBlock = async (block: BlockStats) => {
     const targets = block.uris
@@ -645,7 +645,7 @@ async function computeStrippedByMediaProfile(
       );
     for (const target of targets) {
       const remaining = deadline - Date.now();
-      // 已经超预算：不再发起新请求，也不等它
+      // 已經超預算：不再發起新請求，也不等它
       if (remaining <= 0) return null;
       const profile = await withDeadline(
         probe(target).catch(() => null),
@@ -657,8 +657,8 @@ async function computeStrippedByMediaProfile(
   };
 
   /**
-   * 先探一小批再决定要不要铺开：反盗链 / 无 CORS 的源每次探测都会失败，
-   * 前几个全空就没必要再发几十个注定失败的请求（浏览器控制台会刷一屏报错）。
+   * 先探一小批再決定要不要鋪開：反盜鏈 / 無 CORS 的源每次探測都會失敗，
+   * 前幾個全空就沒必要再發幾十個註定失敗的請求（瀏覽器控制檯會刷一屏報錯）。
    */
   const warmup = candidates.slice(0, PROFILE_WARMUP_BLOCKS);
   const warmupEntries = await mapWithConcurrency(
@@ -667,7 +667,7 @@ async function computeStrippedByMediaProfile(
     probeBlock
   );
   if (warmupEntries.every((entry) => entry === null)) {
-    return finishWithoutProbe('分片媒体参数不可读');
+    return finishWithoutProbe('分片媒體引數不可讀');
   }
   const restEntries =
     candidates.length > PROFILE_WARMUP_BLOCKS
@@ -680,18 +680,18 @@ async function computeStrippedByMediaProfile(
   const entries = [...warmupEntries, ...restEntries];
 
   /**
-   * 样本覆盖率守卫。
+   * 樣本覆蓋率守衛。
    *
-   * `resolveDominantProfile` 只统计「真正读到参数」的块，探测挂起或失败的块
-   * 不参与投票。如果只成功了三五个块，就可能出现「两个广告块 + 一个正文块」
-   * 这样的畸形样本，把广告认成正文、反手删掉正文。因此要求至少一半的块
-   * 读到参数（且不少于 3 个），否则这轮不做任何删除。
+   * `resolveDominantProfile` 只統計「真正讀到引數」的塊，探測掛起或失敗的塊
+   * 不參與投票。如果只成功了三五個塊，就可能出現「兩個廣告塊 + 一個正文塊」
+   * 這樣的畸形樣本，把廣告認成正文、反手刪掉正文。因此要求至少一半的塊
+   * 讀到引數（且不少於 3 個），否則這輪不做任何刪除。
    */
   const probedCount = entries.filter((entry) => entry !== null).length;
   const minSamples = Math.max(3, Math.ceil(candidates.length * 0.5));
   if (probedCount < minSamples) {
     return finishWithoutProbe(
-      `媒体参数样本不足（${probedCount}/${candidates.length}）`
+      `媒體引數樣本不足（${probedCount}/${candidates.length}）`
     );
   }
 
@@ -703,7 +703,7 @@ async function computeStrippedByMediaProfile(
     options.minDominantRatio ?? MIN_DOMINANT_RATIO
   );
   if (!dominant) {
-    return finishWithoutProbe('媒体参数样本不足');
+    return finishWithoutProbe('媒體引數樣本不足');
   }
 
   const dominantKey = mediaProfileKey(dominant.profile);
@@ -711,13 +711,13 @@ async function computeStrippedByMediaProfile(
   const adProfiles = new Set<string>();
   entries.forEach((entry) => {
     if (!entry) return;
-    // 宽高相同但帧率不同（正文 25fps / 广告 30fps）同样算另一套编码
+    // 寬高相同但幀率不同（正文 25fps / 廣告 30fps）同樣算另一套編碼
     if (sameMediaProfile(entry.profile, dominant.profile)) return;
     profileBlocks.add(entry.block.id);
     adProfiles.add(mediaProfileKey(entry.profile));
   });
 
-  // 两套规则的结论取并集：结构特征命中 + 媒体参数命中
+  // 兩套規則的結論取並集：結構特徵命中 + 媒體引數命中
   const adBlocks = new Set<number>(structural);
   profileBlocks.forEach((id) => adBlocks.add(id));
 
@@ -732,10 +732,10 @@ async function computeStrippedByMediaProfile(
       ? 'profile'
       : 'structural';
   const details: string[] = [];
-  if (structural.size > 0) details.push(`结构特征 ${structural.size} 块`);
+  if (structural.size > 0) details.push(`結構特徵 ${structural.size} 塊`);
   if (profileBlocks.size > 0) {
     details.push(
-      `正文 ${dominantKey}，广告 ${Array.from(adProfiles).join(' / ')}`
+      `正文 ${dominantKey}，廣告 ${Array.from(adProfiles).join(' / ')}`
     );
   }
 

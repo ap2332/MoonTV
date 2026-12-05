@@ -27,7 +27,7 @@ async function flush(): Promise<void> {
   for (let i = 0; i < 100; i += 1) await Promise.resolve();
 }
 
-describe('进度跳转后的缓存调度', () => {
+describe('進度跳轉後的快取排程', () => {
   let records: SegmentMeta[];
   let prefetcher: VideoPrefetcher;
   let updates: PrefetchStats[];
@@ -71,7 +71,7 @@ describe('进度跳转后的缓存调度', () => {
     Reflect.deleteProperty(global, 'caches');
   });
 
-  it('停止旧请求，从新落点下载；保留总片段数并只累计实际缓存时长', async () => {
+  it('停止舊請求，從新落點下載；保留總片段數並只累計實際快取時長', async () => {
     let oldSignal: AbortSignal | undefined;
     global.fetch = jest.fn((url, init) => {
       if (String(url).endsWith('/1.ts')) {
@@ -108,7 +108,7 @@ describe('进度跳转后的缓存调度', () => {
     ]);
   });
 
-  it('返回已缓存的位置时跳过本地片段，不重复下载', async () => {
+  it('返回已快取的位置時跳過本地片段，不重複下載', async () => {
     records.push({
       key: 'https://cdn.test/9.ts', episodeKey: options.episodeKey,
       index: 10, bytes: 8, costMs: 1, lastAccess: 0,
@@ -122,8 +122,8 @@ describe('进度跳转后的缓存调度', () => {
   });
 });
 
-describe('缓存时间段合并', () => {
-  it('合并乱序的连续片段和重叠时间，不跨越未缓存间隙', () => {
+describe('快取時間段合併', () => {
+  it('合併亂序的連續片段和重疊時間，不跨越未快取間隙', () => {
     expect(mergeCachedTimeRanges([
       { index: 3, startTime: 20, endTime: 30 },
       { index: 1, startTime: 0, endTime: 10 },

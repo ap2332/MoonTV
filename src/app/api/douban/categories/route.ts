@@ -25,38 +25,38 @@ export const runtime = 'edge';
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
 
-  // 获取参数
+  // 獲取引數
   const kind = searchParams.get('kind') || 'movie';
   const category = searchParams.get('category');
   const type = searchParams.get('type');
   const pageLimit = parseInt(searchParams.get('limit') || '20');
   const pageStart = parseInt(searchParams.get('start') || '0');
 
-  // 验证参数
+  // 驗證引數
   if (!kind || !category || !type) {
     return NextResponse.json(
-      { error: '缺少必要参数: kind 或 category 或 type' },
+      { error: '缺少必要引數: kind 或 category 或 type' },
       { status: 400 }
     );
   }
 
   if (!['tv', 'movie'].includes(kind)) {
     return NextResponse.json(
-      { error: 'kind 参数必须是 tv 或 movie' },
+      { error: 'kind 引數必須是 tv 或 movie' },
       { status: 400 }
     );
   }
 
   if (pageLimit < 1 || pageLimit > 100) {
     return NextResponse.json(
-      { error: 'pageSize 必须在 1-100 之间' },
+      { error: 'pageSize 必須在 1-100 之間' },
       { status: 400 }
     );
   }
 
   if (pageStart < 0) {
     return NextResponse.json(
-      { error: 'pageStart 不能小于 0' },
+      { error: 'pageStart 不能小於 0' },
       { status: 400 }
     );
   }
@@ -64,10 +64,10 @@ export async function GET(request: Request) {
   const target = `https://m.douban.com/rexxar/api/v2/subject/recent_hot/${kind}?start=${pageStart}&limit=${pageLimit}&category=${category}&type=${type}`;
 
   try {
-    // 调用豆瓣 API
+    // 呼叫豆瓣 API
     const doubanData = await fetchDoubanData<DoubanCategoryApiResponse>(target);
 
-    // 转换数据格式
+    // 轉換資料格式
     const list: DoubanItem[] = doubanData.items.map((item) => ({
       id: item.id,
       title: item.title,
@@ -78,7 +78,7 @@ export async function GET(request: Request) {
 
     const response: DoubanResult = {
       code: 200,
-      message: '获取成功',
+      message: '獲取成功',
       list: list,
     };
 
@@ -93,7 +93,7 @@ export async function GET(request: Request) {
     });
   } catch (error) {
     return NextResponse.json(
-      { error: '获取豆瓣数据失败', details: (error as Error).message },
+      { error: '獲取豆瓣資料失敗', details: (error as Error).message },
       { status: 500 }
     );
   }

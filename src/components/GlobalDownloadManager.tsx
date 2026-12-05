@@ -5,14 +5,14 @@ import { memo, useEffect, useState } from 'react';
 import DownloadManager from './DownloadManager';
 
 /**
- * 全局下载管理器组件
- * 在根布局中渲染一次，被所有导航栏组件共享
- * 通过自定义事件进行通信
+ * 全域性下載管理器元件
+ * 在根佈局中渲染一次，被所有導航欄元件共享
+ * 透過自定義事件進行通訊
  */
 const GlobalDownloadManager = () => {
   const [showDownloadManager, setShowDownloadManager] = useState(false);
 
-  // 监听显示下载管理器的事件（从 TopNav 或 MobileHeader 触发）
+  // 監聽顯示下載管理器的事件（從 TopNav 或 MobileHeader 觸發）
   useEffect(() => {
     const handleShowEvent = () => setShowDownloadManager(true);
     
@@ -35,5 +35,5 @@ const GlobalDownloadManager = () => {
   );
 };
 
-// 使用 React.memo 优化
+// 使用 React.memo 最佳化
 export default memo(GlobalDownloadManager);

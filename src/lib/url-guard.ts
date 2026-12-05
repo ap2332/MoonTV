@@ -1,34 +1,34 @@
 /**
- * 外部媒体地址安全校验。
+ * 外部媒體地址安全校驗。
  *
- * `/api/m3u8` 是一个把用户传入的 URL 直接回源的代理接口，若不校验就等于开放
- * SSRF 通道（`?url=http://169.254.169.254/...` 可直取云元数据）。这里做三层防护：
+ * `/api/m3u8` 是一個把使用者傳入的 URL 直接回源的代理介面，若不校驗就等於開放
+ * SSRF 通道（`?url=http://169.254.169.254/...` 可直取雲後設資料）。這裡做三層防護：
  *
- *  1. 协议白名单：仅允许 http / https
- *  2. 内网网段黑名单：loopback / 私有段 / 链路本地 / 云元数据地址
- *  3. 可选主机白名单：通过环境变量 `M3U8_PROXY_ALLOW_HOSTS` 配置（逗号分隔，
- *     支持 `*.example.com` 通配）。未配置时不做主机限制，保持向后兼容。
+ *  1. 協議白名單：僅允許 http / https
+ *  2. 內網網段黑名單：loopback / 私有段 / 鏈路本地 / 雲後設資料地址
+ *  3. 可選主機白名單：透過環境變數 `M3U8_PROXY_ALLOW_HOSTS` 設定（逗號分隔，
+ *     支援 `*.example.com` 通配）。未設定時不做主機限制，保持向後相容。
  *
- * 纯函数、无运行时依赖，可用于 edge runtime。
+ * 純函式、無執行時依賴，可用於 edge runtime。
  */
 
-/** loopback / 私有 / 链路本地 / 保留网段 */
+/** loopback / 私有 / 鏈路本地 / 保留網段 */
 const PRIVATE_HOST_PATTERNS: RegExp[] = [
   /^localhost$/i,
   /^0\.0\.0\.0$/,
   /^127\./,
   /^10\./,
   /^192\.168\./,
-  /^169\.254\./, // 含 169.254.169.254 云元数据地址
+  /^169\.254\./, // 含 169.254.169.254 雲後設資料地址
   /^172\.(1[6-9]|2\d|3[01])\./,
-  /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./, // 运营商级 NAT (100.64/10)
+  /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./, // 運營商級 NAT (100.64/10)
   /^::1$/,
   /^fc00:/i,
   /^fe80:/i,
   /^\[::1\]$/,
 ];
 
-/** 十进制 / 十六进制混淆写法（如 2130706433 表示 127.0.0.1） */
+/** 十進位制 / 十六進位制混淆寫法（如 2130706433 表示 127.0.0.1） */
 function isDecimalIpv4(hostname: string): boolean {
   return /^\d{1,10}$/.test(hostname);
 }
@@ -66,7 +66,7 @@ function matchesAllowList(hostname: string, allowHosts: string[]): boolean {
   const host = hostname.toLowerCase();
   return allowHosts.some((pattern) => {
     if (pattern.startsWith('*.')) {
-      const suffix = pattern.slice(1); // 保留前导点，避免 evil-example.com 误判
+      const suffix = pattern.slice(1); // 保留前導點，避免 evil-example.com 誤判
       return host.endsWith(suffix);
     }
     return host === pattern;
@@ -79,20 +79,20 @@ export interface UrlGuardResult {
 }
 
 /**
- * 校验一个待代理的媒体地址是否允许访问。
+ * 校驗一個待代理的媒體地址是否允許存取。
  *
- * @param raw 用户传入的原始地址
- * @param extraAllowHosts 额外允许的主机（如从站点配置读取的源站域名）
+ * @param raw 使用者傳入的原始地址
+ * @param extraAllowHosts 額外允許的主機（如從站點設定讀取的源站域名）
  */
 export function validateMediaUrl(
   raw: unknown,
   extraAllowHosts?: Iterable<string>
 ): UrlGuardResult {
   if (typeof raw !== 'string' || raw.length === 0) {
-    return { ok: false, reason: '缺少 URL 参数' };
+    return { ok: false, reason: '缺少 URL 引數' };
   }
   if (raw.length > 4096) {
-    return { ok: false, reason: 'URL 过长' };
+    return { ok: false, reason: 'URL 過長' };
   }
 
   let parsed: URL;
@@ -103,15 +103,15 @@ export function validateMediaUrl(
   }
 
   if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-    return { ok: false, reason: '仅支持 http/https 协议' };
+    return { ok: false, reason: '僅支援 http/https 協議' };
   }
 
   if (parsed.username || parsed.password) {
-    return { ok: false, reason: '不允许 URL 包含认证信息' };
+    return { ok: false, reason: '不允許 URL 包含認證資訊' };
   }
 
   if (isBlockedHost(parsed.hostname)) {
-    return { ok: false, reason: '不允许访问该地址' };
+    return { ok: false, reason: '不允許存取該地址' };
   }
 
   const allowHosts = readAllowHosts();
@@ -124,7 +124,7 @@ export function validateMediaUrl(
     effectiveAllow.length > 0 &&
     !matchesAllowList(parsed.hostname, effectiveAllow)
   ) {
-    return { ok: false, reason: '该域名不在允许列表中' };
+    return { ok: false, reason: '該域名不在允許列表中' };
   }
 
   return { ok: true };

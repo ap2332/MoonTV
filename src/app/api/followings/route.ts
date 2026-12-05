@@ -12,9 +12,9 @@ export const runtime = 'edge';
 /**
  * GET /api/followings
  *
- * 支持两种调用方式：
- * 1. 不带 query，返回全部追更列表（Record<string, Following>）。
- * 2. 带 key=source+id，返回单条追更（Following | null）。
+ * 支援兩種呼叫方式：
+ * 1. 不帶 query，返回全部追蹤列表（Record<string, Following>）。
+ * 2. 帶 key=source+id，返回單條追蹤（Following | null）。
  */
 export async function GET(request: NextRequest) {
   try {
@@ -29,7 +29,7 @@ export async function GET(request: NextRequest) {
         (u) => u.username === authInfo.username
       );
       if (user && user.banned) {
-        return NextResponse.json({ error: '用户已被封禁' }, { status: 401 });
+        return NextResponse.json({ error: '使用者已被封禁' }, { status: 401 });
       }
     }
 
@@ -51,7 +51,7 @@ export async function GET(request: NextRequest) {
     const followings = await db.getAllFollowings(authInfo.username);
     return NextResponse.json(followings, { status: 200 });
   } catch (err) {
-    console.error('获取追更失败', err);
+    console.error('獲取追蹤失敗', err);
     return NextResponse.json(
       { error: 'Internal Server Error' },
       { status: 500 }
@@ -76,7 +76,7 @@ export async function POST(request: NextRequest) {
         (u) => u.username === authInfo.username
       );
       if (user && user.banned) {
-        return NextResponse.json({ error: '用户已被封禁' }, { status: 401 });
+        return NextResponse.json({ error: '使用者已被封禁' }, { status: 401 });
       }
     }
 
@@ -114,7 +114,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ success: true }, { status: 200 });
   } catch (err) {
-    console.error('保存追更失败', err);
+    console.error('儲存追蹤失敗', err);
     return NextResponse.json(
       { error: 'Internal Server Error' },
       { status: 500 }
@@ -125,8 +125,8 @@ export async function POST(request: NextRequest) {
 /**
  * DELETE /api/followings
  *
- * 1. 不带 query -> 清空全部追更
- * 2. 带 key=source+id -> 删除单条追更
+ * 1. 不帶 query -> 清除全部追蹤
+ * 2. 帶 key=source+id -> 刪除單條追蹤
  */
 export async function DELETE(request: NextRequest) {
   try {
@@ -141,7 +141,7 @@ export async function DELETE(request: NextRequest) {
         (u) => u.username === authInfo.username
       );
       if (user && user.banned) {
-        return NextResponse.json({ error: '用户已被封禁' }, { status: 401 });
+        return NextResponse.json({ error: '使用者已被封禁' }, { status: 401 });
       }
     }
 
@@ -170,7 +170,7 @@ export async function DELETE(request: NextRequest) {
 
     return NextResponse.json({ success: true }, { status: 200 });
   } catch (err) {
-    console.error('删除追更失败', err);
+    console.error('刪除追蹤失敗', err);
     return NextResponse.json(
       { error: 'Internal Server Error' },
       { status: 500 }

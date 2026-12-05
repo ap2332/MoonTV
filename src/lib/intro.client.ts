@@ -6,15 +6,15 @@ import { getDoubanIntro } from './douban.client';
 import { getVideoDesc } from './video-detail.client';
 
 export interface IntroTarget {
-  /** Bangumi 条目 ID（每日放送） */
+  /** Bangumi 條目 ID（每日播出） */
   bangumiId?: number;
-  /** 豆瓣条目 ID */
+  /** 豆瓣條目 ID */
   doubanId?: number;
-  /** 播放源 key（播放记录 / 收藏 / 搜索） */
+  /** 播放源 key（播放紀錄 / 收藏 / 搜尋） */
   source?: string;
-  /** 播放源条目 ID */
+  /** 播放源條目 ID */
   id?: string;
-  /** 播放源标题，用于按标题搜索简介 */
+  /** 播放源標題，用於按標題搜尋簡介 */
   title: string;
 }
 
@@ -32,7 +32,7 @@ async function loadIntro(target: IntroTarget): Promise<string> {
         return intro;
       }
     } catch (error) {
-      // 没有播放源可回退时把错误抛给调用方，避免把失败缓存成空简介
+      // 沒有播放源可回退時把錯誤拋給呼叫方，避免把失敗快取成空簡介
       if (!source || !id) {
         throw error;
       }
@@ -53,9 +53,9 @@ function introKey(target: IntroTarget): string {
 }
 
 /**
- * 统一获取卡片简介。
- * - 每日放送 → Bangumi
- * - 有豆瓣 ID → 豆瓣（失败或无简介时回退播放源）
- * - 其他 → 播放源搜索结果
+ * 統一獲取卡片簡介。
+ * - 每日播出 → Bangumi
+ * - 有豆瓣 ID → 豆瓣（失敗或無簡介時回退播放源）
+ * - 其他 → 播放源搜尋結果
  */
 export const getIntro = memoizeAsync(introKey, loadIntro);

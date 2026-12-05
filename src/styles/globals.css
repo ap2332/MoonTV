@@ -117,7 +117,7 @@
   }
 }
 
-/* 播放器内顶栏：和底部控制栏同步显隐，锁屏时一并藏起 */
+/* 播放器內頂欄：和底部控制欄同步顯隱，鎖屏時一併藏起 */
 .art-video-player .moontv-play-header {
   transition: opacity 0.2s ease, visibility 0.2s ease;
 }
@@ -130,7 +130,7 @@
   pointer-events: none !important;
 }
 
-/* 全屏时 fixed 会相对播放器（或被 transform 限制），改成铺满播放器本身 */
+/* 全螢幕時 fixed 會相對播放器（或被 transform 限制），改成鋪滿播放器本身 */
 .art-video-player:fullscreen .moontv-player-modal > div,
 .art-video-player:-webkit-full-screen .moontv-player-modal > div,
 .art-video-player.art-fullscreen-web .moontv-player-modal > div,

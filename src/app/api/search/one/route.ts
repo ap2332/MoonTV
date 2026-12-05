@@ -9,10 +9,10 @@ import { yellowWords } from '@/lib/yellow';
 
 export const runtime = 'edge';
 
-// OrionTV 兼容接口（JSON 非流式）
+// OrionTV 相容介面（JSON 非流式）
 export async function GET(request: NextRequest) {
 
-  // 检查是否为本地存储模式
+  // 檢查是否為本地儲存模式
   const storageType = process.env.NEXT_PUBLIC_STORAGE_TYPE || 'localstorage';
   const isLocalStorage = storageType === 'localstorage';
 
@@ -33,7 +33,7 @@ export async function GET(request: NextRequest) {
   if (!query || !resourceId) {
     const cacheTime = await getCacheTime();
     return NextResponse.json(
-      { result: null, error: '缺少必要参数: q 或 resourceId' },
+      { result: null, error: '缺少必要引數: q 或 resourceId' },
       {
         headers: {
           'Cache-Control': `public, max-age=${cacheTime}, s-maxage=${cacheTime}`,
@@ -53,14 +53,14 @@ export async function GET(request: NextRequest) {
     if (!targetSite) {
       return NextResponse.json(
         {
-          error: `未找到指定的视频源: ${resourceId}`,
+          error: `未找到指定的影片源: ${resourceId}`,
           result: null,
         },
         { status: 404 }
       );
     }
 
-    // 聚合搜索（使用流式实现做非流式聚合）
+    // 聚合搜尋（使用流式實現做非流式聚合）
     const allResults: SearchResult[] = [];
     for await (const batch of searchFromApiStream(
       targetSite,
@@ -87,7 +87,7 @@ export async function GET(request: NextRequest) {
     if (result.length === 0) {
       return NextResponse.json(
         {
-          error: '未找到结果',
+          error: '未找到結果',
           result: null,
         },
         { status: 404 }
@@ -108,7 +108,7 @@ export async function GET(request: NextRequest) {
   } catch (error) {
     return NextResponse.json(
       {
-        error: '搜索失败',
+        error: '搜尋失敗',
         result: null,
       },
       { status: 500 }

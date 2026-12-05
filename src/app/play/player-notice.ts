@@ -1,31 +1,31 @@
 /**
- * 播放器右上角的堆叠式文字提示：新提示在最上方，到期逐条移除。
- * 数量超过上限时进入待显示队列，腾出槽位后按入队顺序补位展示。
- * 位置与样式见 globals.css 的 `.moontv-notice-stack`。
+ * 播放器右上角的堆疊式文字提示：新提示在最上方，到期逐條移除。
+ * 數量超過上限時進入待顯示佇列，騰出槽位後按入隊順序補位展示。
+ * 位置與樣式見 globals.css 的 `.moontv-notice-stack`。
  */
 
 const STACK_CLASS = 'moontv-notice-stack';
 const ITEM_CLASS = 'moontv-notice-item';
 
-/** 同时最多展示的提示条数，避免遮挡画面 */
+/** 同時最多展示的提示條數，避免遮擋畫面 */
 const MAX_VISIBLE_ITEMS = 4;
 
-/** 待显示队列长度上限，超出时丢弃最早的排队项，避免长时间播放时无限堆积 */
+/** 待顯示佇列長度上限，超出時丟棄最早的排隊項，避免長時間播放時無限堆積 */
 const MAX_QUEUED_ITEMS = 20;
 
-/** 默认停留时间（毫秒） */
+/** 預設停留時間（毫秒） */
 export const PLAYER_NOTICE_DEFAULT_DURATION_MS = 4000;
 
-/** 只需要播放器模板与内置 notice：结构化类型，兼容 Artplayer 与测试 mock */
+/** 只需要播放器模板與內建 notice：結構化型別，相容 Artplayer 與測試 mock */
 export interface PlayerNoticeTarget {
   template?: { $player?: unknown };
   notice?: { show?: string };
 }
 
 export interface PlayerNoticeOptions {
-  /** 去重键：同键只更新文字并重新计时，不新增条目 */
+  /** 去重鍵：同鍵只更新文字並重新計時，不新增條目 */
   key?: string;
-  /** 停留毫秒数；`<= 0` 表示常驻 */
+  /** 停留毫秒數；`<= 0` 表示常駐 */
   durationMs?: number;
 }
 
@@ -38,7 +38,7 @@ interface QueuedNotice {
   durationMs: number;
 }
 
-/** 每个播放器（提示栈）一条独立队列；栈元素被销毁后由 WeakMap 自动回收 */
+/** 每個播放器（提示棧）一條獨立佇列；棧元素被銷燬後由 WeakMap 自動回收 */
 const pendingQueues = new WeakMap<HTMLElement, QueuedNotice[]>();
 
 function getPlayerElement(
@@ -80,13 +80,13 @@ function clearTimer(item: NoticeItem): void {
   }
 }
 
-/** 仅从 DOM 摘除条目，不触发补位（清空类操作使用） */
+/** 僅從 DOM 摘除條目，不觸發補位（清除類操作使用） */
 function detachItem(item: NoticeItem): void {
   clearTimer(item);
   item.remove();
 }
 
-/** 把一条提示渲染到栈末尾并开始计时 */
+/** 把一條提示渲染到棧末尾並開始計時 */
 function renderItem(stack: HTMLElement, notice: QueuedNotice): void {
   const item = document.createElement('div') as NoticeItem;
   item.className = ITEM_CLASS;
@@ -96,7 +96,7 @@ function renderItem(stack: HTMLElement, notice: QueuedNotice): void {
   scheduleRemoval(item, stack, notice.durationMs);
 }
 
-/** 栈内腾出空位后，按入队顺序补足到上限 */
+/** 棧內騰出空位後，按入隊順序補足到上限 */
 function drainQueue(stack: HTMLElement): void {
   const queue = pendingQueues.get(stack);
   if (!queue || queue.length === 0) return;
@@ -126,7 +126,7 @@ function scheduleRemoval(
   );
 }
 
-/** 追加一条提示；模板未就绪时退回内置 notice */
+/** 追加一條提示；模板未就緒時退回內建 notice */
 export function pushPlayerNotice(
   art: PlayerNoticeTarget | null | undefined,
   text: string,
@@ -140,7 +140,7 @@ export function pushPlayerNotice(
     try {
       if (art?.notice) art.notice.show = message;
     } catch {
-      // ArtPlayer 可能已销毁
+      // ArtPlayer 可能已銷燬
     }
     return;
   }
@@ -149,7 +149,7 @@ export function pushPlayerNotice(
   const queue = getQueue(stack);
 
   if (key) {
-    // 已上屏：只更新文字并续期，位置不变
+    // 已上屏：只更新文字並續期，位置不變
     const shown = Array.from(stack.children).find(
       (child) => (child as HTMLElement).dataset.noticeKey === key
     ) as NoticeItem | undefined;
@@ -159,7 +159,7 @@ export function pushPlayerNotice(
       return;
     }
 
-    // 已在队列中等待：同样只更新，不重复排队
+    // 已在佇列中等待：同樣只更新，不重複排隊
     const queued = queue.find((notice) => notice.key === key);
     if (queued) {
       queued.message = message;
@@ -181,7 +181,7 @@ export function pushPlayerNotice(
   }
 }
 
-/** 不传 key 清空全部（含排队项）；传 key 只移除同类提示 */
+/** 不傳 key 清除全部（含排隊項）；傳 key 只移除同類提示 */
 export function clearPlayerNotices(
   art: PlayerNoticeTarget | null | undefined,
   key?: string
@@ -191,7 +191,7 @@ export function clearPlayerNotices(
 
   const queue = pendingQueues.get(stack);
 
-  // 先处理队列，避免移除条目时触发补位把待清空的提示又放回栈里
+  // 先處理佇列，避免移除條目時觸發補位把待清除的提示又放回棧裡
   if (queue) {
     if (key === undefined) {
       queue.length = 0;
@@ -209,6 +209,6 @@ export function clearPlayerNotices(
     }
   });
 
-  // 全部清空是"重置"语义，不补位；按键清除后空位应交还给排队提示
+  // 全部清除是"重置"語義，不補位；按鍵清除後空位應交還給排隊提示
   if (key !== undefined) drainQueue(stack);
 }

@@ -30,16 +30,16 @@ function parseChangelog(content) {
         added: [],
         changed: [],
         fixed: [],
-        content: [], // 用于存储原始内容，当没有分类时使用
+        content: [], // 用於儲存原始內容，當沒有分類時使用
       };
       currentSection = null;
       inVersionContent = true;
       continue;
     }
 
-    // 如果遇到下一个版本或到达文件末尾，停止处理当前版本
+    // 如果遇到下一個版本或到達檔案末尾，停止處理當前版本
     if (inVersionContent && currentVersion) {
-      // 匹配章节标题
+      // 匹配章節標題
       if (trimmedLine === '### Added') {
         currentSection = 'added';
         continue;
@@ -51,7 +51,7 @@ function parseChangelog(content) {
         continue;
       }
 
-      // 匹配条目: - 内容
+      // 匹配條目: - 內容
       if (trimmedLine.startsWith('- ') && currentSection) {
         const entry = trimmedLine.substring(2);
         currentVersion[currentSection].push(entry);
@@ -65,12 +65,12 @@ function parseChangelog(content) {
     }
   }
 
-  // 添加最后一个版本
+  // 新增最後一個版本
   if (currentVersion) {
     versions.push(currentVersion);
   }
 
-  // 后处理：如果某个版本没有分类内容，但有 content，则将 content 放到 changed 中
+  // 後處理：如果某個版本沒有分類內容，但有 content，則將 content 放到 changed 中
   versions.forEach((version) => {
     const hasCategories =
       version.added.length > 0 ||
@@ -79,20 +79,20 @@ function parseChangelog(content) {
     if (!hasCategories && version.content.length > 0) {
       version.changed = version.content;
     }
-    // 清理 content 字段
+    // 清理 content 欄位
     delete version.content;
   });
 
   return { versions };
 }
 
-// 生成单引号字符串字面量，转义反斜杠与单引号，避免生成非法 TypeScript
+// 生成單引號字串字面量，轉義反斜槓與單引號，避免生成非法 TypeScript
 function toTsStringLiteral(value) {
   return `'${value.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
 }
 
-// 按 Prettier 的默认风格输出数组内容（6 空格缩进 + 尾逗号），
-// 保证生成结果与 lint-staged 格式化后的内容完全一致
+// 按 Prettier 的預設風格輸出陣列內容（6 空格縮排 + 尾逗號），
+// 保證生成結果與 lint-staged 格式化後的內容完全一致
 function formatEntries(entries, emptyComment) {
   if (entries.length === 0) {
     return `      ${emptyComment}`;
@@ -110,20 +110,20 @@ function generateTypeScript(changelogData) {
     version: '${version.version}',
     date: '${version.date}',
     added: [
-${formatEntries(version.added, '// 无新增内容')}
+${formatEntries(version.added, '// 無新增內容')}
     ],
     changed: [
-${formatEntries(version.changed, '// 无变更内容')}
+${formatEntries(version.changed, '// 無變更內容')}
     ],
     fixed: [
-${formatEntries(version.fixed, '// 无修复内容')}
+${formatEntries(version.fixed, '// 無修復內容')}
     ]
   }`;
     })
     .join(',\n');
 
-  return `// 此文件由 scripts/convert-changelog.js 自动生成
-// 请勿手动编辑
+  return `// 此檔案由 scripts/convert-changelog.js 自動生成
+// 請勿手動編輯
 
 export interface ChangelogEntry {
   version: string;
@@ -169,7 +169,7 @@ function updateVersionFile(version) {
     console.log(`✅ 已更新 VERSION.txt: ${version}`);
     return true;
   } catch (error) {
-    console.error(`❌ 无法更新 VERSION.txt:`, error.message);
+    console.error(`❌ 無法更新 VERSION.txt:`, error.message);
     process.exit(1);
   }
 }
@@ -184,7 +184,7 @@ function updateVersionTs(version) {
       process.exit(1);
     }
 
-    // 替换 CURRENT_VERSION 常量
+    // 替換 CURRENT_VERSION 常量
     const updatedContent = content.replace(
       CURRENT_VERSION_PATTERN,
       `const CURRENT_VERSION = '${version}';`
@@ -199,7 +199,7 @@ function updateVersionTs(version) {
     console.log(`✅ 已更新 version.ts: ${version}`);
     return true;
   } catch (error) {
-    console.error(`❌ 无法更新 version.ts:`, error.message);
+    console.error(`❌ 無法更新 version.ts:`, error.message);
     process.exit(1);
   }
 }
@@ -214,7 +214,7 @@ function verifyVersionFiles(latestVersion, expectedChangelogTs) {
     const actualVersion = fs.readFileSync(versionTxtPath, 'utf8').trim();
     if (actualVersion !== latestVersion) {
       problems.push(
-        `VERSION.txt 为 ${actualVersion}，CHANGELOG 最新版本为 ${latestVersion}`
+        `VERSION.txt 為 ${actualVersion}，CHANGELOG 最新版本為 ${latestVersion}`
       );
     }
   }
@@ -229,7 +229,7 @@ function verifyVersionFiles(latestVersion, expectedChangelogTs) {
       problems.push('src/lib/version.ts 中未找到 CURRENT_VERSION 常量');
     } else if (match[1] !== latestVersion) {
       problems.push(
-        `version.ts 中 CURRENT_VERSION 为 ${match[1]}，CHANGELOG 最新版本为 ${latestVersion}`
+        `version.ts 中 CURRENT_VERSION 為 ${match[1]}，CHANGELOG 最新版本為 ${latestVersion}`
       );
     }
   }
@@ -238,30 +238,30 @@ function verifyVersionFiles(latestVersion, expectedChangelogTs) {
   if (!fs.existsSync(outputPath)) {
     problems.push('src/lib/changelog.ts 不存在');
   } else if (fs.readFileSync(outputPath, 'utf8') !== expectedChangelogTs) {
-    problems.push('src/lib/changelog.ts 与 CHANGELOG 不同步');
+    problems.push('src/lib/changelog.ts 與 CHANGELOG 不同步');
   }
 
   if (problems.length > 0) {
-    console.error('❌ 版本文件不同步:');
+    console.error('❌ 版本檔案不同步:');
     problems.forEach((problem) => console.error(`   - ${problem}`));
     console.error(
-      '💡 请运行 `pnpm gen:version`（或 `node scripts/convert-changelog.js`）同步版本文件'
+      '💡 請執行 `pnpm gen:version`（或 `node scripts/convert-changelog.js`）同步版本檔案'
     );
     process.exit(1);
   }
 
-  console.log(`✅ 版本文件已同步: ${latestVersion}`);
+  console.log(`✅ 版本檔案已同步: ${latestVersion}`);
 }
 
-// 使用项目自身的 Prettier 配置格式化生成结果，
-// 避免与 lint-staged 的格式化步骤互相覆盖导致每次提交都产生大 diff
+// 使用專案自身的 Prettier 設定格式化生成結果，
+// 避免與 lint-staged 的格式化步驟互相覆蓋導致每次提交都產生大 diff
 async function formatWithPrettier(source, filePath) {
   let prettier;
   try {
     prettier = require('prettier');
   } catch (error) {
     console.error(
-      '❌ 未找到 prettier，无法格式化生成文件，请先安装依赖（pnpm install）'
+      '❌ 未找到 prettier，無法格式化生成檔案，請先安裝依賴（pnpm install）'
     );
     process.exit(1);
   }
@@ -270,12 +270,12 @@ async function formatWithPrettier(source, filePath) {
   const formatted = await prettier.format(source, {
     ...config,
     filepath: filePath,
-    // 仅从 .husky 搜索插件，避开 prettier-plugin-tailwindcss 的 ESM 兼容问题
+    // 僅從 .husky 搜尋外掛，避開 prettier-plugin-tailwindcss 的 ESM 相容問題
     pluginSearchDirs: [path.join(process.cwd(), '.husky')],
   });
 
   if (typeof formatted !== 'string') {
-    throw new Error('Prettier 未返回格式化后的字符串');
+    throw new Error('Prettier 未返回格式化後的字串');
   }
 
   return formatted;
@@ -290,10 +290,10 @@ async function main() {
     const changelogPath = path.join(process.cwd(), 'CHANGELOG');
     const outputPath = path.join(process.cwd(), 'src/lib/changelog.ts');
 
-    console.log('正在读取 CHANGELOG 文件...');
+    console.log('正在讀取 CHANGELOG 檔案...');
     const changelogContent = fs.readFileSync(changelogPath, 'utf-8');
 
-    console.log('正在解析 CHANGELOG 内容...');
+    console.log('正在解析 CHANGELOG 內容...');
     const changelogData = parseChangelog(changelogContent);
 
     if (changelogData.versions.length === 0) {
@@ -301,21 +301,21 @@ async function main() {
       process.exit(1);
     }
 
-    // 获取最新版本号（CHANGELOG中的第一个版本）
+    // 獲取最新版本號（CHANGELOG中的第一個版本）
     const latestVersion = changelogData.versions[0].version;
     console.log(`🔢 最新版本: ${latestVersion}`);
 
-    console.log('正在生成 TypeScript 文件...');
+    console.log('正在生成 TypeScript 檔案...');
     const tsContent = await formatWithPrettier(
       generateTypeScript(changelogData),
       outputPath
     );
 
     if (checkOnly) {
-      // 校验模式：只检查，不写入任何文件
+      // 校驗模式：只檢查，不寫入任何檔案
       verifyVersionFiles(latestVersion, tsContent);
     } else {
-      // 确保输出目录存在
+      // 確保輸出目錄存在
       const outputDir = path.dirname(outputPath);
       if (!fs.existsSync(outputDir)) {
         fs.mkdirSync(outputDir, { recursive: true });
@@ -332,32 +332,32 @@ async function main() {
       }
 
       if (skipVersion) {
-        console.log('⏭️  已跳过 VERSION.txt / version.ts 更新 (--no-version)');
+        console.log('⏭️  已跳過 VERSION.txt / version.ts 更新 (--no-version)');
       } else {
-        console.log('正在同步版本文件...');
+        console.log('正在同步版本檔案...');
         updateVersionFile(latestVersion);
         updateVersionTs(latestVersion);
-        // 写入后二次校验，避免更新逻辑失效却静默通过
+        // 寫入後二次校驗，避免更新邏輯失效卻靜默透過
         verifyVersionFiles(latestVersion, tsContent);
       }
     }
-    console.log(`📊 版本统计:`);
+    console.log(`📊 版本統計:`);
     changelogData.versions.forEach((version) => {
       console.log(
         `   ${version.version} (${version.date}): +${version.added.length} ~${version.changed.length} !${version.fixed.length}`
       );
     });
 
-    console.log('\n🎉 转换完成!');
+    console.log('\n🎉 轉換完成!');
   } catch (error) {
-    console.error('❌ 转换失败:', error);
+    console.error('❌ 轉換失敗:', error);
     process.exit(1);
   }
 }
 
 if (require.main === module) {
   main().catch((error) => {
-    console.error('❌ 转换失败:', error);
+    console.error('❌ 轉換失敗:', error);
     process.exit(1);
   });
 }

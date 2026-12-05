@@ -1,11 +1,11 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /**
- * 文件系统直写模式下的「保存文件夹」管理。
+ * 檔案系統直寫模式下的「儲存資料夾」管理。
  *
- * 批量下载时每集都需要一个写入流，但 `showSaveFilePicker` 每次调用都要求
- * 用户手势；排队/异步解析后的任务无法再次弹窗。这里改为只在用户点击时
- * `showDirectoryPicker` 选一次目录，之后所有任务通过目录句柄创建文件，
- * 从而保证批量任务真正统一使用「文件系统直写」模式。
+ * 批次下載時每集都需要一個寫入流，但 `showSaveFilePicker` 每次呼叫都要求
+ * 使用者手勢；排隊/非同步解析後的任務無法再次彈出視窗。這裡改為只在使用者點擊時
+ * `showDirectoryPicker` 選一次目錄，之後所有任務透過目錄控制代碼建立檔案，
+ * 從而保證批次任務真正統一使用「檔案系統直寫」模式。
  */
 
 import type { DirectoryHandleLike } from './stream-saver-fallback';
@@ -73,7 +73,7 @@ async function writeHandleToDb(handle: DirectoryHandleLike): Promise<void> {
   });
 }
 
-/** 当前浏览器是否支持选择保存文件夹（File System Access API） */
+/** 當前瀏覽器是否支援選擇儲存資料夾（File System Access API） */
 export function supportsDirectoryPicker(): boolean {
   return (
     typeof window !== 'undefined' &&
@@ -82,12 +82,12 @@ export function supportsDirectoryPicker(): boolean {
 }
 
 /**
- * 让用户选择保存文件夹。必须在用户手势（点击/change）中调用。
- * 选中的句柄会缓存在内存与 IndexedDB 中，批量任务共用同一个目录。
+ * 讓使用者選擇儲存資料夾。必須在使用者手勢（點擊/change）中呼叫。
+ * 選中的控制代碼會快取在記憶體與 IndexedDB 中，批次任務共用同一個目錄。
  */
 export async function pickDownloadDirectory(): Promise<DirectoryHandleLike> {
   if (!supportsDirectoryPicker()) {
-    throw new Error('当前浏览器不支持选择保存文件夹');
+    throw new Error('當前瀏覽器不支援選擇儲存資料夾');
   }
 
   const handle = (await (window as any).showDirectoryPicker({
@@ -105,7 +105,7 @@ export function getCachedDownloadDirectory(): DirectoryHandleLike | null {
   return cachedHandle;
 }
 
-/** 恢复上次选择的保存文件夹（不主动请求权限，避免无手势时被浏览器拒绝） */
+/** 恢復上次選擇的儲存資料夾（不主動請求許可權，避免無手勢時被瀏覽器拒絕） */
 export async function restoreDownloadDirectory(): Promise<DirectoryHandleLike | null> {
   if (cachedHandle) return cachedHandle;
 
@@ -115,11 +115,11 @@ export async function restoreDownloadDirectory(): Promise<DirectoryHandleLike | 
 }
 
 /**
- * 检查/申请保存文件夹的读写权限。
+ * 檢查/申請儲存資料夾的讀寫許可權。
  *
- * `request=true` 时会调用 `requestPermission`，需要用户手势；
- * 页面刷新后的自动恢复没有手势，此时返回 false，让任务保持暂停，
- * 等用户手动点击「继续」再申请权限即可。
+ * `request=true` 時會呼叫 `requestPermission`，需要使用者手勢；
+ * 頁面重新整理後的自動恢復沒有手勢，此時返回 false，讓任務保持暫停，
+ * 等使用者手動點擊「繼續」再申請許可權即可。
  */
 export async function ensureDirectoryPermission(
   handle: DirectoryHandleLike,
@@ -133,7 +133,7 @@ export async function ensureDirectoryPermission(
     if (!request) return false;
 
     // requestPermission 需要 transient user activation。
-    // 自动恢复阶段没有手势，直接返回 false，避免抛异常或静默换模式。
+    // 自動恢復階段沒有手勢，直接返回 false，避免拋異常或靜默換模式。
     const activation =
       typeof navigator !== 'undefined'
         ? (navigator as any).userActivation

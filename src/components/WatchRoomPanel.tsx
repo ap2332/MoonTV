@@ -36,7 +36,7 @@ import {
 } from '@/lib/watch-room/types';
 
 interface WatchRoomPanelProps {
-  /** usePlayEngine 里的 ArtPlayer 实例 ref（新增导出） */
+  /** usePlayEngine 裡的 ArtPlayer 例項 ref（新增匯出） */
   artPlayerRef: MutableRefObject<any>;
   videoTitle: string;
   currentSource: string;
@@ -44,15 +44,15 @@ interface WatchRoomPanelProps {
   currentEpisodeIndex: number;
   videoUrl: string;
   /**
-   * 紧凑模式：嵌入播放页右侧栏的「一起看」Tab 时使用。
-   * 去掉独立卡片外框与「收起」按钮，内容按窄栏单列纵向铺满。
+   * 緊湊模式：嵌入播放頁右側欄的「一起看」Tab 時使用。
+   * 去掉獨立卡片外框與「收起」按鈕，內容按窄欄單列縱向鋪滿。
    */
   compact?: boolean;
 }
 
 const ROOM_ID_PATTERN = /^[A-Z0-9]{6,7}$/;
 
-/** 轮询尚未挂载时的占位唤醒函数（函数体有返回值，不会触发 no-empty-function） */
+/** 輪詢尚未掛載時的佔位喚醒函式（函式體有返回值，不會觸發 no-empty-function） */
 const noopWake: () => void = () => undefined;
 
 function readRoomFromUrl(): string | null {
@@ -69,7 +69,7 @@ function writeRoomToUrl(id: string | null): void {
   window.history.replaceState(null, '', url.toString());
 }
 
-/** 不复用 @/lib/auth：该模块引用 next/server，避免被打进客户端 bundle */
+/** 不復用 @/lib/auth：該模組引用 next/server，避免被打進用戶端 bundle */
 function readUsername(): string {
   try {
     const raw = document.cookie
@@ -94,14 +94,14 @@ function displayName(): string {
   try {
     const saved = localStorage.getItem('moontv:watchroom:name');
     if (saved) return saved;
-    const generated = `观众${Math.random()
+    const generated = `觀眾${Math.random()
       .toString(36)
       .slice(2, 6)
       .toUpperCase()}`;
     localStorage.setItem('moontv:watchroom:name', generated);
     return generated;
   } catch {
-    return '观众';
+    return '觀眾';
   }
 }
 
@@ -116,7 +116,7 @@ function buildInviteUrl(room: WatchRoom): string {
   }
 }
 
-/** 气泡上的 HH:mm。用本地时区手动补零，避免 toLocaleTimeString 的 SSR 差异 */
+/** 氣泡上的 HH:mm。用本地時區手動補零，避免 toLocaleTimeString 的 SSR 差異 */
 function formatClock(timestamp: number): string {
   if (!Number.isFinite(timestamp) || timestamp <= 0) return '';
   const date = new Date(timestamp);
@@ -147,7 +147,7 @@ export default function WatchRoomPanel({
 }: WatchRoomPanelProps) {
   const [roomId, setRoomId] = useState<string | null>(null);
   const [room, setRoom] = useState<WatchRoom | null>(null);
-  /** 精确在线人数：大房间下名单被裁剪，人数单独维护 */
+  /** 精確線上人數：大房間下名單被裁剪，人數單獨維護 */
   const [memberCount, setMemberCount] = useState(0);
   const [events, setEvents] = useState<RoomEvent[]>([]);
   const [isHost, setIsHost] = useState(false);
@@ -160,18 +160,18 @@ export default function WatchRoomPanel({
   const [input, setInput] = useState('');
   const [joinCode, setJoinCode] = useState('');
   const [roomNameInput, setRoomNameInput] = useState('');
-  // 创建房间时的人数上限，留空 = 采用默认上限（20 人）
+  // 建立房間時的人數上限，留空 = 採用預設上限（20 人）
   const [capacityInput, setCapacityInput] = useState('');
   /**
-   * 账号已创建的持久观影室。只作展示，不自动激活：换影片进播放页时不再
-   * 把用户直接拉回自己的房间，需要用户主动点「加入我的观影室」。
+   * 賬號已建立的持久觀影室。只作展示，不自動啟用：換影片進播放頁時不再
+   * 把使用者直接拉回自己的房間，需要使用者主動點「加入我的觀影室」。
    */
   const [savedRoom, setSavedRoom] = useState<WatchRoom | null>(null);
   const [joiningSaved, setJoiningSaved] = useState(false);
-  /** 查询「我的观影室」的加载态与错误态：失败必须显式报错并允许手动重试 */
+  /** 查詢「我的觀影室」的載入態與錯誤態：失敗必須顯式報錯並允許手動重試 */
   const [savedRoomLoading, setSavedRoomLoading] = useState(false);
   const [savedRoomError, setSavedRoomError] = useState('');
-  /** 丢弃过期的 hasPersistentRoom 响应，避免卸载 / 快速切换时覆盖状态 */
+  /** 丟棄過期的 hasPersistentRoom 響應，避免解除安裝 / 快速切換時覆蓋狀態 */
   const savedRoomReqRef = useRef(0);
   const [errorText, setErrorText] = useState('');
   const [hint, setHint] = useState('');
@@ -184,22 +184,22 @@ export default function WatchRoomPanel({
 
   const memberIdRef = useRef('');
   /**
-   * 服务端在实例重启后会重新分配 memberId。把历次自己的 id 都记下来，
-   * 这样重连前的历史消息仍会被渲染在右侧，不会突然变成「别人的消息」。
+   * 服務端在例項重啟後會重新分配 memberId。把歷次自己的 id 都記下來，
+   * 這樣重連前的歷史訊息仍會被渲染在右側，不會突然變成「別人的訊息」。
    */
   const myIdsRef = useRef<Set<string>>(new Set());
   const sinceRef = useRef(0);
-  /** 客户端已持有的房间核心版本 / 人数，用于跳过无变化的心跳响应 */
+  /** 用戶端已持有的房間核心版本 / 人數，用於跳過無變化的心跳響應 */
   const revRef = useRef(-1);
   const countRef = useRef(-1);
-  /** 即使名单被裁剪，也能拿到自己的同步模式 */
+  /** 即使名單被裁剪，也能拿到自己的同步模式 */
   const mySyncModeRef = useRef<'auto' | 'manual' | null>(null);
-  /** 连续无新事件的轮询次数，用于非房主退避 */
+  /** 連續無新事件的輪詢次數，用於非房主退避 */
   const idlePollsRef = useRef(0);
-  /** 面板是否可见（侧栏 Tab 收起 / 标签页隐藏时暂停高频轮询） */
+  /** 面板是否可見（側欄 Tab 收起 / 標籤頁隱藏時暫停高頻輪詢） */
   const visibleRef = useRef(true);
   const rootRef = useRef<HTMLDivElement | null>(null);
-  /** 用户主动操作后立即唤醒一次轮询 */
+  /** 使用者主動操作後立即喚醒一次輪詢 */
   const wakeRef = useRef<() => void>(noopWake);
   const isHostRef = useRef(false);
   const roomIdRef = useRef<string | null>(null);
@@ -236,10 +236,10 @@ export default function WatchRoomPanel({
     [myId]
   );
 
-  /** 接收服务端快照后，把房主的播放状态静默应用到本地播放器 */
+  /** 接收服務端快照後，把房主的播放狀態靜默應用到本地播放器 */
   const applyRoomState = useCallback(
     (nextRoom: WatchRoom, host: boolean, forceApply = false) => {
-      if (host) return; // 房主是权威，绝不被自己的心跳回拉
+      if (host) return; // 房主是權威，絕不被自己的心跳回拉
       const syncMode = resolveMemberSyncMode(nextRoom);
       if (syncMode === 'manual' && !forceApply) return;
 
@@ -249,7 +249,7 @@ export default function WatchRoomPanel({
 
       const force = forceApply || !alignedRef.current;
       const video = art.video as HTMLVideoElement | undefined;
-      // 缓冲中先别 seek，避免拖到未加载位置反复卡顿
+      // 緩衝中先別 seek，避免拖到未載入位置反覆卡頓
       if (!force && video && video.readyState < 2) return;
       alignedRef.current = true;
 
@@ -266,7 +266,7 @@ export default function WatchRoomPanel({
             const result = art.play?.();
             if (result && typeof result.catch === 'function') {
               result.catch(() =>
-                showHint('浏览器阻止了自动播放，请点击一下画面以继续同步')
+                showHint('瀏覽器阻止了自動播放，請點擊一下畫面以繼續同步')
               );
             }
           } else {
@@ -282,7 +282,7 @@ export default function WatchRoomPanel({
           try {
             art.currentTime = state.time;
           } catch {
-            /* 播放器尚未就绪，下一轮重试 */
+            /* 播放器尚未就緒，下一輪重試 */
           }
         });
         lastCorrectRef.current = Date.now();
@@ -291,7 +291,7 @@ export default function WatchRoomPanel({
     [artPlayerRef, resolveMemberSyncMode, showHint]
   );
 
-  /** 统一处理 create / join 的响应（URL 自动入房由轮询自身完成） */
+  /** 統一處理 create / join 的響應（URL 自動入房由輪詢自身完成） */
   const activate = useCallback((res: RoomResponse) => {
     const nextRoom = res.room;
     if (!nextRoom || !res.memberId) return;
@@ -309,7 +309,7 @@ export default function WatchRoomPanel({
     setMemberCount(count);
     idlePollsRef.current = 0;
     isHostRef.current = host;
-    // 房主无需对齐，成员需要按房主进度强制对齐一次
+    // 房主無需對齊，成員需要按房主進度強制對齊一次
     alignedRef.current = host;
     broadcastAfterRef.current = Date.now() + 1500;
     roomIdRef.current = nextRoom.id;
@@ -355,41 +355,41 @@ export default function WatchRoomPanel({
   }, []);
 
   /**
-   * 只查询账号已创建的房间用于展示；不发心跳、不 activateOwned。
+   * 只查詢賬號已建立的房間用於展示；不發心跳、不 activateOwned。
    *
-   * 失败不再静默回落到创建表单（用户已创建过时点创建只会报「不能重复创建」），
-   * 而是显式报错并提供重试按钮。查询期间保留上一次的卡片，避免界面闪空。
+   * 失敗不再靜默回落到建立表單（使用者已建立過時點建立只會報「不能重複建立」），
+   * 而是顯式報錯並提供重試按鈕。查詢期間保留上一次的卡片，避免介面閃空。
    */
   const loadSavedRoom = useCallback(async () => {
     const reqId = ++savedRoomReqRef.current;
-    // 重试期间故意保留上一条错误：错误块里的按钮才能显示「正在重试…」，
-    // 而不是整块消失、让用户以为点击没生效。成功后在下面清空。
+    // 重試期間故意保留上一條錯誤：錯誤塊裡的按鈕才能顯示「正在重試…」，
+    // 而不是整塊消失、讓使用者以為點擊沒生效。成功後在下面清除。
     setSavedRoomLoading(true);
 
     let res: RoomResponse | null = null;
     try {
       res = await roomRequest({ action: 'hasPersistentRoom' });
     } catch {
-      /* roomRequest 内部已兜底，这里只防意外抛出 */
+      /* roomRequest 內部已兜底，這裡只防意外丟擲 */
     }
     if (reqId !== savedRoomReqRef.current) return;
     setSavedRoomLoading(false);
 
     if (!res || !res.ok) {
-      // roomRequest 超时文案写的是「正在重试」，但本查询本身没有自动重试，
-      // 这里换成准确描述，避免误导用户等着一个不会发生的重试。
-      const raw = res?.error || '读取我的观影室失败';
+      // roomRequest 超時文案寫的是「正在重試」，但本查詢本身沒有自動重試，
+      // 這裡換成準確描述，避免誤導使用者等著一個不會發生的重試。
+      const raw = res?.error || '讀取我的觀影室失敗';
       setSavedRoomError(
-        /正在重试/.test(raw) ? '读取观影室超时，请点击重试' : raw
+        /正在重試/.test(raw) ? '讀取觀影室超時，請點擊重試' : raw
       );
       return;
     }
-    // ok=true 且没有 room 是正常结果（账号确实没创建过房间），不是错误
+    // ok=true 且沒有 room 是正常結果（賬號確實沒建立過房間），不是錯誤
     setSavedRoomError('');
     setSavedRoom(res.room || null);
   }, []);
 
-  /** 用户主动点「加入我的观影室」后才真正建立连接 */
+  /** 使用者主動點「加入我的觀影室」後才真正建立連線 */
   const joinSavedRoom = useCallback(async () => {
     if (!savedRoom || joiningSaved || busy) return;
     setJoiningSaved(true);
@@ -400,8 +400,8 @@ export default function WatchRoomPanel({
     });
     setJoiningSaved(false);
     if (!res.ok || !res.room || !res.memberId) {
-      setErrorText(res.error || '加入观影室失败');
-      // 房间可能已在别处被删除：刷新一次，让卡片回落到创建表单
+      setErrorText(res.error || '加入觀影室失敗');
+      // 房間可能已在別處被刪除：重新整理一次，讓卡片回落到建立表單
       void loadSavedRoom();
       return;
     }
@@ -413,11 +413,11 @@ export default function WatchRoomPanel({
 
     const existing = await roomRequest({ action: 'hasPersistentRoom' });
     if (existing.ok && existing.room) {
-      setErrorText('你已经创建过观影室了，不能重复创建');
+      setErrorText('你已經建立過觀影室了，不能重複建立');
       return;
     }
 
-    const nextRoomName = roomNameInput.trim() || '共同观影室';
+    const nextRoomName = roomNameInput.trim() || '共同觀影室';
 
     setBusy(true);
     setErrorText('');
@@ -429,13 +429,13 @@ export default function WatchRoomPanel({
       playPath: currentPlayPath(),
       episode: currentEpisodeIndex + 1,
       persistent: true,
-      // 默认不公开：由房主在设置里主动公开
+      // 預設不公開：由房主在設定裡主動公開
       isPublic: false,
       maxMembers: resolveCreateCapacity(capacityInput),
     });
     setBusy(false);
     if (!res.ok || !res.room || !res.memberId) {
-      setErrorText(res.error || '创建房间失败');
+      setErrorText(res.error || '建立房間失敗');
       return;
     }
     setRoomNameInput('');
@@ -454,7 +454,7 @@ export default function WatchRoomPanel({
     async (code: string) => {
       const id = code.trim().toUpperCase();
       if (!ROOM_ID_PATTERN.test(id)) {
-        setErrorText('请输入 6 位房间号');
+        setErrorText('請輸入 6 位房間號');
         return;
       }
       if (busy) return;
@@ -467,7 +467,7 @@ export default function WatchRoomPanel({
       });
       setBusy(false);
       if (!res.ok || !res.room || !res.memberId) {
-        setErrorText(res.error || '加入房间失败');
+        setErrorText(res.error || '加入房間失敗');
         return;
       }
       activate(res);
@@ -485,15 +485,15 @@ export default function WatchRoomPanel({
       });
     }
     resetLocal();
-    // 离开后回到「我的观影室」卡片，可再次手动加入
+    // 離開後回到「我的觀影室」卡片，可再次手動加入
     void loadSavedRoom();
-    // 紧凑模式下 Tab 本身就是开关，离开后仍停留在面板上便于重新建房
+    // 緊湊模式下 Tab 本身就是開關，離開後仍停留在面板上便於重新建房
     if (!compact) setExpanded(false);
   }, [resetLocal, loadSavedRoom, compact]);
 
-  // 邀请链接（URL 带 ?room=）仍按显式意图自动入房；没有邀请链接时只查询
-  // 账号已创建的房间并展示卡片，由用户手动点「加入我的观影室」，避免换影片
-  // 进入播放页就被自动拉回自己的房间。
+  // 邀請連結（URL 帶 ?room=）仍按顯式意圖自動入房；沒有邀請連結時只查詢
+  // 賬號已建立的房間並展示卡片，由使用者手動點「加入我的觀影室」，避免換影片
+  // 進入播放頁就被自動拉回自己的房間。
   useEffect(() => {
     const initRoomState = () => {
       const inviteId = readRoomFromUrl();
@@ -509,13 +509,13 @@ export default function WatchRoomPanel({
       void loadSavedRoom();
     };
     initRoomState();
-    // 卸载后丢弃在途响应，避免对已卸载组件 setState
+    // 解除安裝後丟棄在途響應，避免對已解除安裝元件 setState
     return () => {
       savedRoomReqRef.current += 1;
     };
   }, [loadSavedRoom]);
 
-  // 可见性感知：侧栏 Tab 被隐藏 / 标签页切到后台时，不再高频轮询
+  // 可見性感知：側欄 Tab 被隱藏 / 標籤頁切到後臺時，不再高頻輪詢
   useEffect(() => {
     const node = rootRef.current;
     if (!node || typeof IntersectionObserver === 'undefined') return;
@@ -532,8 +532,8 @@ export default function WatchRoomPanel({
     return () => observer.disconnect();
   }, []);
 
-  // 轮询：一次请求同时完成心跳、增量事件拉取与状态同步。
-  // 自适应间隔 + 抖动，把同一房间 N 个客户端的请求打散，避免整点惊群。
+  // 輪詢：一次請求同時完成心跳、增量事件拉取與狀態同步。
+  // 自適應間隔 + 抖動，把同一房間 N 個用戶端的請求打散，避免整點驚群。
   useEffect(() => {
     if (!roomId) return;
     let cancelled = false;
@@ -569,14 +569,14 @@ export default function WatchRoomPanel({
 
       if (!res.ok) {
         setConnected('error');
-        const message = res.error || '连接异常，正在重试';
+        const message = res.error || '連線異常，正在重試';
         setErrorText(message);
-        if (/不存在|已解散|房间号无效|人数已满/.test(message)) {
-          // 房间满了不要继续反复心跳重试；退出本地房间状态，
-          // 并把满员提示留在面板上（resetLocal 会清空错误文案）。
+        if (/不存在|已解散|房間號無效|人數已滿/.test(message)) {
+          // 房間滿了不要繼續反覆心跳重試；退出本地房間狀態，
+          // 並把滿員提示留在面板上（resetLocal 會清除錯誤文案）。
           resetLocal();
           void loadSavedRoom();
-          if (/人数已满/.test(message)) setErrorText(message);
+          if (/人數已滿/.test(message)) setErrorText(message);
         }
         return;
       }
@@ -598,7 +598,7 @@ export default function WatchRoomPanel({
       if (res.memberId && res.memberId !== memberIdRef.current) {
         memberIdRef.current = res.memberId;
         cacheMemberId(roomId, res.memberId);
-        alignedRef.current = false; // 重新入房后重新对齐
+        alignedRef.current = false; // 重新入房後重新對齊
       }
       setMyId(res.memberId || memberIdRef.current);
       if (res.memberId) myIdsRef.current.add(res.memberId);
@@ -610,7 +610,7 @@ export default function WatchRoomPanel({
         else if (changed) alignedRef.current = false;
       }
 
-      // 服务端确认核心、人数、事件都没变：连 room 都不下发，直接跳过渲染
+      // 服務端確認核心、人數、事件都沒變：連 room 都不下發，直接跳過渲染
       if (res.unchanged) return;
 
       if (res.room) {
@@ -678,7 +678,7 @@ export default function WatchRoomPanel({
     loadSavedRoom,
   ]);
 
-  // 绑定播放器事件：房主的播放 / 暂停 / 拖动立即广播，不等下一轮心跳
+  // 繫結播放器事件：房主的播放 / 暫停 / 拖動立即廣播，不等下一輪心跳
   useEffect(() => {
     if (!roomId) return;
     let timer: ReturnType<typeof setInterval> | null = null;
@@ -692,7 +692,7 @@ export default function WatchRoomPanel({
           art.off('pause', handlers.pause);
           art.off('video:seeked', handlers.seeked);
         } catch {
-          // 播放器实例可能已被切源 / 切集销毁
+          // 播放器例項可能已被切源 / 切集銷燬
         }
       }
       artBoundRef.current = null;
@@ -712,7 +712,7 @@ export default function WatchRoomPanel({
           !memberIdRef.current ||
           !alignedRef.current ||
           Date.now() < broadcastAfterRef.current ||
-          Date.now() < applyingUntilRef.current // 屏蔽远端应用产生的回声
+          Date.now() < applyingUntilRef.current // 遮蔽遠端應用產生的回聲
         ) {
           return;
         }
@@ -742,7 +742,7 @@ export default function WatchRoomPanel({
     };
 
     bind();
-    // ArtPlayer 为动态 import，且切源 / 切集可能重建实例
+    // ArtPlayer 為動態 import，且切源 / 切集可能重建例項
     timer = setInterval(bind, 500);
     return () => {
       if (timer) clearInterval(timer);
@@ -750,7 +750,7 @@ export default function WatchRoomPanel({
     };
   }, [roomId, artPlayerRef]);
 
-  // 成员与房主不在同一集时给出提示（不自动跳转，避免打断用户）
+  // 成員與房主不在同一集時給出提示（不自動跳轉，避免打斷使用者）
   useEffect(() => {
     if (!room || isHost) {
       setEpisodeMismatch(false);
@@ -777,7 +777,7 @@ export default function WatchRoomPanel({
     });
     if (!res.ok) {
       setInput(text);
-      setErrorText(res.error || '发送失败');
+      setErrorText(res.error || '傳送失敗');
     } else {
       wakeRef.current();
     }
@@ -789,9 +789,9 @@ export default function WatchRoomPanel({
     if (!url) return;
     try {
       await navigator.clipboard.writeText(url);
-      showHint('邀请链接已复制，发给伙伴即可一起看');
+      showHint('邀請連結已複製，發給夥伴即可一起看');
     } catch {
-      window.prompt('复制这个链接发给伙伴：', url);
+      window.prompt('複製這個連結發給夥伴：', url);
     }
   }, [room, showHint]);
 
@@ -801,7 +801,7 @@ export default function WatchRoomPanel({
     if (url) window.location.href = url;
   }, [room]);
 
-  /** 房主快速公开 / 取消公开：公开后会出现在「观影室」页面的公开列表 */
+  /** 房主快速公開 / 取消公開：公開後會出現在「觀影室」頁面的公開列表 */
   const togglePublic = useCallback(async () => {
     if (!room || !roomIdRef.current) return;
     const nextPublic = room.isPublic !== true;
@@ -814,7 +814,7 @@ export default function WatchRoomPanel({
     });
     setBusy(false);
     if (!res.ok || !res.room) {
-      setErrorText(res.error || '设置公开状态失败');
+      setErrorText(res.error || '設定公開狀態失敗');
       return;
     }
     setRoom(res.room);
@@ -824,7 +824,7 @@ export default function WatchRoomPanel({
       setMemberCount(res.memberCount);
     }
     showHint(
-      nextPublic ? '房间已公开，其他人可在观影室页面加入' : '房间已取消公开'
+      nextPublic ? '房間已公開，其他人可在觀影室頁面加入' : '房間已取消公開'
     );
   }, [room, showHint]);
 
@@ -843,7 +843,7 @@ export default function WatchRoomPanel({
     }
     if (!res.ok || !res.room) {
       setOptimisticSyncMode(null);
-      setErrorText(res.error || '切换同步模式失败');
+      setErrorText(res.error || '切換同步模式失敗');
       return;
     }
     setOptimisticSyncMode(null);
@@ -881,8 +881,8 @@ export default function WatchRoomPanel({
     });
 
     if (!res.ok || !res.room) {
-      setErrorText(res.error || '同步失败');
-      showHint('同步失败，请稍后重试');
+      setErrorText(res.error || '同步失敗');
+      showHint('同步失敗，請稍後重試');
       return;
     }
 
@@ -912,21 +912,21 @@ export default function WatchRoomPanel({
 
   const statusText =
     connected === 'online'
-      ? '已连接'
+      ? '已連線'
       : connected === 'error'
-      ? '重连中'
+      ? '重連中'
       : connected === 'connecting'
-      ? '连接中'
-      : '未连接';
+      ? '連線中'
+      : '未連線';
 
-  /** 「我的观影室」卡片的人数：服务端已按 presence 实时统计，0 就明确显示无人 */
+  /** 「我的觀影室」卡片的人數：服務端已按 presence 實時統計，0 就明確顯示無人 */
   const savedRoomCount = Math.max(0, Number(savedRoom?.memberCount) || 0);
   const savedRoomCap = normalizeCapacity(savedRoom?.maxMembers);
   const savedRoomCountText = savedRoomCount
-    ? `当前 ${savedRoomCount}${savedRoomCap ? ` / ${savedRoomCap}` : ''} 人在线`
+    ? `當前 ${savedRoomCount}${savedRoomCap ? ` / ${savedRoomCap}` : ''} 人線上`
     : savedRoomCap
-    ? `当前无人在线 · 上限 ${savedRoomCap} 人`
-    : '当前无人在线';
+    ? `當前無人線上 · 上限 ${savedRoomCap} 人`
+    : '當前無人線上';
 
   return (
     <div
@@ -942,11 +942,11 @@ export default function WatchRoomPanel({
           <span
             className={`font-semibold ${compact ? 'text-sm' : 'text-base'}`}
           >
-            {room?.title || room?.videoTitle || '🎬 共同观影室'}
+            {room?.title || room?.videoTitle || '🎬 共同觀影室'}
           </span>
           {room && (
             <span className='truncate text-xs text-gray-500 dark:text-gray-400'>
-              房间 {room.id} · {isHost ? '房主' : '成员'} · {statusText} ·{' '}
+              房間 {room.id} · {isHost ? '房主' : '成員'} · {statusText} ·{' '}
               {memberCount || room.memberCount || room.members.length}
               {normalizeCapacity(room.maxMembers)
                 ? ` / ${normalizeCapacity(room.maxMembers)}`
@@ -961,7 +961,7 @@ export default function WatchRoomPanel({
             onClick={() => setExpanded((v) => !v)}
             className='shrink-0 rounded-lg px-3 py-1.5 text-sm text-gray-600 ring-1 ring-black/10 transition hover:bg-black/5 dark:text-gray-300 dark:ring-white/15 dark:hover:bg-white/10'
           >
-            {expanded ? '收起' : room ? '打开面板' : '一起看'}
+            {expanded ? '收起' : room ? '開啟面板' : '一起看'}
           </button>
         )}
       </div>
@@ -981,11 +981,11 @@ export default function WatchRoomPanel({
         <div
           className={compact ? 'mt-3 min-h-0 flex-1 overflow-y-auto' : 'mt-4'}
         >
-          {/* 查询「我的观影室」失败：显式报错 + 手动重试，不静默回落到创建表单 */}
+          {/* 查詢「我的觀影室」失敗：顯式報錯 + 手動重試，不靜默回落到建立表單 */}
           {savedRoomError && (
             <div className='mb-4 rounded-xl border border-red-200 bg-red-50 p-3 dark:border-red-900 dark:bg-red-950/30'>
               <p className='text-sm font-medium text-red-700 dark:text-red-300'>
-                读取我的观影室失败
+                讀取我的觀影室失敗
               </p>
               <p className='mt-1 break-words text-xs leading-relaxed text-red-600 dark:text-red-400'>
                 {savedRoomError}
@@ -1001,7 +1001,7 @@ export default function WatchRoomPanel({
                     savedRoomLoading ? 'animate-spin' : ''
                   }`}
                 />
-                {savedRoomLoading ? '正在重试…' : '重试'}
+                {savedRoomLoading ? '正在重試…' : '重試'}
               </button>
             </div>
           )}
@@ -1009,20 +1009,20 @@ export default function WatchRoomPanel({
           {savedRoomLoading && !savedRoomError && (
             <p className='mb-4 flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400'>
               <LoaderCircle className='h-3.5 w-3.5 animate-spin' />
-              正在读取我的观影室…
+              正在讀取我的觀影室…
             </p>
           )}
 
-          {/* 已创建房间：只展示，不自动连接，由用户手动点按钮加入 */}
+          {/* 已建立房間：只展示，不自動連線，由使用者手動點按鈕加入 */}
           {savedRoom && (
             <div className='mb-4 rounded-xl border border-green-500/30 bg-green-500/5 p-3 dark:border-green-500/25 dark:bg-green-500/10'>
               <div className='mb-2 flex items-start justify-between gap-2'>
                 <div className='min-w-0'>
                   <p className='text-xs font-medium text-green-700 dark:text-green-400'>
-                    我的观影室
+                    我的觀影室
                   </p>
                   <p className='mt-0.5 truncate text-sm font-semibold text-gray-900 dark:text-white'>
-                    {savedRoom.title || savedRoom.videoTitle || '共同观影室'}
+                    {savedRoom.title || savedRoom.videoTitle || '共同觀影室'}
                   </p>
                 </div>
                 <span className='shrink-0 rounded-md bg-white/60 px-2 py-0.5 font-mono text-xs tracking-wider text-green-700 ring-1 ring-green-500/20 dark:bg-white/5 dark:text-green-400'>
@@ -1030,18 +1030,18 @@ export default function WatchRoomPanel({
                 </span>
               </div>
               <p className='truncate text-xs text-gray-500 dark:text-gray-400'>
-                当前影片：
+                當前影片：
                 {savedRoom.playPath === '/play'
-                  ? '尚未开始播放'
-                  : savedRoom.videoTitle || savedRoom.title || '共同观影室'}
+                  ? '尚未開始播放'
+                  : savedRoom.videoTitle || savedRoom.title || '共同觀影室'}
                 {savedRoom.episode > 1 ? ` · 第 ${savedRoom.episode} 集` : ''}
               </p>
               <div className='mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-gray-500 dark:text-gray-400'>
                 <span>{savedRoomCountText}</span>
-                {savedRoom.isPublic && <span>· 已公开</span>}
+                {savedRoom.isPublic && <span>· 已公開</span>}
                 {savedRoom.enabled === false && (
                   <span className='rounded-full bg-gray-500/10 px-1.5 py-0.5 text-gray-600 dark:text-gray-300'>
-                    已关闭（加入后重新开启）
+                    已關閉（加入後重新開啟）
                   </span>
                 )}
               </div>
@@ -1051,20 +1051,20 @@ export default function WatchRoomPanel({
                 disabled={joiningSaved || busy}
                 className='mt-3 w-full rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700 disabled:opacity-50'
               >
-                {joiningSaved ? '正在加入…' : '加入我的观影室'}
+                {joiningSaved ? '正在加入…' : '加入我的觀影室'}
               </button>
               <p className='mt-2 text-xs leading-relaxed text-gray-500 dark:text-gray-400'>
-                进入其它影片时不会自动连回房间，点上方按钮才会连接并同步。
+                進入其它影片時不會自動連回房間，點上方按鈕才會連線並同步。
               </p>
             </div>
           )}
 
-          {/* 一个账号只能有一个持久房间：已有房间时收起创建表单 */}
+          {/* 一個賬號只能有一個持久房間：已有房間時收起建立表單 */}
           {!savedRoom && !savedRoomError && !savedRoomLoading && (
             <>
               <div className='mb-3'>
                 <label className='mb-1 block text-xs font-medium text-gray-500 dark:text-gray-400'>
-                  房间名称
+                  房間名稱
                 </label>
                 <input
                   value={roomNameInput}
@@ -1074,14 +1074,14 @@ export default function WatchRoomPanel({
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' && !busy) void createRoom();
                   }}
-                  aria-label='房间名称'
-                  placeholder='共同观影室'
+                  aria-label='房間名稱'
+                  placeholder='共同觀影室'
                   className='w-full rounded-lg border border-black/10 bg-transparent px-3 py-2 text-sm outline-none placeholder:text-gray-400 focus:border-blue-500 dark:border-white/15 dark:placeholder:text-gray-500'
                 />
               </div>
               <div className='mb-3'>
                 <label className='mb-1 block text-xs font-medium text-gray-500 dark:text-gray-400'>
-                  人数上限（默认 {DEFAULT_ROOM_CAPACITY} 人）
+                  人數上限（預設 {DEFAULT_ROOM_CAPACITY} 人）
                 </label>
                 <input
                   value={capacityInput}
@@ -1098,9 +1098,9 @@ export default function WatchRoomPanel({
                     if (e.key === 'Enter' && !busy) void createRoom();
                   }}
                   inputMode='numeric'
-                  aria-label='人数上限'
-                  title={`默认 ${DEFAULT_ROOM_CAPACITY} 人，最多 ${MAX_ROOM_CAPACITY} 人`}
-                  placeholder={`默认 ${DEFAULT_ROOM_CAPACITY} 人`}
+                  aria-label='人數上限'
+                  title={`預設 ${DEFAULT_ROOM_CAPACITY} 人，最多 ${MAX_ROOM_CAPACITY} 人`}
+                  placeholder={`預設 ${DEFAULT_ROOM_CAPACITY} 人`}
                   className='w-full rounded-lg border border-black/10 bg-transparent px-3 py-2 text-sm outline-none placeholder:text-gray-400 focus:border-blue-500 dark:border-white/15 dark:placeholder:text-gray-500'
                 />
               </div>
@@ -1120,7 +1120,7 @@ export default function WatchRoomPanel({
                 disabled={busy}
                 className='rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700 disabled:opacity-50'
               >
-                {busy ? '处理中…' : '创建房间'}
+                {busy ? '處理中…' : '建立房間'}
               </button>
             )}
             <div className='flex flex-1 gap-2'>
@@ -1132,7 +1132,7 @@ export default function WatchRoomPanel({
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') void joinRoom(joinCode);
                 }}
-                placeholder={savedRoom ? '输入其它房间号' : '输入 6 位房间号'}
+                placeholder={savedRoom ? '輸入其它房間號' : '輸入 6 位房間號'}
                 className='min-w-0 flex-1 rounded-lg border border-black/10 bg-transparent px-3 py-2 text-sm outline-none focus:border-blue-500 dark:border-white/15'
               />
               <button
@@ -1147,12 +1147,12 @@ export default function WatchRoomPanel({
           </div>
           <p className='mt-2 text-xs leading-relaxed text-gray-500 dark:text-gray-400'>
             {savedRoom
-              ? '也可以输入别人分享的房间号加入其它观影室。'
+              ? '也可以輸入別人分享的房間號加入其它觀影室。'
               : savedRoomError || savedRoomLoading
-              ? '也可以直接输入房间号加入其它观影室。'
+              ? '也可以直接輸入房間號加入其它觀影室。'
               : compact
-              ? '复制邀请链接发给伙伴，链接自带片源与集数；房主控制播放，其他人自动跟随。'
-              : '创建后复制邀请链接发给伙伴。邀请链接会带上当前的片源与集数，保证大家看的是同一集；房间内由房主控制播放，其他人自动跟随进度。'}
+              ? '複製邀請連結發給夥伴，連結自帶片源與集數；房主控制播放，其他人自動跟隨。'
+              : '建立後複製邀請連結發給夥伴。邀請連結會帶上當前的片源與集數，保證大家看的是同一集；房間內由房主控制播放，其他人自動跟隨進度。'}
           </p>
         </div>
       )}
@@ -1161,13 +1161,13 @@ export default function WatchRoomPanel({
         <div className='fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm'>
           <div className='w-full max-w-md rounded-2xl bg-white p-4 shadow-2xl dark:bg-[#111827]'>
             <div className='mb-4 flex items-center justify-between'>
-              <h3 className='text-base font-semibold'>房间设置</h3>
+              <h3 className='text-base font-semibold'>房間設定</h3>
               <button
                 type='button'
                 onClick={() => setSettingsOpen(false)}
                 className='rounded-lg px-2 py-1 text-sm text-gray-500 transition hover:bg-black/5 dark:text-gray-300 dark:hover:bg-white/10'
               >
-                关闭
+                關閉
               </button>
             </div>
 
@@ -1192,14 +1192,14 @@ export default function WatchRoomPanel({
                             : 'text-gray-600 hover:bg-black/5 dark:text-gray-300 dark:hover:bg-white/10'
                         }`}
                       >
-                        {mode === 'auto' ? '自动同步' : '手动同步'}
+                        {mode === 'auto' ? '自動同步' : '手動同步'}
                       </button>
                     );
                   })}
                 </div>
                 <div className='mt-3 rounded-lg bg-black/[0.03] px-3 py-2 text-sm dark:bg-white/[0.04]'>
                   <div className='flex items-center justify-between gap-2 text-gray-600 dark:text-gray-200'>
-                    <span>当前同步时间</span>
+                    <span>當前同步時間</span>
                     <span className='font-medium tabular-nums text-blue-600 dark:text-blue-400'>
                       {formatDuration(room.state?.time ?? 0)}
                     </span>
@@ -1219,14 +1219,14 @@ export default function WatchRoomPanel({
                 )}
                 <p className='mt-2 text-[11px] leading-relaxed text-gray-400'>
                   {isHost
-                    ? '房主设置默认同步模式，其他成员可自行覆盖自己的同步模式。'
-                    : '你当前可单独设置自己的同步模式，不会影响房主默认值。'}
+                    ? '房主設定預設同步模式，其他成員可自行覆蓋自己的同步模式。'
+                    : '你當前可單獨設定自己的同步模式，不會影響房主預設值。'}
                 </p>
               </div>
 
               <div>
                 <p className='mb-2 text-xs font-medium text-gray-500 dark:text-gray-400'>
-                  在线成员
+                  線上成員
                 </p>
                 <div className='space-y-1.5'>
                   {room.members.slice(0, MEMBER_PREVIEW_LIMIT).map((member) => (
@@ -1244,7 +1244,7 @@ export default function WatchRoomPanel({
                         </span>
                       )}
                       <span className='text-[10px] text-gray-500 dark:text-gray-400'>
-                        {member.syncMode === 'manual' ? '手动' : '自动'}
+                        {member.syncMode === 'manual' ? '手動' : '自動'}
                       </span>
                     </div>
                   ))}
@@ -1252,8 +1252,8 @@ export default function WatchRoomPanel({
                 {(memberCount || room.memberCount || 0) >
                   room.members.length && (
                   <p className='mt-1.5 text-[11px] leading-relaxed text-gray-400'>
-                    仅显示前 {room.members.length} 人，共{' '}
-                    {memberCount || room.memberCount} 人在线
+                    僅顯示前 {room.members.length} 人，共{' '}
+                    {memberCount || room.memberCount} 人線上
                   </p>
                 )}
               </div>
@@ -1261,7 +1261,7 @@ export default function WatchRoomPanel({
               {isHost && room.persistent && (
                 <div>
                   <p className='mb-2 text-xs font-medium text-gray-500 dark:text-gray-400'>
-                    公开设置
+                    公開設定
                   </p>
                   <button
                     type='button'
@@ -1274,11 +1274,11 @@ export default function WatchRoomPanel({
                     }`}
                   >
                     {room.isPublic
-                      ? '已公开到观影室列表（点击取消）'
-                      : '公开到观影室列表'}
+                      ? '已公開到觀影室列表（點擊取消）'
+                      : '公開到觀影室列表'}
                   </button>
                   <p className='mt-2 text-[11px] leading-relaxed text-gray-400'>
-                    公开后，其他用户可以在「观影室」页面看到这个房间并直接加入。
+                    公開後，其他使用者可以在「觀影室」頁面看到這個房間並直接加入。
                   </p>
                 </div>
               )}
@@ -1292,7 +1292,7 @@ export default function WatchRoomPanel({
                   }}
                   className='rounded-lg bg-green-600 px-3 py-2 text-sm font-medium text-white transition hover:bg-green-700'
                 >
-                  复制链接
+                  複製連結
                 </button>
                 <button
                   type='button'
@@ -1302,7 +1302,7 @@ export default function WatchRoomPanel({
                   }}
                   className='rounded-lg px-3 py-2 text-sm text-gray-600 ring-1 ring-black/10 transition hover:bg-black/5 dark:text-gray-300 dark:ring-white/15 dark:hover:bg-white/10'
                 >
-                  离开房间
+                  離開房間
                 </button>
               </div>
             </div>
@@ -1325,7 +1325,7 @@ export default function WatchRoomPanel({
                 onClick={followHost}
                 className='mb-2 w-full rounded-lg bg-amber-500/15 px-3 py-2 text-sm text-amber-700 dark:text-amber-300'
               >
-                房主已切换到第 {room.episode} 集，点此跟随 →
+                房主已切換到第 {room.episode} 集，點此跟隨 →
               </button>
             )}
             <div
@@ -1336,14 +1336,14 @@ export default function WatchRoomPanel({
             >
               {events.length === 0 && (
                 <p className='text-center text-xs text-gray-400'>
-                  还没有消息，打个招呼吧～
+                  還沒有訊息，打個招呼吧～
                 </p>
               )}
               {events.map((event) => {
                 const key = `${event.seq}-${event.actorId}`;
 
-                // 系统提示 / 播放控制提示仍保持居中，不参与左右分列，
-                // 否则会打断聊天气泡的对话节奏。
+                // 系統提示 / 播放控制提示仍保持居中，不參與左右分列，
+                // 否則會打斷聊天氣泡的對話節奏。
                 if (event.type !== 'chat') {
                   return (
                     <div key={key} className='mb-2 text-center'>
@@ -1362,13 +1362,13 @@ export default function WatchRoomPanel({
                   );
                 }
 
-                // 自愈重入会换 memberId，用历次 id 集合判定，避免旧消息跳到左边
+                // 自愈重入會換 memberId，用歷次 id 集合判定，避免舊訊息跳到左邊
                 const isMine =
                   event.actorId === myId || myIdsRef.current.has(event.actorId);
                 const clock = formatClock(event.at);
 
-                // 四个角显式写全，避免 rounded-2xl 与单角类互相覆盖时
-                // 受 Tailwind CSS 声明顺序影响；小角即 QQ 气泡的「尾巴」。
+                // 四個角顯式寫全，避免 rounded-2xl 與單角類互相覆蓋時
+                // 受 Tailwind CSS 宣告順序影響；小角即 QQ 氣泡的「尾巴」。
                 const bubbleShape = isMine
                   ? 'rounded-tl-2xl rounded-tr-2xl rounded-bl-2xl rounded-br-sm'
                   : 'rounded-tl-2xl rounded-tr-2xl rounded-bl-sm rounded-br-2xl';
@@ -1421,7 +1421,7 @@ export default function WatchRoomPanel({
                   if (e.key === 'Enter') void sendChat();
                 }}
                 maxLength={MAX_MESSAGE_LENGTH}
-                placeholder='说点什么…'
+                placeholder='說點什麼…'
                 className='min-w-0 flex-1 rounded-lg border border-black/10 bg-transparent px-3 py-2 text-sm outline-none focus:border-blue-500 dark:border-white/15'
               />
               <button
@@ -1430,7 +1430,7 @@ export default function WatchRoomPanel({
                 disabled={!input.trim()}
                 className='rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700 disabled:opacity-40'
               >
-                发送
+                傳送
               </button>
             </div>
           </div>
@@ -1444,7 +1444,7 @@ export default function WatchRoomPanel({
                   compact ? 'flex-1' : 'w-full'
                 }`}
               >
-                设置
+                設定
               </button>
             </div>
             {storeKind === 'memory' && (
@@ -1454,20 +1454,20 @@ export default function WatchRoomPanel({
                 }`}
               >
                 {compact
-                  ? '内存存储：多实例部署需绑定 D1 或配置 Upstash。'
-                  : '当前使用单进程内存存储。多实例 / Serverless 部署需在 Cloudflare Pages 绑定 D1，或配置 UPSTASH_URL 与 UPSTASH_TOKEN，否则房间状态无法跨实例共享。'}
+                  ? '記憶體儲存：多例項部署需繫結 D1 或設定 Upstash。'
+                  : '當前使用單程序記憶體儲存。多例項 / Serverless 部署需在 Cloudflare Pages 繫結 D1，或設定 UPSTASH_URL 與 UPSTASH_TOKEN，否則房間狀態無法跨例項共享。'}
               </p>
             )}
-            {/* 紧凑模式（侧栏 Tab）空间有限，只保留需要用户处理的警告；
-                D1 正常态与「成员跟随」说明在标题栏已能看出，不额外占高度。 */}
+            {/* 緊湊模式（側欄 Tab）空間有限，只保留需要使用者處理的警告；
+                D1 正常態與「成員跟隨」說明在標題欄已能看出，不額外佔高度。 */}
             {!compact && storeKind === 'd1' && (
               <p className='mt-3 text-[11px] leading-relaxed text-gray-400'>
-                房间状态存储于 Cloudflare D1，可跨实例共享。
+                房間狀態儲存於 Cloudflare D1，可跨例項共享。
               </p>
             )}
             {!compact && !isHost && (
               <p className='mt-3 text-[11px] leading-relaxed text-gray-400'>
-                进度由房主统一控制；你拖动进度条后会自动被拉回。
+                進度由房主統一控制；你拖動進度條後會自動被拉回。
               </p>
             )}
           </div>

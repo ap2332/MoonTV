@@ -1,11 +1,11 @@
 /* eslint-disable @typescript-eslint/no-explicit-any, no-console */
 /**
- * StreamSaver 降级方案
- * 在不支持 Service Worker 的环境中使用
- * 优先使用 File System Access API，其次使用 Blob 降级
+ * StreamSaver 降級方案
+ * 在不支援 Service Worker 的環境中使用
+ * 優先使用 File System Access API，其次使用 Blob 降級
  */
 
-/** 文件系统目录句柄的最小结构，避免依赖额外的 TS 类型包 */
+/** 檔案系統目錄控制代碼的最小結構，避免依賴額外的 TS 型別包 */
 export interface DirectoryHandleLike {
   name: string;
   getFileHandle: (
@@ -27,10 +27,10 @@ export interface DirectoryHandleLike {
 }
 
 /**
- * 检查是否支持 File System Access API。
+ * 檢查是否支援 File System Access API。
  *
- * 批量下载统一使用「选择一次文件夹 → 每集在该目录创建文件」的方式，
- * 因此同时要求 showSaveFilePicker 与 showDirectoryPicker 可用。
+ * 批次下載統一使用「選擇一次資料夾 → 每集在該目錄建立檔案」的方式，
+ * 因此同時要求 showSaveFilePicker 與 showDirectoryPicker 可用。
  */
 export function supportsFileSystemAccess(): boolean {
   return (
@@ -40,7 +40,7 @@ export function supportsFileSystemAccess(): boolean {
   );
 }
 
-/** 清理文件名中 Windows / macOS / Linux 都不允许的字符 */
+/** 清理檔名中 Windows / macOS / Linux 都不允許的字元 */
 export function sanitizeFileName(filename: string): string {
   const cleaned = Array.from(filename)
     .map((ch) => (ch.charCodeAt(0) < 32 || /[<>:"/\\|?*]/.test(ch) ? '_' : ch))
@@ -51,17 +51,17 @@ export function sanitizeFileName(filename: string): string {
 }
 
 /**
- * 通过已选中的目录句柄创建写入流。
+ * 透過已選中的目錄控制代碼建立寫入流。
  *
- * `getFileHandle/createWritable` 不要求用户手势，因此批量任务的后续集数
- * 可以在解析完成后直接写入同一个目录。
+ * `getFileHandle/createWritable` 不要求使用者手勢，因此批次任務的後續集數
+ * 可以在解析完成後直接寫入同一個目錄。
  */
 export async function createDirectoryFileWriteStream(
   directoryHandle: DirectoryHandleLike,
   filename: string
 ): Promise<WritableStream<Uint8Array>> {
   if (!directoryHandle || typeof directoryHandle.getFileHandle !== 'function') {
-    throw new Error('保存文件夹不可用，请重新选择');
+    throw new Error('儲存資料夾不可用，請重新選擇');
   }
 
   const fileHandle = await directoryHandle.getFileHandle(
@@ -84,7 +84,7 @@ export async function createDirectoryFileWriteStream(
 }
 
 /**
- * 使用 File System Access API 创建写入流
+ * 使用 File System Access API 建立寫入流
  */
 export async function createFileSystemWriteStream(
   filename: string,
@@ -95,7 +95,7 @@ export async function createFileSystemWriteStream(
   }
 
   try {
-    // 根据文件名后缀动态设置 accept 类型，避免移动端总是 .m3u8
+    // 根據檔名字尾動態設定 accept 型別，避免移動端總是 .m3u8
     let acceptExt = '.ts';
     if (filename.toLowerCase().endsWith('.mp4')) acceptExt = '.mp4';
     else if (filename.toLowerCase().endsWith('.ts')) acceptExt = '.ts';
@@ -111,7 +111,7 @@ export async function createFileSystemWriteStream(
       ],
     };
 
-    // 请求用户选择保存位置
+    // 請求使用者選擇儲存位置
     const fileHandle = await (window as any).showSaveFilePicker(options);
     const writable = await fileHandle.createWritable();
 
@@ -128,21 +128,21 @@ export async function createFileSystemWriteStream(
     });
   } catch (err: any) {
     if (err.name === 'AbortError') {
-      console.log('用户取消了文件保存');
+      console.log('使用者取消了檔案儲存');
       return null;
     }
-    console.error('File System Access API 错误:', err);
+    console.error('File System Access API 錯誤:', err);
     return null;
   }
 }
 
 /**
- * Blob 降级方案 - 将数据收集到内存后一次性下载
- * 注意：大文件可能导致内存溢出
+ * Blob 降級方案 - 將資料收集到記憶體後一次性下載
+ * 注意：大檔案可能導致記憶體溢位
  */
 export function createBlobWriteStream(
   filename: string,
-  maxSize: number = 500 * 1024 * 1024 // 默认最大 500MB
+  maxSize: number = 500 * 1024 * 1024 // 預設最大 500MB
 ): WritableStream<Uint8Array> {
   const chunks: Uint8Array[] = [];
   let totalSize = 0;
@@ -153,15 +153,15 @@ export function createBlobWriteStream(
 
       if (totalSize > maxSize) {
         throw new Error(
-          `文件大小超过限制 (${Math.round(maxSize / 1024 / 1024)}MB)，` +
-            '请使用支持 Service Worker 或 File System Access API 的浏览器'
+          `檔案大小超過限制 (${Math.round(maxSize / 1024 / 1024)}MB)，` +
+            '請使用支援 Service Worker 或 File System Access API 的瀏覽器'
         );
       }
 
       chunks.push(chunk);
     },
     close() {
-      // 创建 Blob 并触发下载
+      // 建立 Blob 並觸發下載
       const blob = new Blob(chunks as BlobPart[], {
         type: 'application/octet-stream',
       });
@@ -180,52 +180,52 @@ export function createBlobWriteStream(
         URL.revokeObjectURL(url);
       }, 100);
 
-      // 清空内存
+      // 清除記憶體
       chunks.length = 0;
     },
     abort(reason: any) {
-      console.error('下载被中止:', reason);
+      console.error('下載被中止:', reason);
       chunks.length = 0;
     },
   });
 }
 
 /**
- * 智能选择最佳的写入流方案
+ * 智慧選擇最佳的寫入流方案
  */
 export async function createAdaptiveWriteStream(
   filename: string,
   estimatedSize?: number
 ): Promise<WritableStream<Uint8Array>> {
-  // 1. 优先尝试 File System Access API（Chrome/Edge）
+  // 1. 優先嚐試 File System Access API（Chrome/Edge）
   if (supportsFileSystemAccess()) {
     console.log('使用 File System Access API');
     const stream = await createFileSystemWriteStream(filename, estimatedSize);
     if (stream) return stream;
   }
 
-  // 2. 检查 Service Worker 是否可用
+  // 2. 檢查 Service Worker 是否可用
   if (
     'serviceWorker' in navigator &&
     navigator.serviceWorker.controller &&
     window.isSecureContext
   ) {
-    console.log('Service Worker 可用，尝试使用流式下载');
-    // 这里返回 null，让调用方使用原始的 stream-saver 实现
+    console.log('Service Worker 可用，嘗試使用流式下載');
+    // 這裡返回 null，讓呼叫方使用原始的 stream-saver 實現
     throw new Error('USE_SERVICE_WORKER');
   }
 
-  // 3. 降级到 Blob 方案（有大小限制）
-  console.warn('当前环境不支持流式下载，使用 Blob 降级方案（可能有内存限制）');
+  // 3. 降級到 Blob 方案（有大小限制）
+  console.warn('當前環境不支援流式下載，使用 Blob 降級方案（可能有記憶體限制）');
 
-  // 如果文件太大，警告用户
+  // 如果檔案太大，警告使用者
   if (estimatedSize && estimatedSize > 500 * 1024 * 1024) {
     const confirmDownload = confirm(
-      '文件较大，可能导致内存不足。建议使用 Chrome/Edge 浏览器或本地部署版本。\n\n是否继续下载？'
+      '檔案較大，可能導致記憶體不足。建議使用 Chrome/Edge 瀏覽器或本地部署版本。\n\n是否繼續下載？'
     );
 
     if (!confirmDownload) {
-      throw new Error('用户取消下载');
+      throw new Error('使用者取消下載');
     }
   }
 
@@ -233,14 +233,14 @@ export async function createAdaptiveWriteStream(
 }
 
 /**
- * 检测当前平台是否支持边下边存
+ * 檢測當前平臺是否支援邊下邊存
  */
 export function detectStreamingCapability(): {
   supported: boolean;
   method: 'service-worker' | 'file-system-access' | 'blob' | 'none';
   limitation?: string;
 } {
-  // 检测是否在云平台
+  // 檢測是否在雲平臺
   const isCloudPlatform =
     typeof window !== 'undefined' &&
     (window.location.hostname.includes('pages.dev') ||
@@ -268,10 +268,10 @@ export function detectStreamingCapability(): {
     };
   }
 
-  // 3. Blob 降级
+  // 3. Blob 降級
   return {
     supported: true,
     method: 'blob',
-    limitation: '文件大小限制约 500MB，不支持超大文件',
+    limitation: '檔案大小限制約 500MB，不支援超大檔案',
   };
 }

@@ -1,54 +1,54 @@
 import type Artplayer from 'artplayer';
 
 /**
- * 移动端播放器手势反馈与双击快进/快退。
+ * 移動端播放器手勢回饋與雙擊快進/快退。
  *
- * 横向滑动与进度条拖动由 `deferred-progress-seek.ts` 统一接管，这里只提供：
- * - 手势过程中的 HUD（时间 / 音量 / 亮度）与亮度遮罩；
- * - 双击画面左右两侧快退 / 快进；
- * - 供拖动模块调用的音量、亮度回调。
+ * 橫向滑動與進度條拖動由 `deferred-progress-seek.ts` 統一接管，這裡只提供：
+ * - 手勢過程中的 HUD（時間 / 音量 / 亮度）與亮度遮罩；
+ * - 雙擊畫面左右兩側快退 / 快進；
+ * - 供拖動模組呼叫的音量、亮度回撥。
  */
 
 export type VerticalGestureSide = 'left' | 'right';
 
 export type DoubleTapSide = 'backward' | 'forward';
 
-/** 双击前后跳转的秒数 */
+/** 雙擊前後跳轉的秒數 */
 export const DOUBLE_TAP_SEEK_SECONDS = 10;
 
-/** 双击左右两侧的判定宽度占比（中间区域保持播放/暂停） */
+/** 雙擊左右兩側的判定寬度佔比（中間區域保持播放/暫停） */
 export const DOUBLE_TAP_SIDE_RATIO = 0.35;
 
-/** 垂直滑动多少屏高对应 100% 音量 / 亮度变化 */
+/** 垂直滑動多少屏高對應 100% 音量 / 亮度變化 */
 export const VERTICAL_FULL_RANGE_RATIO = 0.72;
 
-/** 亮度下限，避免滑到全黑后无法操作 */
+/** 亮度下限，避免滑到全黑後無法操作 */
 export const MIN_BRIGHTNESS = 0.15;
 
 /** 亮度遮罩的最大不透明度 */
 const MAX_DIM_OPACITY = 0.9;
 
-/** 长按进入倍速播放的倍率 */
+/** 長按進入倍速播放的倍率 */
 export const LONG_PRESS_RATE = 2;
 
-/** 长按判定时长（毫秒） */
+/** 長按判定時長（毫秒） */
 export const LONG_PRESS_DELAY_MS = 500;
 
 const BRIGHTNESS_STORAGE_KEY = 'moontv:player-brightness';
 const HUD_HIDE_DELAY_MS = 500;
 
-/** 全屏下垂直滑动：左半屏亮度、右半屏音量 */
+/** 全螢幕下垂直滑動：左半屏亮度、右半屏音量 */
 export interface VerticalSwipeHandlers {
-  /** 返回 false 表示本次手势不接管 */
+  /** 返回 false 表示本次手勢不接管 */
   start: (side: VerticalGestureSide) => boolean;
   /** delta > 0 表示向上滑（增大） */
   move: (delta: number) => void;
   end: (cancelled: boolean) => void;
 }
 
-/** 长按倍速播放 */
+/** 長按倍速播放 */
 export interface LongPressHandlers {
-  /** 返回 false 表示本次不进入倍速（例如暂停状态） */
+  /** 返回 false 表示本次不進入倍速（例如暫停狀態） */
   start: () => boolean;
   end: () => void;
 }
@@ -65,7 +65,7 @@ export function clamp01(value: number): number {
   return Math.min(1, Math.max(0, value));
 }
 
-/** 以手势起点 x 判断落在左半屏还是右半屏 */
+/** 以手勢起點 x 判斷落在左半屏還是右半屏 */
 export function resolveVerticalSide(
   clientX: number,
   rect: { left: number; width: number }
@@ -75,15 +75,15 @@ export function resolveVerticalSide(
 }
 
 /**
- * 根据垂直位移换算新值。
+ * 根據垂直位移換算新值。
  *
- * `delta` 是「向上为正、按播放器高度归一化」的位移。
+ * `delta` 是「向上為正、按播放器高度歸一化」的位移。
  */
 export function applySwipeDelta(startValue: number, delta: number): number {
   return clamp01(startValue + delta / VERTICAL_FULL_RANGE_RATIO);
 }
 
-/** 双击落在哪一侧；中间区域返回 null，交回播放器默认的播放/暂停 */
+/** 雙擊落在哪一側；中間區域返回 null，交回播放器預設的播放/暫停 */
 export function resolveDoubleTapSide(
   clientX: number,
   rect: { left: number; width: number }
@@ -95,7 +95,7 @@ export function resolveDoubleTapSide(
   return null;
 }
 
-/** 双击后的目标时间；时长不可用时返回 null */
+/** 雙擊後的目標時間；時長不可用時返回 null */
 export function doubleTapSeekTarget(
   currentTime: number,
   duration: number,
@@ -108,7 +108,7 @@ export function doubleTapSeekTarget(
   return Math.min(duration, Math.max(0, base + delta));
 }
 
-/** 快进/快退提示用的紧凑时间格式 */
+/** 快進/快退提示用的緊湊時間格式 */
 export function formatGestureClock(seconds: number): string {
   const total = Math.max(0, Math.floor(Number.isFinite(seconds) ? seconds : 0));
   const hours = Math.floor(total / 3600);
@@ -244,7 +244,7 @@ function persistBrightness(value: number): void {
   try {
     window.sessionStorage.setItem(BRIGHTNESS_STORAGE_KEY, value.toFixed(2));
   } catch {
-    // 隐私模式等场景忽略即可
+    // 隱私模式等場景忽略即可
   }
 }
 
@@ -267,7 +267,7 @@ function applyBrightness(layer: HTMLElement | null, value: number): void {
   layer.style.opacity = opacity.toFixed(3);
 }
 
-/** 判断当前是否移动端播放器，避免桌面端双击全屏被手势逻辑抢走 */
+/** 判斷當前是否移動端播放器，避免桌面端雙擊全螢幕被手勢邏輯搶走 */
 export function isMobilePlayer(art: Artplayer): boolean {
   try {
     if (art.template?.$player?.classList?.contains('art-mobile')) return true;
@@ -281,10 +281,10 @@ export function isMobilePlayer(art: Artplayer): boolean {
 }
 
 /**
- * 绑定移动端手势反馈。
+ * 繫結移動端手勢回饋。
  *
- * 返回的 `vertical` / `longPress` 交给 `bindDeferredProgressSeek`，由同一套
- * touch 状态机驱动，避免两个模块各自 preventDefault 互相打架。
+ * 返回的 `vertical` / `longPress` 交給 `bindDeferredProgressSeek`，由同一套
+ * touch 狀態機驅動，避免兩個模組各自 preventDefault 互相打架。
  */
 export function bindMobileGestures(art: Artplayer): MobileGestureFeedback {
   const hud = createGestureHud(art);
@@ -336,11 +336,11 @@ export function bindMobileGestures(art: Artplayer): MobileGestureFeedback {
           const media = art.video;
           if (media) {
             media.muted = false;
-            // 直接写 video，避免 art.volume 每次触发原生音量 notice
+            // 直接寫 video，避免 art.volume 每次觸發原生音量 notice
             media.volume = next;
           }
         } catch {
-          // 播放器可能正在销毁
+          // 播放器可能正在銷燬
         }
         hud.show('volume', `音量 ${Math.round(next * 100)}%`, next * 100);
       }
@@ -351,7 +351,7 @@ export function bindMobileGestures(art: Artplayer): MobileGestureFeedback {
         try {
           art.storage?.set?.('volume', art.video?.volume ?? 0);
         } catch {
-          // 忽略存储失败
+          // 忽略儲存失敗
         }
       }
       activeVertical = null;
@@ -374,7 +374,7 @@ export function bindMobileGestures(art: Artplayer): MobileGestureFeedback {
       }
       longPressPreviousRate = previous;
       longPressActive = true;
-      // 设置 playbackRate 会触发 Artplayer 原生的「倍速: 2.0x」提示
+      // 設定 playbackRate 會觸發 Artplayer 原生的「倍速: 2.0x」提示
       return true;
     },
     end() {
@@ -383,7 +383,7 @@ export function bindMobileGestures(art: Artplayer): MobileGestureFeedback {
       try {
         art.playbackRate = longPressPreviousRate;
       } catch {
-        // 播放器可能正在销毁
+        // 播放器可能正在銷燬
       }
     },
   };
@@ -407,7 +407,7 @@ export function bindMobileGestures(art: Artplayer): MobileGestureFeedback {
     try {
       const media = art.video;
       if (media) {
-        // 直接写 currentTime，避免再弹一次原生的 seek 提示
+        // 直接寫 currentTime，避免再彈一次原生的 seek 提示
         media.currentTime = target;
       } else {
         art.seek = target;
@@ -416,11 +416,11 @@ export function bindMobileGestures(art: Artplayer): MobileGestureFeedback {
       return;
     }
     const forward = side === 'forward';
-    // 快进/快退提示同样显示在顶部，保持和音量/亮度提示一致的简洁样式
+    // 快進/快退提示同樣顯示在頂部，保持和音量/亮度提示一致的簡潔樣式
     hud.show(
       'seek',
       `${
-        forward ? '快进' : '快退'
+        forward ? '快進' : '快退'
       } ${DOUBLE_TAP_SEEK_SECONDS} 秒 · ${formatGestureClock(target)}`,
       null,
       900

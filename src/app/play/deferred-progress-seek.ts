@@ -14,31 +14,31 @@ export interface ProgressPreviewMove {
 }
 
 export interface DeferredProgressSeekOptions {
-  /** 全屏下垂直滑动：左半屏亮度、右半屏音量 */
+  /** 全螢幕下垂直滑動：左半屏亮度、右半屏音量 */
   vertical?: VerticalSwipeHandlers;
-  /** 长按倍速播放 */
+  /** 長按倍速播放 */
   longPress?: LongPressHandlers;
-  /** 长按判定时长（毫秒） */
+  /** 長按判定時長（毫秒） */
   longPressDelayMs?: number;
 }
 
-/** 默认长按判定时长 */
+/** 預設長按判定時長 */
 const DEFAULT_LONG_PRESS_DELAY_MS = 500;
 
 /**
- * 拖动落地之后的「用户意图保护」窗口（毫秒）。
+ * 拖動落地之後的「使用者意圖保護」視窗（毫秒）。
  *
- * hls.js 在换档（ABR 自动降码率 / 手动切画质）时会 flush 前向缓冲；如果此时
- * 正好有一次 seek 在等数据，浏览器会把播放位置退回最后一个可播位置——表现
- * 就是进度条自己跳回拖动之前的位置，而且之后每次拖动都被打回。这里记住用户
- * 选定的落点，在窗口内发现位置被打回就重新申明一次。
+ * hls.js 在換檔（ABR 自動降位元速率 / 手動切畫質）時會 flush 前向緩衝；如果此時
+ * 正好有一次 seek 在等資料，瀏覽器會把播放位置退回最後一個可播位置——表現
+ * 就是進度條自己跳回拖動之前的位置，而且之後每次拖動都被打回。這裡記住使用者
+ * 選定的落點，在視窗內發現位置被打回就重新申明一次。
  */
 const SEEK_GUARD_WINDOW_MS = 8_000;
 
-/** 最多重新申明多少次；超过就认输，避免与播放器无限互抢 currentTime */
+/** 最多重新申明多少次；超過就認輸，避免與播放器無限互搶 currentTime */
 const SEEK_GUARD_MAX_RETRY = 4;
 
-/** 判定「已落到目标位置」的容差（秒） */
+/** 判定「已落到目標位置」的容差（秒） */
 const SEEK_GUARD_TOLERANCE = 1;
 
 /** Keep playback running while scrubbing; commit the selected time on release. */
@@ -58,13 +58,13 @@ export function bindDeferredProgressSeek(
   let restoringBar = false;
   let systemGesture = false;
   let suppressVideoClickUntil = 0;
-  /** 最近一次用户拖动选定的落点与保护截止时间 */
+  /** 最近一次使用者拖動選定的落點與保護截止時間 */
   let committedSeek: {
     target: number;
     deadline: number;
     retries: number;
   } | null = null;
-  /** 落地时时长还不可用：记住进度比例，等时长恢复后补做 */
+  /** 落地時時長還不可用：記住進度比例，等時長恢復後補做 */
   let pendingRatio: number | null = null;
   let pendingDeadline = 0;
   let gesture: {
@@ -105,7 +105,7 @@ export function bindDeferredProgressSeek(
     updateBar(event);
   };
 
-  /** 把当前 ratio 落地成真实 seek；时长不可用时返回 false（不改变播放位置） */
+  /** 把當前 ratio 落地成真實 seek；時長不可用時返回 false（不改變播放位置） */
   const commitSeek = (): boolean => {
     const duration = art.duration;
     if (!Number.isFinite(duration) || duration <= 0) return false;
@@ -125,11 +125,11 @@ export function bindDeferredProgressSeek(
   };
 
   /**
-   * 校验上次拖动是否真的落地。
+   * 校驗上次拖動是否真的落地。
    *
-   * 只要播放位置仍明显落后于用户选定的落点，就说明这次 seek 被 hls.js 的
-   * 缓冲 flush（换档/自动降档）或浏览器自身的回退吃掉了，重新申明一次。
-   * 只会「向前纠正」，因此不会干扰用户主动向后拖动。
+   * 只要播放位置仍明顯落後於使用者選定的落點，就說明這次 seek 被 hls.js 的
+   * 緩衝 flush（換檔/自動降檔）或瀏覽器自身的回退吃掉了，重新申明一次。
+   * 只會「向前糾正」，因此不會干擾使用者主動向後拖動。
    */
   const verifyCommittedSeek = () => {
     const pending = committedSeek;
@@ -138,9 +138,9 @@ export function bindDeferredProgressSeek(
       committedSeek = null;
       return;
     }
-    // 拖动 / seek / 重新缓冲仍在进行：等它自己出结果
+    // 拖動 / seek / 重新緩衝仍在進行：等它自己出結果
     if (drag || video.seeking || video.readyState === 0) return;
-    // 已经落在目标位置（或更后面）：本次拖动生效
+    // 已經落在目標位置（或更後面）：本次拖動生效
     if (video.currentTime >= pending.target - SEEK_GUARD_TOLERANCE) {
       committedSeek = null;
       return;
@@ -157,7 +157,7 @@ export function bindDeferredProgressSeek(
     }
   };
 
-  /** 时长恢复可用后，补做那次因 duration 失效而没落地的拖动 */
+  /** 時長恢復可用後，補做那次因 duration 失效而沒落地的拖動 */
   const applyPendingSeek = () => {
     if (pendingRatio === null) return;
     if (Date.now() > pendingDeadline) {
@@ -174,7 +174,7 @@ export function bindDeferredProgressSeek(
     longPressTimer = null;
   };
 
-  /** 结束长按倍速；没有处于倍速时无副作用 */
+  /** 結束長按倍速；沒有處於倍速時無副作用 */
   const endLongPress = () => {
     clearLongPressTimer();
     if (!longPressActive) return;
@@ -182,13 +182,13 @@ export function bindDeferredProgressSeek(
     options.longPress?.end();
   };
 
-  /** 手指保持不动达到阈值后进入倍速 */
+  /** 手指保持不動達到閾值後進入倍速 */
   const scheduleLongPress = () => {
     clearLongPressTimer();
     if (!options.longPress) return;
     longPressTimer = window.setTimeout(() => {
       longPressTimer = null;
-      // 已开始拖动 / 已锁定 / 手势已结束时不再进入倍速
+      // 已開始拖動 / 已鎖定 / 手勢已結束時不再進入倍速
       if (!gesture || drag || art.isLock) return;
       longPressActive = options.longPress?.start() ?? false;
     }, options.longPressDelayMs ?? DEFAULT_LONG_PRESS_DELAY_MS);
@@ -197,7 +197,7 @@ export function bindDeferredProgressSeek(
   const finish = (commit: boolean, keepControls = true) => {
     const wasLongPress = longPressActive;
     endLongPress();
-    // 长按结束后浏览器仍可能补发 click，不能让它再切换播放/暂停
+    // 長按結束後瀏覽器仍可能補發 click，不能讓它再切換播放/暫停
     if (wasLongPress) suppressVideoClickUntil = Date.now() + 500;
     const ended = gesture;
     gesture = null;
@@ -208,17 +208,17 @@ export function bindDeferredProgressSeek(
     touchId = null;
 
     const verticalGesture = gestureDrag && ended?.direction === 'vertical';
-    // 竖滑只调音量/亮度，不主动唤出底部控制栏（进度条）
+    // 豎滑只調音量/亮度，不主動喚出底部控制欄（進度條）
     if (!verticalGesture && keepControls && !art.isLock) {
       // The show setter also restarts Artplayer's normal auto-hide countdown.
       art.controls.show = true;
     }
     if (verticalGesture) {
-      // 垂直手势只调节音量 / 亮度，不能沿用进度比例去 seek
+      // 垂直手勢只調節音量 / 亮度，不能沿用進度比例去 seek
       options.vertical?.end(!commit);
     } else if (commit && !commitSeek()) {
-      // 时长暂时不可用（hls.js flush 缓冲时 MediaSource 时长可能短暂失效）：
-      // 记住目标进度等时长恢复后补做，而不是把进度条打回拖动前的位置
+      // 時長暫時不可用（hls.js flush 緩衝時 MediaSource 時長可能短暫失效）：
+      // 記住目標進度等時長恢復後補做，而不是把進度條打回拖動前的位置
       pendingRatio = ratio;
       pendingDeadline = Date.now() + SEEK_GUARD_WINDOW_MS;
       art.emit('setBar', 'played', art.played);
@@ -249,12 +249,12 @@ export function bindDeferredProgressSeek(
     const height = rect.height;
     const size = art.isRotate ? height : width;
     const hasDuration = Number.isFinite(duration) && duration > 0;
-    // 画面内竖滑在非全屏时可能是想滚动页面，只有全屏才接管音量 / 亮度
+    // 畫面內豎滑在非全螢幕時可能是想滾動頁面，只有全螢幕才接管音量 / 亮度
     const verticalAllowed =
       !!options.vertical &&
       !art.isRotate &&
       (art.fullscreen === true || art.fullscreenWeb === true);
-    // 长按倍速不依赖时长，直播 / 非全屏也可以使用
+    // 長按倍速不依賴時長，直播 / 非全螢幕也可以使用
     const longPressAllowed = !!options.longPress;
     if ((!hasDuration && !verticalAllowed && !longPressAllowed) || size <= 0)
       return;
@@ -265,7 +265,7 @@ export function bindDeferredProgressSeek(
       x: touch.clientX,
       y: touch.clientY,
       left: rect.left,
-      // 直播没有可 seek 的时长，垂直手势仍然可用
+      // 直播沒有可 seek 的時長，垂直手勢仍然可用
       time: hasDuration ? art.currentTime : 0,
       duration,
       size,
@@ -287,13 +287,13 @@ export function bindDeferredProgressSeek(
     if (gesture.direction === 'pending') {
       if (Math.max(Math.abs(offset), Math.abs(crossOffset)) < 10) return;
       if (longPressActive) {
-        // 已经进入长按倍速：手指移动不影响倍速，松手时才恢复
+        // 已經進入長按倍速：手指移動不影響倍速，鬆手時才恢復
         return;
       }
-      // 尚未触发长按时的滑动不进入倍速，取消待执行的判定
+      // 尚未觸發長按時的滑動不進入倍速，取消待執行的判定
       clearLongPressTimer();
-      // Lock the axis once. 轴向不明确时继续等待，避免竖滑调音量时
-      // 被手指的横向抖动误判成拖动进度、让进度条跳一下。
+      // Lock the axis once. 軸向不明確時繼續等待，避免豎滑調音量時
+      // 被手指的橫向抖動誤判成拖動進度、讓進度條跳一下。
       const primary = Math.abs(offset);
       const cross = Math.abs(crossOffset);
       const seekDominant = primary > cross * 1.5;
@@ -321,7 +321,7 @@ export function bindDeferredProgressSeek(
         }
         return;
       } else if (primary >= cross) {
-        // 非全屏没有音量/亮度手势时，保留原本的横向 seek 行为
+        // 非全螢幕沒有音量/亮度手勢時，保留原本的橫向 seek 行為
         if (!Number.isFinite(gesture.duration) || gesture.duration <= 0) {
           gesture.direction = 'ignore';
           return;
@@ -335,7 +335,7 @@ export function bindDeferredProgressSeek(
       }
     }
     if (gesture.direction === 'vertical') {
-      // 向上为正：手指向上滑增大音量 / 亮度
+      // 向上為正：手指向上滑增大音量 / 亮度
       const delta = -(touch.clientY - gesture.y) / gesture.height;
       options.vertical?.move(delta);
       return;
@@ -378,8 +378,8 @@ export function bindDeferredProgressSeek(
     finish(true);
   };
   const onPlayerContextMenu = (event: Event) => {
-    // 长按手势进行中（或刚结束）禁止浏览器/播放器弹出右键菜单：
-    // Android Chrome 会在这里弹出「复制视频帧 / 画中画」等原生长按菜单。
+    // 長按手勢進行中（或剛結束）禁止瀏覽器/播放器彈出右鍵選單：
+    // Android Chrome 會在這裡彈出「複製影片幀 / 子母畫面」等原生長按選單。
     if (!gesture && !longPressActive && Date.now() >= suppressVideoClickUntil) {
       return;
     }
@@ -467,7 +467,7 @@ export function bindDeferredProgressSeek(
         finish(!art.isLock && art.isRotate === gesture.rotated);
         art.emit('document:touchend', event);
       } else {
-        // 长按倍速期间没有发生拖动，松手时恢复原速并吞掉随后的 click
+        // 長按倍速期間沒有發生拖動，鬆手時恢復原速併吞掉隨後的 click
         finish(false);
       }
       return;
@@ -499,7 +499,7 @@ export function bindDeferredProgressSeek(
   };
   const onSetBar = (type: string) => {
     if (type !== 'played' || !drag || restoringBar) return;
-    // 竖滑只调音量/亮度、长按只改倍速，不能让播放进度条跟随旧比例跳变
+    // 豎滑只調音量/亮度、長按只改倍速，不能讓播放進度條跟隨舊比例跳變
     if (drag === 'gesture' && gesture?.direction !== 'seek') return;
     // RAF/timeupdate still advance normally, but the thumb follows the drag.
     restoringBar = true;

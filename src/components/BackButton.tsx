@@ -5,26 +5,26 @@ import { useRouter } from 'next/navigation';
 
 interface BackButtonProps {
   /**
-   * 没有上一页历史时跳转的兜底地址。
+   * 沒有上一頁歷史時跳轉的兜底地址。
    *
-   * 直接打开播放页（新标签、外部链接进来）时 `history.length` 为 1，
-   * 此时 `router.back()` 什么都不做，必须兜底跳转。
+   * 直接開啟播放頁（新標籤、外部連結進來）時 `history.length` 為 1，
+   * 此時 `router.back()` 什麼都不做，必須兜底跳轉。
    */
   fallbackHref?: string;
-  /** 是否在图标旁显示文字标签 */
+  /** 是否在圖示旁顯示文字標籤 */
   showLabel?: boolean;
-  /** 文字标签内容 */
+  /** 文字標籤內容 */
   label?: string;
-  /** 追加的样式类 */
+  /** 追加的樣式類 */
   className?: string;
-  /** `overlay` 用于深色播放器画面上的浅色按钮 */
+  /** `overlay` 用於深色播放器畫面上的淺色按鈕 */
   variant?: 'default' | 'overlay';
 }
 
 /**
- * 返回上一级按钮。
+ * 返回上一級按鈕。
  *
- * 播放页此前没有任何返回入口，退出只能回主页重新点进来，非常不方便。
+ * 播放頁此前沒有任何返回入口，退出只能回主頁重新點進來，非常不方便。
  */
 export function BackButton({
   fallbackHref = '/',

@@ -37,11 +37,11 @@ interface DownloadTask {
   current: number;
   total: number;
   abortController?: AbortController;
-  pauseResumeController?: PauseResumeController; // 暂停/恢复控制器
-  completeStreamRef?: { current: (() => Promise<void>) | null }; // 完成流函数引用（用于边下边存模式立即保存）
-  isEarlyCompleting?: boolean; // 标记是否正在提前完成（用于避免错误处理覆盖状态）
-  autoResume?: boolean; // 标记是否需要自动恢复下载（刷新页面导致的暂停）
-  // 任务配置信息（用于断点续传）
+  pauseResumeController?: PauseResumeController; // 暫停/恢復控制器
+  completeStreamRef?: { current: (() => Promise<void>) | null }; // 完成流函式引用（用於邊下邊存模式立即儲存）
+  isEarlyCompleting?: boolean; // 標記是否正在提前完成（用於避免錯誤處理覆蓋狀態）
+  autoResume?: boolean; // 標記是否需要自動恢復下載（重新整理頁面導致的暫停）
+  // 任務設定資訊（用於斷點續傳）
   config?: {
     downloadType: 'TS' | 'MP4';
     concurrency: number;
@@ -49,12 +49,12 @@ interface DownloadTask {
     startSegment: number;
     endSegment: number;
     streamMode?: StreamSaverMode;
-    maxRetries?: number; // 最大重试次数
+    maxRetries?: number; // 最大重試次數
     parsedTask?: M3U8Task;
-    /** 文件系统直写：批量任务共用的保存目录句柄（不写入 localStorage） */
+    /** 檔案系統直寫：批次任務共用的儲存目錄控制代碼（不寫入 localStorage） */
     directoryHandle?: DirectoryHandleLike;
   };
-  // 片段信息（用于查看和重试）
+  // 片段資訊（用於檢視和重試）
   parsedTask?: M3U8Task;
 }
 
@@ -63,31 +63,31 @@ interface DownloadManagerProps {
   onClose: () => void;
 }
 
-/** 同时下载的任务数上限：每个任务已多线程，再多会互相抢带宽、耗尽连接 */
+/** 同時下載的任務數上限：每個任務已多執行緒，再多會互相搶頻寬、耗盡連線 */
 const MAX_CONCURRENT_DOWNLOADS = 3;
 
 const DownloadManager = ({ isOpen, onClose }: DownloadManagerProps) => {
-  // 任务列表状态
+  // 任務列表狀態
   const [tasks, setTasks] = useState<DownloadTask[]>([]);
-  // 添加下载弹窗状态
+  // 新增下載彈出視窗狀態
   const [showAddModal, setShowAddModal] = useState(false);
-  // 查看片段的任务ID
+  // 檢視片段的任務ID
   const [viewingSegmentsTaskId, setViewingSegmentsTaskId] = useState<
     string | null
   >(null);
-  // 使用 ref 保存最新的 tasks，用于事件处理器
+  // 使用 ref 儲存最新的 tasks，用於事件處理器
   const tasksRef = useRef<DownloadTask[]>([]);
-  // 正在下载的任务数（批量下载的并发限流）
+  // 正在下載的任務數（批次下載的併發限流）
   const activeDownloadsRef = useRef(0);
-  // 已启动过下载的任务 id（防止重复启动）
+  // 已啟動過下載的任務 id（防止重複啟動）
   const launchedTaskIdsRef = useRef(new Set<string>());
-  // 排队待下载的任务对象（独立队列，避免依赖异步更新的 tasksRef）
+  // 排隊待下載的任務物件（獨立佇列，避免依賴非同步更新的 tasksRef）
   const pendingQueueRef = useRef<DownloadTask[]>([]);
-  // 追踪是否已经处理过自动恢复
+  // 追蹤是否已經處理過自動恢復
   const hasAutoResumed = useRef(false);
-  // 标记页面是否正在卸载
+  // 標記頁面是否正在解除安裝
   const isUnloading = useRef(false);
-  // 防止重复触发合并的标记
+  // 防止重複觸發合併的標記
   const mergingTaskIds = useRef(new Set<string>());
 
   // 同步 tasks 到 ref
@@ -95,7 +95,7 @@ const DownloadManager = ({ isOpen, onClose }: DownloadManagerProps) => {
     tasksRef.current = tasks;
   }, [tasks]);
 
-  // 从 localStorage 加载任务
+  // 從 localStorage 載入任務
   useEffect(() => {
     if (typeof window !== 'undefined') {
       const saved = localStorage.getItem('downloadTasks');
@@ -105,7 +105,7 @@ const DownloadManager = ({ isOpen, onClose }: DownloadManagerProps) => {
 
           const processedTasks = savedTasks.map(
             (t: DownloadTask & { _originalStatus?: string }) => {
-              // 使用 _originalStatus 判断是否需要自动恢复
+              // 使用 _originalStatus 判斷是否需要自動恢復
               const wasDownloading =
                 t._originalStatus === 'downloading' ||
                 t.status === 'downloading';
@@ -113,7 +113,7 @@ const DownloadManager = ({ isOpen, onClose }: DownloadManagerProps) => {
 
               return {
                 ...taskWithoutOriginal,
-                // 如果之前正在下载，设为暂停并标记自动恢复
+                // 如果之前正在下載，設為暫停並標記自動恢復
                 status: wasDownloading ? 'paused' : t.status,
                 autoResume: wasDownloading,
                 abortController: undefined,
@@ -123,15 +123,15 @@ const DownloadManager = ({ isOpen, onClose }: DownloadManagerProps) => {
 
           setTasks(processedTasks);
         } catch {
-          // 忽略解析错误
+          // 忽略解析錯誤
         }
       }
     }
   }, []);
 
-  // 自动恢复因刷新页面而暂停的下载任务
+  // 自動恢復因重新整理頁面而暫停的下載任務
   useEffect(() => {
-    // 只执行一次自动恢复
+    // 只執行一次自動恢復
     if (hasAutoResumed.current) return;
 
     const tasksToResume = tasks.filter(
@@ -141,19 +141,19 @@ const DownloadManager = ({ isOpen, onClose }: DownloadManagerProps) => {
     if (tasksToResume.length > 0) {
       hasAutoResumed.current = true;
 
-      // 延迟一点时间后开始恢复下载，确保组件已完全加载
+      // 延遲一點時間後開始恢復下載，確保元件已完全載入
       setTimeout(() => {
         tasksToResume.forEach((task) => {
           resumeTask(task.id);
         });
 
-        // 清除 autoResume 标记
+        // 清除 autoResume 標記
         setTasks((prev) => prev.map((t) => ({ ...t, autoResume: false })));
       }, 500);
     }
   }, [tasks]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // 保存任务到 localStorage
+  // 儲存任務到 localStorage
   useEffect(() => {
     if (typeof window !== 'undefined') {
       const tasksToSave = tasks.map(
@@ -164,7 +164,7 @@ const DownloadManager = ({ isOpen, onClose }: DownloadManagerProps) => {
           ...rest
         }) => ({
           ...rest,
-          // 保存配置但排除 parsedTask（太大）
+          // 儲存設定但排除 parsedTask（太大）
           config: config
             ? {
                 downloadType: config.downloadType,
@@ -176,26 +176,26 @@ const DownloadManager = ({ isOpen, onClose }: DownloadManagerProps) => {
                 maxRetries: config.maxRetries,
               }
             : undefined,
-          // 保存原始状态，用于恢复时判断
+          // 儲存原始狀態，用於恢復時判斷
           _originalStatus: rest.status,
         })
       );
       localStorage.setItem('downloadTasks', JSON.stringify(tasksToSave));
 
-      // 触发自定义事件，通知任务列表更新
+      // 觸發自定義事件，通知任務列表更新
       if (typeof window !== 'undefined') {
         window.dispatchEvent(new Event('downloadTasksUpdated'));
       }
     }
   }, [tasks]);
 
-  // 页面卸载/刷新时取消所有正在下载的任务
+  // 頁面解除安裝/重新整理時取消所有正在下載的任務
   useEffect(() => {
     const handleBeforeUnload = () => {
-      // 标记页面正在卸载
+      // 標記頁面正在解除安裝
       isUnloading.current = true;
 
-      // 使用 ref 获取最新的 tasks
+      // 使用 ref 獲取最新的 tasks
       tasksRef.current.forEach((task) => {
         if (task.status === 'downloading' && task.abortController) {
           task.abortController.abort();
@@ -211,9 +211,9 @@ const DownloadManager = ({ isOpen, onClose }: DownloadManagerProps) => {
     return () => {
       window.removeEventListener('beforeunload', handleBeforeUnload);
     };
-  }, []); // 空依赖数组，避免重复绑定/解绑
+  }, []); // 空依賴陣列，避免重複繫結/解綁
 
-  // 执行下载任务（核心下载逻辑）
+  // 執行下載任務（核心下載邏輯）
   const executeDownload = useCallback(
     async (
       taskId: string,
@@ -231,8 +231,8 @@ const DownloadManager = ({ isOpen, onClose }: DownloadManagerProps) => {
       directoryHandle?: DirectoryHandleLike
     ) => {
       try {
-        // 不要创建新对象，直接使用传入的 parsedTask
-        // 只修改需要的属性
+        // 不要建立新物件，直接使用傳入的 parsedTask
+        // 只修改需要的屬性
         parsedTask.type = downloadType;
 
         if (rangeMode) {
@@ -255,25 +255,25 @@ const DownloadManager = ({ isOpen, onClose }: DownloadManagerProps) => {
             setTasks((prev) =>
               prev.map((t) => {
                 if (t.id !== taskId) return t;
-                // 合并中时不更新进度
+                // 合併中時不更新進度
                 if (t.status === 'merging') return t;
-                // 如果正在提前完成，不更新状态（状态会在立即保存时手动更新）
+                // 如果正在提前完成，不更新狀態（狀態會在立即儲存時手動更新）
                 if (t.isEarlyCompleting) return t;
 
-                // 只有任务本身是 downloading 时才允许更新状态，避免手动暂停被覆盖
+                // 只有任務本身是 downloading 時才允許更新狀態，避免手動暫停被覆蓋
                 const shouldUpdateStatus = t.status === 'downloading';
 
-                // 创建新的 parsedTask 引用以触发重新渲染
-                // 注意：downloadedSegments 是 Map，需要保持引用以便数据共享
-                // 重要：finishList 也保持引用，避免覆盖手动重试的状态
+                // 建立新的 parsedTask 引用以觸發重新渲染
+                // 注意：downloadedSegments 是 Map，需要保持引用以便資料共享
+                // 重要：finishList 也保持引用，避免覆蓋手動重試的狀態
                 const updatedParsedTask = t.parsedTask
                   ? {
                       ...t.parsedTask,
                       finishNum: parsedTask.finishNum,
                       errorNum: parsedTask.errorNum,
-                      // 保持 finishList 的引用，不要覆盖（手动重试可能已更新）
+                      // 保持 finishList 的引用，不要覆蓋（手動重試可能已更新）
                       finishList: parsedTask.finishList,
-                      // 保持 downloadedSegments 的引用，确保数据共享
+                      // 保持 downloadedSegments 的引用，確保資料共享
                       downloadedSegments: parsedTask.downloadedSegments,
                     }
                   : undefined;
@@ -301,25 +301,25 @@ const DownloadManager = ({ isOpen, onClose }: DownloadManagerProps) => {
           streamMode,
           maxRetries,
           completeStreamRef,
-          taskId, // 断点续传：持久化各片段完成状态
+          taskId, // 斷點續傳：持久化各片段完成狀態
           directoryHandle
         );
 
-        // 下载函数执行完成后，检查是否有失败片段
+        // 下載函式執行完成後，檢查是否有失敗片段
         const taskAfterDownload = tasksRef.current.find((t) => t.id === taskId);
         const hasFailedSegments =
           taskAfterDownload?.parsedTask?.finishList.some(
             (item) => item.status === 'error'
           );
 
-        // 边下边存模式下，失败片段已被跳过并写入文件，无需等待重试
-        // 只有普通模式下有失败片段才需要保持 abortController 等待手动重试
+        // 邊下邊存模式下，失敗片段已被跳過並寫入檔案，無需等待重試
+        // 只有普通模式下有失敗片段才需要保持 abortController 等待手動重試
         if (hasFailedSegments && streamMode === 'disabled') {
-          // 普通模式：有失败片段，保持 abortController 以便后续可以区分状态
+          // 普通模式：有失敗片段，保持 abortController 以便後續可以區分狀態
           // eslint-disable-next-line no-console
-          console.log(`⚠️ 任务 ${taskId} 有失败片段，保持下载状态等待重试`);
+          console.log(`⚠️ 任務 ${taskId} 有失敗片段，保持下載狀態等待重試`);
         } else {
-          // 边下边存模式或全部成功，清除 abortController
+          // 邊下邊存模式或全部成功，清除 abortController
           setTasks((prev) =>
             prev.map((t) =>
               t.id === taskId ? { ...t, abortController: undefined } : t
@@ -329,24 +329,24 @@ const DownloadManager = ({ isOpen, onClose }: DownloadManagerProps) => {
           if (hasFailedSegments && streamMode !== 'disabled') {
             // eslint-disable-next-line no-console
             console.log(
-              `✅ 边下边存模式：任务 ${taskId} 已完成，失败片段已跳过`
+              `✅ 邊下邊存模式：任務 ${taskId} 已完成，失敗片段已跳過`
             );
           }
         }
       } catch (error) {
-        if (error instanceof Error && error.message === '下载已取消') {
-          // 检查是否是提前完成的情况
+        if (error instanceof Error && error.message === '下載已取消') {
+          // 檢查是否是提前完成的情況
           const taskAfterError = tasksRef.current.find((t) => t.id === taskId);
-          // 如果任务正在提前完成，或者已经完成，都不需要更新状态
+          // 如果任務正在提前完成，或者已經完成，都不需要更新狀態
           if (
             taskAfterError?.isEarlyCompleting ||
             taskAfterError?.status === 'completed'
           ) {
-            // 如果是提前完成，状态已经在立即保存时更新了，不需要再次更新
+            // 如果是提前完成，狀態已經在立即儲存時更新了，不需要再次更新
             return;
           }
 
-          // 如果是页面卸载导致的取消，不更新状态
+          // 如果是頁面解除安裝導致的取消，不更新狀態
           if (!isUnloading.current) {
             setTasks((prev) =>
               prev.map((t) =>
@@ -362,7 +362,7 @@ const DownloadManager = ({ isOpen, onClose }: DownloadManagerProps) => {
           }
         } else {
           // eslint-disable-next-line no-console
-          console.error('下载失败:', error);
+          console.error('下載失敗:', error);
           setTasks((prev) =>
             prev.map((t) =>
               t.id === taskId
@@ -376,7 +376,7 @@ const DownloadManager = ({ isOpen, onClose }: DownloadManagerProps) => {
     []
   );
 
-  // 启动单个任务：解析（如需）+ 下载，完成后调度下一个
+  // 啟動單個任務：解析（如需）+ 下載，完成後排程下一個
   const startOne = (task: DownloadTask) => {
     if (launchedTaskIdsRef.current.has(task.id)) return;
 
@@ -420,12 +420,12 @@ const DownloadManager = ({ isOpen, onClose }: DownloadManagerProps) => {
       return;
     }
 
-    // 批量下载：该集没有预解析数据，先解析再下载
+    // 批次下載：該集沒有預解析資料，先解析再下載
     parseM3U8(task.url)
       .then((parsed) => {
         parsed.title = task.title;
         parsed.type = cfg.downloadType;
-        // 回写解析结果，供暂停恢复 / 重试 / 片段查看使用
+        // 回寫解析結果，供暫停恢復 / 重試 / 片段檢視使用
         setTasks((prev) =>
           prev.map((t) =>
             t.id === task.id
@@ -444,7 +444,7 @@ const DownloadManager = ({ isOpen, onClose }: DownloadManagerProps) => {
       })
       .catch((err) => {
         // eslint-disable-next-line no-console
-        console.error(`任务「${task.title}」解析失败:`, err);
+        console.error(`任務「${task.title}」解析失敗:`, err);
         setTasks((prev) =>
           prev.map((t) =>
             t.id === task.id
@@ -456,7 +456,7 @@ const DownloadManager = ({ isOpen, onClose }: DownloadManagerProps) => {
       });
   };
 
-  // 调度：从排队队列中启动任务，直到达到并发上限
+  // 排程：從排隊佇列中啟動任務，直到達到併發上限
   const scheduleNext = () => {
     while (pendingQueueRef.current.length > 0) {
       if (activeDownloadsRef.current >= MAX_CONCURRENT_DOWNLOADS) break;
@@ -465,7 +465,7 @@ const DownloadManager = ({ isOpen, onClose }: DownloadManagerProps) => {
     }
   };
 
-  // 从配置创建下载任务（排队，由 scheduleNext 启动）
+  // 從設定建立下載任務（排隊，由 scheduleNext 啟動）
   const addTaskFromConfig = (config: {
     url: string;
     title: string;
@@ -476,16 +476,16 @@ const DownloadManager = ({ isOpen, onClose }: DownloadManagerProps) => {
     endSegment: number;
     streamMode: StreamSaverMode;
     maxRetries: number;
-    parsedTask?: M3U8Task; // 批量下载时其他集没有预解析数据，由 startOne 异步解析
-    directoryHandle?: DirectoryHandleLike; // 文件系统直写：批量共用的保存目录
+    parsedTask?: M3U8Task; // 批次下載時其他集沒有預解析資料，由 startOne 非同步解析
+    directoryHandle?: DirectoryHandleLike; // 檔案系統直寫：批次共用的儲存目錄
   }) => {
-    // 批量添加时多任务同毫秒创建，追加随机后缀防止 id 撞车
+    // 批次新增時多工同毫秒建立，追加隨機字尾防止 id 撞車
     const taskId = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
     const controller = new AbortController();
     const pauseResumeController = new PauseResumeController();
     const completeStreamRef = { current: null as (() => Promise<void>) | null };
 
-    // 创建任务并排队（由 scheduleNext 决定何时真正开始下载）
+    // 建立任務並排隊（由 scheduleNext 決定何時真正開始下載）
     const newTask: DownloadTask = {
       id: taskId,
       url: config.url,
@@ -505,24 +505,24 @@ const DownloadManager = ({ isOpen, onClose }: DownloadManagerProps) => {
         parsedTask: config.parsedTask,
         directoryHandle: config.directoryHandle,
       },
-      parsedTask: config.parsedTask, // 保存片段信息
+      parsedTask: config.parsedTask, // 儲存片段資訊
       abortController: controller,
       pauseResumeController: pauseResumeController,
       completeStreamRef: completeStreamRef,
     };
 
-    // 添加到任务列表
+    // 新增到任務列表
     setTasks((prev) => [...prev, newTask]);
-    // 入队并触发调度
+    // 入隊並觸發排程
     pendingQueueRef.current.push(newTask);
     scheduleNext();
   };
 
-  // 监听来自播放页面的添加下载任务事件
+  // 監聽來自播放頁面的新增下載任務事件
   useEffect(() => {
     const handleAddTaskEvent = (event: CustomEvent) => {
-      // 复用 addTaskFromConfig：它已支持 parsedTask 可选（批量时其他集异步解析）
-      // 与随机 taskId（防止批量同毫秒撞车）
+      // 複用 addTaskFromConfig：它已支援 parsedTask 可選（批次時其他集非同步解析）
+      // 與隨機 taskId（防止批次同毫秒撞車）
       addTaskFromConfig(event.detail);
     };
 
@@ -541,19 +541,19 @@ const DownloadManager = ({ isOpen, onClose }: DownloadManagerProps) => {
         );
       }
     };
-    // addTaskFromConfig 通过 ref 访问可变状态，实际只依赖稳定的 executeDownload
+    // addTaskFromConfig 透過 ref 存取可變狀態，實際只依賴穩定的 executeDownload
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [executeDownload]);
 
-  // 执行下载任务（从任务配置启动）
+  // 執行下載任務（從任務設定啟動）
   const startTaskDownload = useCallback(
     async (taskId: string, parsedTask: M3U8Task) => {
-      // 使用 tasksRef 获取最新的 tasks
+      // 使用 tasksRef 獲取最新的 tasks
       const taskToDownload = tasksRef.current.find((t) => t.id === taskId);
       if (!taskToDownload?.config) return;
 
-      // 断点续传：若存在持久化的完成状态，用它覆盖 parsedTask 的 finishList，
-      // 并从 Cache Storage 找回普通模式下已下载的片段，避免刷新后从头再来。
+      // 斷點續傳：若存在持久化的完成狀態，用它覆蓋 parsedTask 的 finishList，
+      // 並從 Cache Storage 找回普通模式下已下載的片段，避免重新整理後從頭再來。
       let restoredSuccessCount = 0;
       let rangeTotalSegments = 0;
       try {
@@ -570,7 +570,7 @@ const DownloadManager = ({ isOpen, onClose }: DownloadManagerProps) => {
             const status = savedState.finishList[i].status;
             if (status === 'success') {
               parsedTask.finishList[i].status = 'success';
-              // 普通模式下找回已下片段（边下边存模式数据已写文件，无法从文件续传）
+              // 普通模式下找回已下片段（邊下邊存模式資料已寫檔案，無法從檔案續傳）
               const data = await loadDownloadSegment(taskId, i);
               if (data) restoredSegments.set(i, data);
             } else if (status === 'error') {
@@ -580,7 +580,7 @@ const DownloadManager = ({ isOpen, onClose }: DownloadManagerProps) => {
           if (restoredSegments.size > 0)
             parsedTask.downloadedSegments = restoredSegments;
 
-          // 计算下载范围内的已完成片段数，用于立即更新进度条显示
+          // 計算下載範圍內的已完成片段數，用於立即更新進度條顯示
           const { startSegment: rs, endSegment: re } = parsedTask.rangeDownload;
           rangeTotalSegments = re - rs + 1;
           for (let i = rs - 1; i < re; i++) {
@@ -590,15 +590,15 @@ const DownloadManager = ({ isOpen, onClose }: DownloadManagerProps) => {
           }
           // eslint-disable-next-line no-console
           console.log(
-            `🔄 断点续传：从持久化状态恢复 ${
+            `🔄 斷點續傳：從持久化狀態恢復 ${
               savedState.finishList.filter((s) => s.status === 'success').length
-            } 个已完成片段（范围内${restoredSuccessCount}/${rangeTotalSegments}），找回 ${
+            } 個已完成片段（範圍內${restoredSuccessCount}/${rangeTotalSegments}），找回 ${
               restoredSegments.size
-            } 个片段数据`
+            } 個片段資料`
           );
         }
       } catch {
-        // 恢复失败不阻断下载，退化为重新下载
+        // 恢復失敗不阻斷下載，退化為重新下載
       }
 
       const controller = new AbortController();
@@ -617,8 +617,8 @@ const DownloadManager = ({ isOpen, onClose }: DownloadManagerProps) => {
       } = taskToDownload.config;
       let directoryHandle = taskToDownload.config.directoryHandle;
 
-      // 文件系统直写：刷新后任务配置里的句柄已丢失，从 IndexedDB 恢复。
-      // 自动恢复没有用户手势，申请不到权限时保持暂停，等用户手动点击继续。
+      // 檔案系統直寫：重新整理後任務設定裡的控制代碼已丟失，從 IndexedDB 恢復。
+      // 自動恢復沒有使用者手勢，申請不到許可權時保持暫停，等使用者手動點擊繼續。
       if (streamMode === 'file-system' && !directoryHandle) {
         const restoredHandle = await restoreDownloadDirectory();
         if (!restoredHandle) {
@@ -653,7 +653,7 @@ const DownloadManager = ({ isOpen, onClose }: DownloadManagerProps) => {
         );
       }
 
-      // 更新任务状态：如果恢复了已完成片段，立即更新 progress/current，确保UI立刻显示正确的恢复进度
+      // 更新任務狀態：如果恢復了已完成片段，立即更新 progress/current，確保UI立刻顯示正確的恢復進度
       setTasks((prev) =>
         prev.map((t) => {
           if (t.id !== taskId) return t;
@@ -698,9 +698,9 @@ const DownloadManager = ({ isOpen, onClose }: DownloadManagerProps) => {
     [executeDownload]
   );
 
-  // 删除任务
+  // 刪除任務
   const deleteTask = useCallback((taskId: string) => {
-    // 清理断点续传的持久化状态与已下片段缓存
+    // 清理斷點續傳的持久化狀態與已下片段快取
     void import('@/lib/download-persistence').then(({ clearDownloadState }) =>
       clearDownloadState(taskId)
     );
@@ -716,7 +716,7 @@ const DownloadManager = ({ isOpen, onClose }: DownloadManagerProps) => {
     });
   }, []);
 
-  // 暂停任务
+  // 暫停任務
   const pauseTask = useCallback((taskId: string) => {
     setTasks((prev) => {
       const task = prev.find((t) => t.id === taskId);
@@ -729,50 +729,50 @@ const DownloadManager = ({ isOpen, onClose }: DownloadManagerProps) => {
     });
   }, []);
 
-  // 继续下载任务
+  // 繼續下載任務
   const resumeTask = useCallback(
     async (taskId: string) => {
       // eslint-disable-next-line no-console
-      console.log(`🔄 resumeTask 被调用: taskId=${taskId}`);
+      console.log(`🔄 resumeTask 被呼叫: taskId=${taskId}`);
 
-      // 使用 tasksRef 获取最新的 tasks
+      // 使用 tasksRef 獲取最新的 tasks
       const taskToResume = tasksRef.current.find((t) => t.id === taskId);
       if (!taskToResume) {
         // eslint-disable-next-line no-console
-        console.log(`⚠️ 找不到任务: ${taskId}`);
+        console.log(`⚠️ 找不到任務: ${taskId}`);
         return;
       }
 
       // eslint-disable-next-line no-console
       console.log(
-        `📋 任务状态: ${
+        `📋 任務狀態: ${
           taskToResume.status
         }, abortController: ${!!taskToResume.abortController}`
       );
 
-      // 检查是否有失败片段
+      // 檢查是否有失敗片段
       const hasFailedSegments = taskToResume.parsedTask?.finishList.some(
         (item) => item.status === 'error'
       );
 
-      // 如果任务正在下载中（有 abortController）且还有失败片段，不重复开始
+      // 如果任務正在下載中（有 abortController）且還有失敗片段，不重複開始
       if (
         taskToResume.status === 'downloading' &&
         taskToResume.abortController &&
         hasFailedSegments
       ) {
         // eslint-disable-next-line no-console
-        console.log(`⚠️ 任务正在下载中且有失败片段，跳过`);
+        console.log(`⚠️ 任務正在下載中且有失敗片段，跳過`);
         return;
       }
 
-      // 如果任务有 pauseResumeController 且处于暂停状态，只需恢复即可
+      // 如果任務有 pauseResumeController 且處於暫停狀態，只需恢復即可
       if (
         taskToResume.pauseResumeController &&
         taskToResume.pauseResumeController.getPaused()
       ) {
         // eslint-disable-next-line no-console
-        console.log(`▶️ 任务处于暂停状态，恢复下载...`);
+        console.log(`▶️ 任務處於暫停狀態，恢復下載...`);
         taskToResume.pauseResumeController.resume();
         setTasks((prev) =>
           prev.map((t) =>
@@ -782,7 +782,7 @@ const DownloadManager = ({ isOpen, onClose }: DownloadManagerProps) => {
         return;
       }
 
-      // 使用 task.parsedTask 而不是 config.parsedTask，因为手动重试更新的是 task.parsedTask
+      // 使用 task.parsedTask 而不是 config.parsedTask，因為手動重試更新的是 task.parsedTask
       const parsedTaskToUse =
         taskToResume.parsedTask || taskToResume.config?.parsedTask;
 
@@ -790,7 +790,7 @@ const DownloadManager = ({ isOpen, onClose }: DownloadManagerProps) => {
         const downloadedCount = parsedTaskToUse.downloadedSegments?.size || 0;
         const isStreamMode = taskToResume.config?.streamMode !== 'disabled';
 
-        // 检查是否还有需要下载的片段(空状态表示待下载)
+        // 檢查是否還有需要下載的片段(空狀態表示待下載)
         const { startSegment, endSegment } = parsedTaskToUse.rangeDownload;
         let pendingCount = 0;
         let successCount = 0;
@@ -807,20 +807,20 @@ const DownloadManager = ({ isOpen, onClose }: DownloadManagerProps) => {
 
         // eslint-disable-next-line no-console
         console.log(
-          `✅ 使用已保存的 parsedTask，范围内片段: ${totalInRange}个，成功: ${successCount}，失败: ${errorCount}，待下载: ${pendingCount}，已保存数据: ${downloadedCount} 个, 边下边存: ${isStreamMode}`
+          `✅ 使用已儲存的 parsedTask，範圍內片段: ${totalInRange}個，成功: ${successCount}，失敗: ${errorCount}，待下載: ${pendingCount}，已儲存資料: ${downloadedCount} 個, 邊下邊存: ${isStreamMode}`
         );
 
-        // 如果范围内所有片段都已完成(没有pending)
+        // 如果範圍內所有片段都已完成(沒有pending)
         if (pendingCount === 0) {
           // 全部成功
           if (errorCount === 0) {
             // eslint-disable-next-line no-console
-            console.log(`🎉 范围内所有 ${totalInRange} 个片段都已成功下载`);
+            console.log(`🎉 範圍內所有 ${totalInRange} 個片段都已成功下載`);
 
-            // 边下边存模式：数据已直接写入文件，直接标记为完成
+            // 邊下邊存模式：資料已直接寫入檔案，直接標記為完成
             if (isStreamMode) {
               // eslint-disable-next-line no-console
-              console.log(`✅ 边下边存模式，数据已写入文件，直接标记为完成`);
+              console.log(`✅ 邊下邊存模式，資料已寫入檔案，直接標記為完成`);
               setTasks((prev) =>
                 prev.map((t) =>
                   t.id === taskId
@@ -831,13 +831,13 @@ const DownloadManager = ({ isOpen, onClose }: DownloadManagerProps) => {
               return;
             }
 
-            // 普通模式：需要合并片段数据
+            // 普通模式：需要合併片段資料
             // eslint-disable-next-line no-console
             console.log(
-              `📦 普通模式，开始合并 ${downloadedCount} 个片段数据...`
+              `📦 普通模式，開始合併 ${downloadedCount} 個片段資料...`
             );
 
-            // 先标记为合并中
+            // 先標記為合併中
             setTasks((prev) =>
               prev.map((t) =>
                 t.id === taskId
@@ -846,10 +846,10 @@ const DownloadManager = ({ isOpen, onClose }: DownloadManagerProps) => {
               )
             );
 
-            // 异步合并和下载
+            // 非同步合併和下載
             setTimeout(async () => {
               try {
-                // 从 downloadedSegments 按顺序获取片段数据
+                // 從 downloadedSegments 按順序獲取片段資料
                 const segments: ArrayBuffer[] = [];
                 for (let i = startSegment - 1; i < endSegment; i++) {
                   const segment = parsedTaskToUse.downloadedSegments?.get(i);
@@ -859,13 +859,13 @@ const DownloadManager = ({ isOpen, onClose }: DownloadManagerProps) => {
                 }
 
                 if (segments.length === 0) {
-                  throw new Error('没有可合并的片段数据');
+                  throw new Error('沒有可合併的片段資料');
                 }
 
                 // eslint-disable-next-line no-console
-                console.log(`📦 合并 ${segments.length} 个片段...`);
+                console.log(`📦 合併 ${segments.length} 個片段...`);
 
-                // 动态导入合并函数
+                // 動態匯入合併函式
                 const { mergeSegments, triggerDownload } = await import(
                   '@/lib/m3u8-downloader'
                 );
@@ -873,28 +873,28 @@ const DownloadManager = ({ isOpen, onClose }: DownloadManagerProps) => {
                   '@/lib/mp4-transmuxer'
                 );
 
-                // 如果是 MP4 格式，进行转码
+                // 如果是 MP4 格式，進行轉碼
                 const downloadType = taskToResume.config?.downloadType || 'TS';
                 let blob: Blob;
 
                 if (downloadType === 'MP4') {
-                  // 计算范围内的视频时长
+                  // 計算範圍內的影片時長
                   const totalDuration = parsedTaskToUse.durationSecond || 0;
                   const totalSegmentsCount = parsedTaskToUse.finishList.length;
                   const rangeDuration =
                     (totalInRange / totalSegmentsCount) * totalDuration;
 
                   // eslint-disable-next-line no-console
-                  console.log(`🎬 转码为 MP4 格式...`);
+                  console.log(`🎬 轉碼為 MP4 格式...`);
                   blob = transmuxTSToMP4(segments, rangeDuration);
                 } else {
                   blob = mergeSegments(segments, downloadType);
                 }
 
-                // 触发下载
+                // 觸發下載
                 triggerDownload(blob, parsedTaskToUse.title, downloadType);
 
-                // 标记为完成
+                // 標記為完成
                 setTasks((prev) =>
                   prev.map((t) =>
                     t.id === taskId
@@ -904,10 +904,10 @@ const DownloadManager = ({ isOpen, onClose }: DownloadManagerProps) => {
                 );
 
                 // eslint-disable-next-line no-console
-                console.log(`✅ 合并下载完成！`);
+                console.log(`✅ 合併下載完成！`);
               } catch (error) {
                 // eslint-disable-next-line no-console
-                console.error('合并下载失败:', error);
+                console.error('合併下載失敗:', error);
                 setTasks((prev) =>
                   prev.map((t) =>
                     t.id === taskId ? { ...t, status: 'error' as const } : t
@@ -918,26 +918,26 @@ const DownloadManager = ({ isOpen, onClose }: DownloadManagerProps) => {
 
             return;
           } else {
-            // 有失败片段，不启动下载，等待手动重试
+            // 有失敗片段，不啟動下載，等待手動重試
             // eslint-disable-next-line no-console
-            console.log(`⚠️ 范围内有 ${errorCount} 个片段失败，等待手动重试`);
+            console.log(`⚠️ 範圍內有 ${errorCount} 個片段失敗，等待手動重試`);
             return;
           }
         }
 
-        // 还有片段未下载完成，继续下载
+        // 還有片段未下載完成，繼續下載
         // eslint-disable-next-line no-console
-        console.log(`▶️ 还有 ${pendingCount} 个片段待下载，继续下载...`);
+        console.log(`▶️ 還有 ${pendingCount} 個片段待下載，繼續下載...`);
         startTaskDownload(taskId, parsedTaskToUse);
         return;
       }
 
-      // 否则重新解析并下载
+      // 否則重新解析並下載
       try {
         const parsedTask = await parseM3U8(taskToResume.url);
         parsedTask.title = taskToResume.title;
 
-        // 保存解析结果到任务配置，保留原有的用户配置
+        // 儲存解析結果到任務設定，保留原有的使用者設定
         setTasks((prev) =>
           prev.map((t) =>
             t.id === taskId
@@ -963,7 +963,7 @@ const DownloadManager = ({ isOpen, onClose }: DownloadManagerProps) => {
         startTaskDownload(taskId, parsedTask);
       } catch (error) {
         // eslint-disable-next-line no-console
-        console.error('重新解析失败:', error);
+        console.error('重新解析失敗:', error);
         setTasks((prev) =>
           prev.map((t) =>
             t.id === taskId ? { ...t, status: 'error' as const } : t
@@ -974,7 +974,7 @@ const DownloadManager = ({ isOpen, onClose }: DownloadManagerProps) => {
     [startTaskDownload]
   );
 
-  // 全部暂停
+  // 全部暫停
   const pauseAllTasks = useCallback(() => {
     setTasks((prev) => {
       prev.forEach((task) => {
@@ -988,9 +988,9 @@ const DownloadManager = ({ isOpen, onClose }: DownloadManagerProps) => {
     });
   }, []);
 
-  // 全部开始
+  // 全部開始
   const startAllTasks = useCallback(() => {
-    // 使用 tasksRef 获取最新的 tasks，避免闭包问题
+    // 使用 tasksRef 獲取最新的 tasks，避免閉包問題
     tasksRef.current.forEach((task) => {
       if (
         task.status === 'waiting' ||
@@ -1002,7 +1002,7 @@ const DownloadManager = ({ isOpen, onClose }: DownloadManagerProps) => {
     });
   }, [resumeTask]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // 清空所有任务
+  // 清除所有任務
   const clearAllTasks = useCallback(() => {
     setTasks((prev) => {
       prev.forEach((task) => {
@@ -1023,11 +1023,11 @@ const DownloadManager = ({ isOpen, onClose }: DownloadManagerProps) => {
     <>
       <div className='fixed inset-0 bg-black/50 backdrop-blur-sm z-[9999] flex items-center justify-center p-4'>
         <div className='bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-4xl max-h-[80vh] flex flex-col'>
-          {/* 头部 */}
+          {/* 頭部 */}
           <div className='flex items-center justify-between p-4 border-b border-gray-200 dark:border-gray-700'>
             <h2 className='text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2'>
               <Download className='h-5 w-5' />
-              下载管理器
+              下載管理器
             </h2>
             <button
               onClick={onClose}
@@ -1037,42 +1037,42 @@ const DownloadManager = ({ isOpen, onClose }: DownloadManagerProps) => {
             </button>
           </div>
 
-          {/* 操作栏 */}
+          {/* 操作欄 */}
           <div className='p-4 border-b border-gray-200 dark:border-gray-700 flex gap-2'>
             <button
               onClick={() => setShowAddModal(true)}
               className='px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg transition-colors flex items-center gap-2'
             >
               <Download className='h-4 w-4' />
-              添加下载
+              新增下載
             </button>
             <button
               onClick={startAllTasks}
               className='px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors flex items-center gap-2'
             >
               <Play className='h-4 w-4' />
-              全部开始
+              全部開始
             </button>
             <button
               onClick={pauseAllTasks}
               className='px-4 py-2 bg-yellow-600 hover:bg-yellow-700 text-white rounded-lg transition-colors flex items-center gap-2'
             >
               <Pause className='h-4 w-4' />
-              全部暂停
+              全部暫停
             </button>
             <button
               onClick={clearAllTasks}
               className='px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors'
             >
-              清空全部
+              清除全部
             </button>
           </div>
 
-          {/* 任务列表 */}
+          {/* 任務列表 */}
           <div className='flex-1 overflow-y-auto p-4 space-y-3'>
             {tasks.length === 0 ? (
               <div className='text-center py-12 text-gray-500 dark:text-gray-400'>
-                暂无下载任务
+                暫無下載任務
               </div>
             ) : (
               tasks.map((task) => (
@@ -1088,18 +1088,18 @@ const DownloadManager = ({ isOpen, onClose }: DownloadManagerProps) => {
                       <p className='text-sm text-gray-500 dark:text-gray-400 truncate mt-1'>
                         {task.url}
                       </p>
-                      {/* 下载配置信息 */}
+                      {/* 下載設定資訊 */}
                       {task.config && (
                         <div className='flex flex-wrap gap-2 mt-2'>
                           <span className='inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400'>
                             {task.config.downloadType} 格式
                           </span>
                           <span className='inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-400'>
-                            {task.config.concurrency} 线程
+                            {task.config.concurrency} 執行緒
                           </span>
                           {task.config.rangeMode &&
                             (() => {
-                              // 计算时长范围
+                              // 計算時長範圍
                               let startTime = 0,
                                 endTime = 0;
                               if (
@@ -1117,17 +1117,17 @@ const DownloadManager = ({ isOpen, onClose }: DownloadManagerProps) => {
                                   .reduce((a, b) => a + b, 0);
                               }
                               // 格式化
-                              // 使用统一的 formatTime
+                              // 使用統一的 formatTime
                               return (
                                 <span className='inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-400'>
-                                  范围: {task.config.startSegment}-
+                                  範圍: {task.config.startSegment}-
                                   {task.config.endSegment}
                                   {task.parsedTask &&
                                     task.parsedTask.segmentDurations &&
                                     task.parsedTask.segmentDurations.length >
                                       0 && (
                                       <>
-                                        &nbsp;|&nbsp;时长:{' '}
+                                        &nbsp;|&nbsp;時長:{' '}
                                         {formatTime(startTime)} ~{' '}
                                         {formatTime(endTime)}
                                       </>
@@ -1137,7 +1137,7 @@ const DownloadManager = ({ isOpen, onClose }: DownloadManagerProps) => {
                             })()}
                           {task.parsedTask &&
                             (() => {
-                              // 直接同步 SegmentViewer 的失败片段统计逻辑
+                              // 直接同步 SegmentViewer 的失敗片段統計邏輯
                               const { startSegment, endSegment } =
                                 task.parsedTask.rangeDownload;
                               const filteredSegments =
@@ -1150,7 +1150,7 @@ const DownloadManager = ({ isOpen, onClose }: DownloadManagerProps) => {
                               ).length;
                               return errorCount > 0 ? (
                                 <span className='inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400'>
-                                  失败: {errorCount} 个片段
+                                  失敗: {errorCount} 個片段
                                 </span>
                               ) : null;
                             })()}
@@ -1158,36 +1158,36 @@ const DownloadManager = ({ isOpen, onClose }: DownloadManagerProps) => {
                       )}
                     </div>
                     <div className='flex items-center gap-2 flex-shrink-0'>
-                      {/* 立即保存按钮 */}
+                      {/* 立即儲存按鈕 */}
                       {task.parsedTask && (
                         <button
                           onClick={async () => {
-                            // 防止重复触发
+                            // 防止重複觸發
                             if (mergingTaskIds.current.has(task.id)) return;
-                            // 类型检查：确保 parsedTask 存在
+                            // 型別檢查：確保 parsedTask 存在
                             if (!task.parsedTask) return;
 
                             const streamMode =
                               task.config?.streamMode || 'disabled';
 
-                            // 边下边存模式：提示用户确认并完成流
+                            // 邊下邊存模式：提示使用者確認並完成流
                             if (streamMode !== 'disabled') {
                               const result = await Swal.fire({
-                                title: '立即保存',
-                                text: '立即保存将跳过后续片段下载，直接完成下载。文件将包含目前已下载的片段。\n\n是否继续？',
+                                title: '立即儲存',
+                                text: '立即儲存將跳過後續片段下載，直接完成下載。檔案將包含目前已下載的片段。\n\n是否繼續？',
                                 icon: 'warning',
                                 showCancelButton: true,
-                                confirmButtonText: '确定',
+                                confirmButtonText: '確定',
                                 cancelButtonText: '取消',
                                 customClass: {
                                   container: 'z-[11000]',
                                 },
                               });
                               if (!result.isConfirmed) return;
-                              // 调用完成流函数来关闭流并完成下载
+                              // 呼叫完成流函式來關閉流並完成下載
                               if (task.completeStreamRef?.current) {
                                 try {
-                                  // 先标记为正在提前完成，避免错误处理覆盖状态
+                                  // 先標記為正在提前完成，避免錯誤處理覆蓋狀態
                                   setTasks((prev) =>
                                     prev.map((t) =>
                                       t.id === task.id
@@ -1196,20 +1196,20 @@ const DownloadManager = ({ isOpen, onClose }: DownloadManagerProps) => {
                                     )
                                   );
 
-                                  // 先取消后续下载，避免继续下载
+                                  // 先取消後續下載，避免繼續下載
                                   if (task.abortController) {
                                     task.abortController.abort();
                                   }
 
-                                  // 等待一小段时间，确保 abort 信号已传播，错误处理已检查 isEarlyCompleting
+                                  // 等待一小段時間，確保 abort 訊號已傳播，錯誤處理已檢查 isEarlyCompleting
                                   await new Promise((resolve) =>
                                     setTimeout(resolve, 100)
                                   );
 
-                                  // 然后完成流（这会调用 onProgress 更新进度为 100%）
+                                  // 然後完成流（這會呼叫 onProgress 更新進度為 100%）
                                   await task.completeStreamRef.current();
 
-                                  // 最后更新状态为完成（使用函数式更新确保获取最新状态）
+                                  // 最後更新狀態為完成（使用函式式更新確保獲取最新狀態）
                                   setTasks((prev) =>
                                     prev.map((t) => {
                                       if (t.id === task.id) {
@@ -1219,15 +1219,15 @@ const DownloadManager = ({ isOpen, onClose }: DownloadManagerProps) => {
                                           progress: 100,
                                           current: t.total,
                                           abortController: undefined,
-                                          // 保留 isEarlyCompleting 标记一段时间，防止错误处理覆盖状态
-                                          // 稍后通过 setTimeout 清除
+                                          // 保留 isEarlyCompleting 標記一段時間，防止錯誤處理覆蓋狀態
+                                          // 稍後透過 setTimeout 清除
                                         };
                                       }
                                       return t;
                                     })
                                   );
 
-                                  // 延迟清除 isEarlyCompleting 标记，确保错误处理已经检查过
+                                  // 延遲清除 isEarlyCompleting 標記，確保錯誤處理已經檢查過
                                   setTimeout(() => {
                                     setTasks((prev) =>
                                       prev.map((t) =>
@@ -1240,16 +1240,16 @@ const DownloadManager = ({ isOpen, onClose }: DownloadManagerProps) => {
                                   }, 1000);
                                 } catch (error) {
                                   // eslint-disable-next-line no-console
-                                  console.error('完成下载失败:', error);
+                                  console.error('完成下載失敗:', error);
                                   Swal.fire({
                                     icon: 'error',
-                                    title: '完成下载失败',
+                                    title: '完成下載失敗',
                                     text:
                                       error instanceof Error
                                         ? error.message
                                         : String(error),
                                   });
-                                  // 清除标记并恢复状态
+                                  // 清除標記並恢復狀態
                                   setTasks((prev) =>
                                     prev.map((t) =>
                                       t.id === task.id
@@ -1261,14 +1261,14 @@ const DownloadManager = ({ isOpen, onClose }: DownloadManagerProps) => {
                               } else {
                                 Swal.fire({
                                   icon: 'error',
-                                  title: '无法完成下载',
+                                  title: '無法完成下載',
                                   text: '流未初始化',
                                 });
                               }
                               return;
                             }
 
-                            // 普通模式：合并并下载
+                            // 普通模式：合併並下載
                             mergingTaskIds.current.add(task.id);
                             try {
                               const { mergeSegments, triggerDownload } =
@@ -1280,7 +1280,7 @@ const DownloadManager = ({ isOpen, onClose }: DownloadManagerProps) => {
                                 task.parsedTask.rangeDownload;
                               const downloadType =
                                 task.config?.downloadType || 'TS';
-                              // 按顺序收集已下载片段
+                              // 按順序收集已下載片段
                               const segments: ArrayBuffer[] = [];
                               for (
                                 let i = startSegment - 1;
@@ -1292,7 +1292,7 @@ const DownloadManager = ({ isOpen, onClose }: DownloadManagerProps) => {
                                 if (segment) segments.push(segment);
                               }
                               if (segments.length === 0) {
-                                alert('没有可合并的片段数据！');
+                                alert('沒有可合併的片段資料！');
                                 return;
                               }
                               let blob: Blob;
@@ -1315,7 +1315,7 @@ const DownloadManager = ({ isOpen, onClose }: DownloadManagerProps) => {
                               );
                             } catch (e) {
                               alert(
-                                '合并下载失败：' +
+                                '合併下載失敗：' +
                                   (e instanceof Error ? e.message : e)
                               );
                             } finally {
@@ -1328,19 +1328,19 @@ const DownloadManager = ({ isOpen, onClose }: DownloadManagerProps) => {
                           className='p-2 hover:bg-green-100 dark:hover:bg-green-900/30 text-green-600 dark:text-green-400 rounded-lg transition-colors'
                           title={
                             task.config?.streamMode === 'disabled'
-                              ? '立即合并已下载片段并导出文件'
-                              : '立即保存（将跳过后续片段下载，直接完成下载）'
+                              ? '立即合併已下載片段並匯出檔案'
+                              : '立即儲存（將跳過後續片段下載，直接完成下載）'
                           }
                         >
                           <Download className='h-4 w-4' />
                         </button>
                       )}
-                      {/* 查看片段按钮 */}
+                      {/* 檢視片段按鈕 */}
                       {task.parsedTask && (
                         <button
                           onClick={() => setViewingSegmentsTaskId(task.id)}
                           className='p-2 hover:bg-gray-200 dark:hover:bg-gray-600 rounded-lg transition-colors'
-                          title='查看片段'
+                          title='檢視片段'
                         >
                           <List className='h-4 w-4' />
                         </button>
@@ -1349,7 +1349,7 @@ const DownloadManager = ({ isOpen, onClose }: DownloadManagerProps) => {
                         <button
                           onClick={() => pauseTask(task.id)}
                           className='p-2 hover:bg-gray-200 dark:hover:bg-gray-600 rounded-lg transition-colors'
-                          title='暂停'
+                          title='暫停'
                         >
                           <Pause className='h-4 w-4' />
                         </button>
@@ -1359,7 +1359,7 @@ const DownloadManager = ({ isOpen, onClose }: DownloadManagerProps) => {
                         <button
                           onClick={() => resumeTask(task.id)}
                           className='p-2 hover:bg-gray-200 dark:hover:bg-gray-600 rounded-lg transition-colors'
-                          title='开始/继续'
+                          title='開始/繼續'
                         >
                           <Play className='h-4 w-4' />
                         </button>
@@ -1367,27 +1367,27 @@ const DownloadManager = ({ isOpen, onClose }: DownloadManagerProps) => {
                       <button
                         onClick={() => deleteTask(task.id)}
                         className='p-2 hover:bg-red-100 dark:hover:bg-red-900/30 text-red-600 dark:text-red-400 rounded-lg transition-colors'
-                        title='删除'
+                        title='刪除'
                       >
                         <Trash2 className='h-4 w-4' />
                       </button>
                     </div>
                   </div>
 
-                  {/* 进度条 */}
+                  {/* 進度條 */}
                   <div className='space-y-1'>
                     <div className='flex items-center justify-between text-sm'>
                       <span className='text-gray-700 dark:text-gray-300'>
                         {task.status === 'completed'
                           ? '已完成'
                           : task.status === 'merging'
-                          ? '合并中'
+                          ? '合併中'
                           : task.status === 'downloading'
-                          ? '下载中'
+                          ? '下載中'
                           : task.status === 'error'
-                          ? '下载失败'
+                          ? '下載失敗'
                           : task.status === 'paused'
-                          ? '已暂停'
+                          ? '已暫停'
                           : '等待中'}
                       </span>
                       <span className='text-gray-600 dark:text-gray-400'>
@@ -1413,7 +1413,7 @@ const DownloadManager = ({ isOpen, onClose }: DownloadManagerProps) => {
         </div>
       </div>
 
-      {/* 添加下载弹窗 */}
+      {/* 新增下載彈出視窗 */}
       <AddDownloadModal
         isOpen={showAddModal}
         onClose={() => setShowAddModal(false)}
@@ -1425,7 +1425,7 @@ const DownloadManager = ({ isOpen, onClose }: DownloadManagerProps) => {
         initialTitle=''
       />
 
-      {/* 片段查看器 */}
+      {/* 片段檢視器 */}
       {viewingSegmentsTaskId &&
         (() => {
           const task = tasks.find((t) => t.id === viewingSegmentsTaskId);
@@ -1440,14 +1440,14 @@ const DownloadManager = ({ isOpen, onClose }: DownloadManagerProps) => {
               concurrency={task.config?.concurrency || 16}
               streamMode={task.config?.streamMode || 'disabled'}
               onSegmentRetry={(_index) => {
-                // 重试成功后更新任务进度
+                // 重試成功後更新任務進度
                 setTasks((prev) =>
                   prev.map((t) => {
                     if (t.id === viewingSegmentsTaskId && t.parsedTask) {
                       const { startSegment, endSegment } =
                         t.parsedTask.rangeDownload;
 
-                      // 只检查下载范围内的片段状态
+                      // 只檢查下載範圍內的片段狀態
                       let successCount = 0;
                       let errorCount = 0;
                       for (let i = startSegment - 1; i < endSegment; i++) {
@@ -1463,35 +1463,35 @@ const DownloadManager = ({ isOpen, onClose }: DownloadManagerProps) => {
                       const totalInRange = endSegment - startSegment + 1;
                       const progress = (successCount / totalInRange) * 100;
 
-                      // 检查范围内是否所有片段都成功了
+                      // 檢查範圍內是否所有片段都成功了
                       if (errorCount === 0 && successCount === totalInRange) {
-                        // 防止重复触发
+                        // 防止重複觸發
                         if (mergingTaskIds.current.has(viewingSegmentsTaskId)) {
                           // eslint-disable-next-line no-console
                           console.log(
-                            `⚠️ 任务 ${viewingSegmentsTaskId} 已经在合并中，跳过`
+                            `⚠️ 任務 ${viewingSegmentsTaskId} 已經在合併中，跳過`
                           );
                           return t;
                         }
 
                         mergingTaskIds.current.add(viewingSegmentsTaskId);
 
-                        // 所有片段都成功，自动触发合并保存
-                        // parsedTask.downloadedSegments 已经在 SegmentViewer 中更新了
+                        // 所有片段都成功，自動觸發合併儲存
+                        // parsedTask.downloadedSegments 已經在 SegmentViewer 中更新了
                         // eslint-disable-next-line no-console
                         console.log(
-                          `✅ 范围内所有 ${totalInRange} 个片段重试成功！downloadedSegments 有 ${
+                          `✅ 範圍內所有 ${totalInRange} 個片段重試成功！downloadedSegments 有 ${
                             t.parsedTask.downloadedSegments?.size || 0
-                          } 个片段，自动触发合并保存...`
+                          } 個片段，自動觸發合併儲存...`
                         );
 
-                        // 保存 taskId（闭包中的值）
+                        // 儲存 taskId（閉包中的值）
                         const taskIdToResume = viewingSegmentsTaskId;
 
-                        // 先关闭片段查看器
+                        // 先關閉片段檢視器
                         setViewingSegmentsTaskId(null);
 
-                        // 清除 abortController，允许 resumeTask 触发合并
+                        // 清除 abortController，允許 resumeTask 觸發合併
                         setTasks((prevTasks) =>
                           prevTasks.map((task) =>
                             task.id === taskIdToResume
@@ -1500,17 +1500,17 @@ const DownloadManager = ({ isOpen, onClose }: DownloadManagerProps) => {
                           )
                         );
 
-                        // 然后触发合并保存
+                        // 然後觸發合併儲存
                         setTimeout(() => {
                           resumeTask(taskIdToResume);
-                          // 3秒后清除标记，允许下次触发
+                          // 3秒後清除標記，允許下次觸發
                           setTimeout(() => {
                             mergingTaskIds.current.delete(taskIdToResume);
                           }, 3000);
                         }, 500);
                       }
 
-                      // 注意：这里返回的是浅拷贝，parsedTask 引用不变，所以 downloadedSegments 的修改会保留
+                      // 注意：這裡返回的是淺複製，parsedTask 引用不變，所以 downloadedSegments 的修改會保留
                       return {
                         ...t,
                         current: successCount,

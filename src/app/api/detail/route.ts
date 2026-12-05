@@ -18,14 +18,14 @@ function buildCacheHeaders(cacheTime: number) {
 }
 
 /**
- * 获取视频详情。
+ * 獲取影片詳情。
  *
- * - 默认：返回完整详情（含剧集列表）。
- * - `fields=desc`：仅返回剧情简介。
- *   - `provider=vod`（默认）：简介来自搜索结果的 `vod_content`
- *     （见 mapItemToResult），先按标题搜索匹配 source+id，失败后再回退详情接口。
- *   - `provider=douban`：返回豆瓣条目简介。
- *   - `provider=bangumi`：返回 Bangumi 条目简介。
+ * - 預設：返回完整詳情（含影集列表）。
+ * - `fields=desc`：僅返回劇情簡介。
+ *   - `provider=vod`（預設）：簡介來自搜尋結果的 `vod_content`
+ *     （見 mapItemToResult），先按標題搜尋匹配 source+id，失敗後再回退詳情介面。
+ *   - `provider=douban`：返回豆瓣條目簡介。
+ *   - `provider=bangumi`：返回 Bangumi 條目簡介。
  */
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
@@ -38,7 +38,7 @@ export async function GET(request: NextRequest) {
 
   if (descOnly && provider === 'douban') {
     if (!id || !/^\d+$/.test(id)) {
-      return NextResponse.json({ error: '无效的豆瓣ID' }, { status: 400 });
+      return NextResponse.json({ error: '無效的豆瓣ID' }, { status: 400 });
     }
     try {
       const doubanData = await fetchDoubanData<{ intro?: string }>(
@@ -50,14 +50,14 @@ export async function GET(request: NextRequest) {
         { headers: buildCacheHeaders(cacheTime) }
       );
     } catch {
-      // 返回 502 让客户端下次重试，避免把暂态失败缓存成空简介
-      return NextResponse.json({ error: '获取豆瓣简介失败' }, { status: 502 });
+      // 返回 502 讓用戶端下次重試，避免把暫態失敗快取成空簡介
+      return NextResponse.json({ error: '獲取豆瓣簡介失敗' }, { status: 502 });
     }
   }
 
   if (descOnly && provider === 'bangumi') {
     if (!id || !/^\d+$/.test(id)) {
-      return NextResponse.json({ error: '无效的 Bangumi ID' }, { status: 400 });
+      return NextResponse.json({ error: '無效的 Bangumi ID' }, { status: 400 });
     }
     try {
       const bangumiData = await fetchBangumiSubjectDetail(id);
@@ -67,9 +67,9 @@ export async function GET(request: NextRequest) {
         { headers: buildCacheHeaders(cacheTime) }
       );
     } catch {
-      // 返回 502 让客户端下次重试，避免把暂态失败缓存成空简介
+      // 返回 502 讓用戶端下次重試，避免把暫態失敗快取成空簡介
       return NextResponse.json(
-        { error: '获取 Bangumi 简介失败' },
+        { error: '獲取 Bangumi 簡介失敗' },
         {
           status: 502,
         }
@@ -78,14 +78,14 @@ export async function GET(request: NextRequest) {
   }
 
   if (!id || !sourceCode) {
-    return NextResponse.json({ error: '缺少必要参数' }, { status: 400 });
+    return NextResponse.json({ error: '缺少必要引數' }, { status: 400 });
   }
 
   if (!/^[\w-]+$/.test(id)) {
-    return NextResponse.json({ error: '无效的视频ID格式' }, { status: 400 });
+    return NextResponse.json({ error: '無效的影片ID格式' }, { status: 400 });
   }
 
-  // fields=desc 会触发搜索，非本地存储模式下要求登录（与 /api/search/one 一致）
+  // fields=desc 會觸發搜尋，非本地儲存模式下要求登入（與 /api/search/one 一致）
   let username: string | undefined;
   if (descOnly) {
     const storageType = process.env.NEXT_PUBLIC_STORAGE_TYPE || 'localstorage';
@@ -103,7 +103,7 @@ export async function GET(request: NextRequest) {
     const apiSite = apiSites.find((site) => site.key === sourceCode);
 
     if (!apiSite) {
-      return NextResponse.json({ error: '无效的API来源' }, { status: 400 });
+      return NextResponse.json({ error: '無效的API來源' }, { status: 400 });
     }
 
     const cacheTime = await getCacheTime();
@@ -130,7 +130,7 @@ export async function GET(request: NextRequest) {
             }
           }
         } catch {
-          // 搜索失败时继续回退详情接口
+          // 搜尋失敗時繼續回退詳情介面
         }
       }
 
@@ -139,10 +139,10 @@ export async function GET(request: NextRequest) {
           const detail = await getDetailFromApi(apiSite, id);
           desc = detail.desc || '';
         } catch {
-          // 搜索未命中且详情也失败时返回 502，让客户端下次重试
+          // 搜尋未命中且詳情也失敗時返回 502，讓用戶端下次重試
           if (!searchMatched) {
             return NextResponse.json(
-              { error: '获取简介失败' },
+              { error: '獲取簡介失敗' },
               { status: 502 }
             );
           }

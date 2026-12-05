@@ -9,14 +9,14 @@ import { IStorage } from '@/lib/types';
 
 export const runtime = 'edge';
 
-// 支持的操作类型
+// 支援的操作型別
 type Action = 'update' | 'import' | 'check';
 
 interface BaseBody {
   action?: Action;
 }
 
-// Base58 解码函数（使用 BigInt，边缘运行时支持）
+// Base58 解碼函式（使用 BigInt，邊緣執行時支援）
 function decodeBase58(str: string): string {
   const alphabet = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
   // @ts-expect-error BigInt is supported in edge runtime
@@ -27,7 +27,7 @@ function decodeBase58(str: string): string {
     // @ts-expect-error BigInt is supported in edge runtime
     num = num * 58n + BigInt(index);
   }
-  // 转换为字节数组
+  // 轉換為位元組陣列
   const bytes: number[] = [];
   // @ts-expect-error BigInt is supported in edge runtime
   while (num > 0n) {
@@ -36,36 +36,36 @@ function decodeBase58(str: string): string {
     // @ts-expect-error BigInt is supported in edge runtime
     num >>= 8n;
   }
-  // 转换为 UTF-8 字符串
+  // 轉換為 UTF-8 字串
   return new TextDecoder().decode(new Uint8Array(bytes));
 }
 
-// 从 URL 获取并解析订阅数据
+// 從 URL 獲取並解析訂閱資料
 async function fetchSubscriptionData(url: string): Promise<any> {
   const response = await fetch(url);
   if (!response.ok) {
     throw new Error(`HTTP ${response.status}: ${response.statusText}`);
   }
   const text = await response.text();
-  // 尝试 Base58 解码
+  // 嘗試 Base58 解碼
   try {
     const decoded = decodeBase58(text);
     return JSON.parse(decoded);
   } catch (e) {
-    // 如果不是 Base58，直接解析为 JSON
+    // 如果不是 Base58，直接解析為 JSON
     return JSON.parse(text);
   }
 }
 
-// 导入数据到配置
+// 匯入資料到設定
 function importSources(adminConfig: any, subscriptionData: any, importMode: 'overwrite' | 'merge') {
-  // 假设 subscriptionData 是一个对象，包含 api_site 和 custom_category
+  // 假設 subscriptionData 是一個物件，包含 api_site 和 custom_category
   const { api_site = {}} = subscriptionData;
 
   if (importMode === 'overwrite') {
-    // 完全覆盖：清空现有 SourceConfig
+    // 完全覆蓋：清除現有 SourceConfig
     adminConfig.SourceConfig = [];
-    // 更新 ConfigFile，将 api_site 置为空，保留其他字段
+    // 更新 ConfigFile，將 api_site 置為空，保留其他欄位
     const defaultConfig = {
       cache_time: 7200,
       api_site: {},
@@ -80,18 +80,18 @@ function importSources(adminConfig: any, subscriptionData: any, importMode: 'ove
         configFileObj.custom_category = parsed.custom_category ?? defaultConfig.custom_category;
       }
     } catch (e) {
-      // 解析失败，使用默认值
+      // 解析失敗，使用預設值
     }
-    // 确保 api_site 为空对象
+    // 確保 api_site 為空物件
     configFileObj.api_site = {};
     adminConfig.ConfigFile = JSON.stringify(configFileObj);
   }
 
-  // 合并 api_site
+  // 合併 api_site
   const existingKeys = new Set(adminConfig.SourceConfig.map((s: any) => s.key));
   Object.entries(api_site).forEach(([key, site]: [string, any]) => {
     if (existingKeys.has(key)) {
-      // 更新现有源
+      // 更新現有源
       const existing = adminConfig.SourceConfig.find((s: any) => s.key === key);
       if (existing) {
         existing.name = site.name;
@@ -100,7 +100,7 @@ function importSources(adminConfig: any, subscriptionData: any, importMode: 'ove
         existing.from = 'config';
       }
     } else {
-      // 添加新源
+      // 新增新源
       adminConfig.SourceConfig.push({
         key,
         name: site.name,
@@ -118,7 +118,7 @@ export async function GET(request: NextRequest) {
   if (storageType === 'localstorage') {
     return NextResponse.json(
       {
-        error: '不支持本地存储进行管理员配置',
+        error: '不支援本地儲存進行管理員設定',
       },
       { status: 400 }
     );
@@ -132,13 +132,13 @@ export async function GET(request: NextRequest) {
 
   try {
     const config = await getConfig();
-    // 权限校验
+    // 許可權校驗
     if (username !== process.env.USERNAME) {
       const userEntry = config.UserConfig.Users.find(
         (u) => u.username === username
       );
       if (!userEntry || userEntry.role !== 'admin' || userEntry.banned) {
-        return NextResponse.json({ error: '权限不足' }, { status: 401 });
+        return NextResponse.json({ error: '許可權不足' }, { status: 401 });
       }
     }
 
@@ -146,10 +146,10 @@ export async function GET(request: NextRequest) {
       subscriptionConfig: config.SubscriptionConfig || {},
     });
   } catch (error) {
-    console.error('获取订阅配置失败:', error);
+    console.error('獲取訂閱設定失敗:', error);
     return NextResponse.json(
       {
-        error: '获取订阅配置失败',
+        error: '獲取訂閱設定失敗',
         details: (error as Error).message,
       },
       { status: 500 }
@@ -162,7 +162,7 @@ export async function POST(request: NextRequest) {
   if (storageType === 'localstorage') {
     return NextResponse.json(
       {
-        error: '不支持本地存储进行管理员配置',
+        error: '不支援本地儲存進行管理員設定',
       },
       { status: 400 }
     );
@@ -172,13 +172,13 @@ export async function POST(request: NextRequest) {
     const body = (await request.json()) as BaseBody & Record<string, any>;
     const { action } = body;
 
-    // 基础校验
+    // 基礎校驗
     const ACTIONS: Action[] = ['update', 'import', 'check'];
     if (!action || !ACTIONS.includes(action)) {
-      return NextResponse.json({ error: '参数格式错误' }, { status: 400 });
+      return NextResponse.json({ error: '引數格式錯誤' }, { status: 400 });
     }
 
-    // 对于 update 和 import 操作需要身份验证
+    // 對於 update 和 import 操作需要身份驗證
     let username: string | null = null;
     if (action === 'update' || action === 'import') {
       const authInfo = getAuthInfoFromCookie(request);
@@ -188,18 +188,18 @@ export async function POST(request: NextRequest) {
       username = authInfo.username;
     }
 
-    // 获取配置与存储
+    // 獲取設定與儲存
     const adminConfig = await getConfig();
     const storage: IStorage | null = getStorage();
 
-    // 权限与身份校验（仅对 update 和 import）
+    // 許可權與身份校驗（僅對 update 和 import）
     if (username) {
       if (username !== process.env.USERNAME) {
         const userEntry = adminConfig.UserConfig.Users.find(
           (u) => u.username === username
         );
         if (!userEntry || userEntry.role !== 'admin' || userEntry.banned) {
-          return NextResponse.json({ error: '权限不足' }, { status: 401 });
+          return NextResponse.json({ error: '許可權不足' }, { status: 401 });
         }
       }
     }
@@ -207,7 +207,7 @@ export async function POST(request: NextRequest) {
     switch (action) {
       case 'update': {
         const { subscriptionUrl, autoUpdate, updateInterval, importMode } = body;
-        // 更新订阅配置
+        // 更新訂閱設定
         adminConfig.SubscriptionConfig = adminConfig.SubscriptionConfig || {};
         if (subscriptionUrl !== undefined) {
           adminConfig.SubscriptionConfig.subscriptionUrl = subscriptionUrl;
@@ -220,11 +220,11 @@ export async function POST(request: NextRequest) {
         }
         if (importMode !== undefined) {
           if (importMode !== 'overwrite' && importMode !== 'merge') {
-            return NextResponse.json({ error: 'importMode 必须是 overwrite 或 merge' }, { status: 400 });
+            return NextResponse.json({ error: 'importMode 必須是 overwrite 或 merge' }, { status: 400 });
           }
           adminConfig.SubscriptionConfig.importMode = importMode;
         }
-        // 保存配置
+        // 儲存設定
         if (storage && typeof (storage as any).setAdminConfig === 'function') {
           await (storage as any).setAdminConfig(configSelfCheck(adminConfig));
         }
@@ -235,17 +235,17 @@ export async function POST(request: NextRequest) {
         const { subscriptionUrl, importMode } = body;
         const url = subscriptionUrl || adminConfig.SubscriptionConfig?.subscriptionUrl;
         if (!url) {
-          return NextResponse.json({ error: '订阅地址未提供' }, { status: 400 });
+          return NextResponse.json({ error: '訂閱地址未提供' }, { status: 400 });
         }
         const mode = importMode || adminConfig.SubscriptionConfig?.importMode || 'merge';
-        // 获取数据
+        // 獲取資料
         const subscriptionData = await fetchSubscriptionData(url);
-        // 导入数据
+        // 匯入資料
         importSources(adminConfig, subscriptionData, mode);
-        // 更新最后更新时间
+        // 更新最後更新時間
         adminConfig.SubscriptionConfig = adminConfig.SubscriptionConfig || {};
         adminConfig.SubscriptionConfig.lastUpdated = Math.floor(Date.now() / 1000);
-        // 保存配置
+        // 儲存設定
         if (storage && typeof (storage as any).setAdminConfig === 'function') {
           await (storage as any).setAdminConfig(configSelfCheck(adminConfig));
         }
@@ -265,24 +265,24 @@ export async function POST(request: NextRequest) {
           }
         }
         if (shouldImport) {
-          // 执行导入
+          // 執行匯入
           try {
             const subscriptionData = await fetchSubscriptionData(urlToImport);
             const mode = subConfig.importMode || 'merge';
             importSources(adminConfig, subscriptionData, mode);
             adminConfig.SubscriptionConfig = adminConfig.SubscriptionConfig || {};
             adminConfig.SubscriptionConfig.lastUpdated = now;
-            // 保存配置
+            // 儲存設定
             if (storage && typeof (storage as any).setAdminConfig === 'function') {
               await (storage as any).setAdminConfig(configSelfCheck(adminConfig));
             }
             return NextResponse.json({ success: true, updated: true, imported: true });
           } catch (error) {
-            console.error('自动更新导入失败:', error);
+            console.error('自動更新匯入失敗:', error);
             return NextResponse.json({ success: false, updated: false, error: (error as Error).message }, { status: 500 });
           }
         } else {
-          return NextResponse.json({ success: true, updated: false, reason: '未满足自动更新条件' });
+          return NextResponse.json({ success: true, updated: false, reason: '未滿足自動更新條件' });
         }
       }
 
@@ -290,10 +290,10 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ error: '未知操作' }, { status: 400 });
     }
   } catch (error) {
-    console.error('订阅操作失败:', error);
+    console.error('訂閱操作失敗:', error);
     return NextResponse.json(
       {
-        error: '订阅操作失败',
+        error: '訂閱操作失敗',
         details: (error as Error).message,
       },
       { status: 500 }

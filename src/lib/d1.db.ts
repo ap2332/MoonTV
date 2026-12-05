@@ -10,14 +10,14 @@ import {
   TodayUpdatedRecord,
 } from './types';
 
-// 搜索历史最大条数
+// 搜尋紀錄最大條數
 const SEARCH_HISTORY_LIMIT = 20;
 
-// D1 数据库类型定义
+// D1 資料庫型別定義
 interface D1Database {
   prepare(query: string): D1PreparedStatement;
   exec(query: string): Promise<D1Result>;
-  // 批量执行多条语句（一次 API 请求内完成，用于规避单次 Worker invocation 的 subrequest 限制）
+  // 批次執行多條語句（一次 API 請求內完成，用於規避單次 Worker invocation 的 subrequest 限制）
   batch(statements: D1PreparedStatement[]): Promise<D1Result[]>;
 }
 
@@ -34,14 +34,14 @@ interface D1Result<T = any> {
   meta?: any;
 }
 
-// 获取 D1 数据库绑定
+// 獲取 D1 資料庫繫結
 function getD1Database(): D1Database {
-  // 在 Cloudflare Pages 环境中，D1 数据库通过环境变量绑定
+  // 在 Cloudflare Pages 環境中，D1 資料庫透過環境變數繫結
   if (typeof process !== 'undefined' && process.env) {
     return (process.env as any).DB as D1Database;
   }
 
-  // 在浏览器环境中，D1 不可用
+  // 在瀏覽器環境中，D1 不可用
   throw new Error(
     'D1 database is only available in Cloudflare Pages environment'
   );
@@ -54,7 +54,7 @@ export class D1Storage implements IStorage {
     this.db = getD1Database();
   }
 
-  // ---------- 用户相关 ----------
+  // ---------- 使用者相關 ----------
   private async getUserId(username: string): Promise<number | null> {
     const result = await this.db
       .prepare('SELECT id FROM users WHERE username = ?')
@@ -64,7 +64,7 @@ export class D1Storage implements IStorage {
     return result ? (result.id as number) : null;
   }
 
-  // 如果用户不存在则自动创建（角色默认为 user）
+  // 如果使用者不存在則自動建立（角色預設為 user）
   private async ensureUser(username: string): Promise<number> {
     let userId = await this.getUserId(username);
     if (userId) return userId;
@@ -118,7 +118,7 @@ export class D1Storage implements IStorage {
     const userId = await this.getUserId(userName);
     if (!userId) return;
 
-    // 删除用户的所有数据
+    // 刪除使用者的所有資料
     await this.db
       .prepare('DELETE FROM play_records WHERE user_id = ?')
       .bind(userId)
@@ -152,7 +152,7 @@ export class D1Storage implements IStorage {
     await this.db.prepare('DELETE FROM users WHERE id = ?').bind(userId).run();
   }
 
-  // ---------- 播放记录 ----------
+  // ---------- 播放紀錄 ----------
   async getPlayRecord(
     userName: string,
     key: string
@@ -201,7 +201,7 @@ export class D1Storage implements IStorage {
     }
     const userId = await this.ensureUser(userName);
 
-    // 删除同名的旧记录
+    // 刪除同名的舊記錄
     if (record.title) {
       await this.db
         .prepare(
@@ -415,7 +415,7 @@ export class D1Storage implements IStorage {
       .run();
   }
 
-  // ---------- 追更 ----------
+  // ---------- 追蹤 ----------
   async getFollowing(userName: string, key: string): Promise<Following | null> {
     const [source, videoId] = key.split('+');
     if (!source || !videoId) {
@@ -536,7 +536,7 @@ export class D1Storage implements IStorage {
       .run();
   }
 
-  // ---------- 搜索历史 ----------
+  // ---------- 搜尋紀錄 ----------
   async getSearchHistory(userName: string): Promise<string[]> {
     const userId = await this.getUserId(userName);
     if (!userId) return [];
@@ -561,19 +561,19 @@ export class D1Storage implements IStorage {
   async addSearchHistory(userName: string, keyword: string): Promise<void> {
     const userId = await this.ensureUser(userName);
 
-    // 先删除已存在的相同关键词
+    // 先刪除已存在的相同關鍵詞
     await this.db
       .prepare('DELETE FROM search_history WHERE user_id = ? AND keyword = ?')
       .bind(userId, keyword)
       .run();
 
-    // 插入新关键词
+    // 插入新關鍵詞
     await this.db
       .prepare('INSERT INTO search_history (user_id, keyword) VALUES (?, ?)')
       .bind(userId, keyword)
       .run();
 
-    // 保持搜索历史不超过限制
+    // 保持搜尋紀錄不超過限制
     await this.db
       .prepare(
         `
@@ -607,7 +607,7 @@ export class D1Storage implements IStorage {
     }
   }
 
-  // ---------- 获取全部用户 ----------
+  // ---------- 獲取全部使用者 ----------
   async getAllUsers(): Promise<string[]> {
     const results = await this.db.prepare('SELECT username FROM users').all();
 
@@ -616,7 +616,7 @@ export class D1Storage implements IStorage {
     );
   }
 
-  // ---------- 管理员配置 ----------
+  // ---------- 管理員設定 ----------
   async getAdminConfig(): Promise<AdminConfig | null> {
     try {
       const result = await this.db
@@ -646,7 +646,7 @@ export class D1Storage implements IStorage {
     }
   }
 
-  // ---------- 跳过片头片尾配置 ----------
+  // ---------- 跳過片頭片尾設定 ----------
   async getSkipConfig(
     userName: string,
     source: string,
@@ -743,9 +743,9 @@ export class D1Storage implements IStorage {
     return configs;
   }
 
-  // ---------- “今日新更” ----------
-  // 说明：D1 使用 today_updated 表，每个用户一行，整份记录以 JSON 文本存储，
-  // 与 redis/upstash 的“固定 key 存 JSON”语义保持一致。
+  // ---------- “今日更新” ----------
+  // 說明：D1 使用 today_updated 表，每個使用者一行，整份記錄以 JSON 文字儲存，
+  // 與 redis/upstash 的“固定 key 存 JSON”語義保持一致。
   async getTodayUpdated(
     userName: string
   ): Promise<TodayUpdatedRecord | null> {
@@ -762,7 +762,7 @@ export class D1Storage implements IStorage {
     try {
       return JSON.parse(result.data as string) as TodayUpdatedRecord;
     } catch (error) {
-      console.error('解析“今日新更”记录失败:', error);
+      console.error('解析“今日更新”記錄失敗:', error);
       return null;
     }
   }
@@ -789,9 +789,9 @@ export class D1Storage implements IStorage {
       .run();
   }
 
-  // 清空所有数据
+  // 清除所有資料
   async clearAllData(): Promise<void> {
-    // 删除所有表的数据
+    // 刪除所有表的資料
     await this.db.prepare('DELETE FROM play_records').run();
     await this.db.prepare('DELETE FROM favorites').run();
     await this.db.prepare('DELETE FROM followings').run();
@@ -803,17 +803,17 @@ export class D1Storage implements IStorage {
   }
 
   // ============================================================
-  // 批量导入（数据迁移专用）
-  // 说明：Cloudflare 对单个 Worker invocation 的 subrequest（D1 API 请求）数量
-  // 有限制。逐条写入在导入大量数据时会触发
-  // “Too many API requests by single Worker invocation”错误。
-  // 这里借助 D1 的 batch() 将多条写语句打包成一次 API 请求，从而大幅减少
-  // subrequest 数量，规避该限制。
+  // 批次匯入（資料遷移專用）
+  // 說明：Cloudflare 對單個 Worker invocation 的 subrequest（D1 API 請求）數量
+  // 有限制。逐條寫入在匯入大量資料時會觸發
+  // “Too many API requests by single Worker invocation”錯誤。
+  // 這裡藉助 D1 的 batch() 將多條寫語句打包成一次 API 請求，從而大幅減少
+  // subrequest 數量，規避該限制。
   // ============================================================
 
-  // 将一批已构建好的语句按 D1 batch 上限（100 条/次）分批执行。
-  // onProgress 每完成一批回调一次（done 为已执行的语句条数，total 为语句总数），
-  // 用于让上层按批次推送进度，避免进度条长时间停滞。
+  // 將一批已構建好的語句按 D1 batch 上限（100 條/次）分批執行。
+  // onProgress 每完成一批迴調一次（done 為已執行的語句條數，total 為語句總數），
+  // 用於讓上層按批次推送進度，避免進度條長時間停滯。
   private async runBatch(
     statements: D1PreparedStatement[],
     onProgress?: (done: number, total: number) => void
@@ -828,7 +828,7 @@ export class D1Storage implements IStorage {
     }
   }
 
-  // 批量导入播放记录（entries: [key, record][]，key 形如 "source+videoId"）
+  // 批次匯入播放紀錄（entries: [key, record][]，key 形如 "source+videoId"）
   async batchImportPlayRecords(
     username: string,
     entries: Array<[string, PlayRecord]>,
@@ -882,7 +882,7 @@ export class D1Storage implements IStorage {
     await this.runBatch(statements, onProgress);
   }
 
-  // 批量导入收藏（entries: [key, favorite][]）
+  // 批次匯入收藏（entries: [key, favorite][]）
   async batchImportFavorites(
     username: string,
     entries: Array<[string, Favorite]>,
@@ -928,7 +928,7 @@ export class D1Storage implements IStorage {
     await this.runBatch(statements, onProgress);
   }
 
-  // 批量导入追更（entries: [key, following][]）
+  // 批次匯入追蹤（entries: [key, following][]）
   async batchImportFollowings(
     username: string,
     entries: Array<[string, Following]>,
@@ -977,7 +977,7 @@ export class D1Storage implements IStorage {
     await this.runBatch(statements, onProgress);
   }
 
-  // 批量导入跳过片头片尾配置（entries: [key, skipConfig][]）
+  // 批次匯入跳過片頭片尾設定（entries: [key, skipConfig][]）
   async batchImportSkipConfigs(
     username: string,
     entries: Array<[string, SkipConfig]>,
@@ -1015,10 +1015,10 @@ export class D1Storage implements IStorage {
     await this.runBatch(statements, onProgress);
   }
 
-  // 批量导入搜索历史（keywords 需保持原有顺序）
-  // 说明：getSearchHistory 按 created_at DESC 返回，故 keywords 为“从新到旧”。
-  // 批量插入时若所有 created_at 相同则无法保证顺序，这里为每条显式写入递减的
-  // created_at（最新一条时间最大），从而在批量导入后仍能按原顺序正确展示。
+  // 批次匯入搜尋紀錄（keywords 需保持原有順序）
+  // 說明：getSearchHistory 按 created_at DESC 返回，故 keywords 為“從新到舊”。
+  // 批次插入時若所有 created_at 相同則無法保證順序，這裡為每條顯式寫入遞減的
+  // created_at（最新一條時間最大），從而在批次匯入後仍能按原順序正確展示。
   async batchImportSearchHistory(
     username: string,
     keywords: string[],
@@ -1026,12 +1026,12 @@ export class D1Storage implements IStorage {
   ): Promise<void> {
     const userId = await this.ensureUser(username);
     const statements: D1PreparedStatement[] = [];
-    // 基准时间（毫秒），最新一条（索引 0）时间最大，后续每条递减 1 秒
+    // 基準時間（毫秒），最新一條（索引 0）時間最大，後續每條遞減 1 秒
     const baseTime = Date.now();
     for (let i = 0; i < keywords.length; i++) {
       const keyword = keywords[i];
       if (!keyword) continue;
-      // 格式化为 SQLite 可比较的 UTC 时间字符串 YYYY-MM-DD HH:MM:SS
+      // 格式化為 SQLite 可比較的 UTC 時間字串 YYYY-MM-DD HH:MM:SS
       const created = new Date(baseTime - i * 1000)
         .toISOString()
         .replace('T', ' ')
@@ -1047,7 +1047,7 @@ export class D1Storage implements IStorage {
     await this.runBatch(statements, onProgress);
   }
 
-  // 批量导入“今日新更”（每个用户仅一行，直接写入即可）
+  // 批次匯入“今日更新”（每個使用者僅一行，直接寫入即可）
   async batchImportTodayUpdated(
     username: string,
     record: TodayUpdatedRecord

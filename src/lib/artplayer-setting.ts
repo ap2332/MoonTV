@@ -1,40 +1,40 @@
 /**
- * ArtPlayer 设置面板的「低侵入」更新工具（P1-7）。
+ * ArtPlayer 設定面板的「低侵入」更新工具（P1-7）。
  *
- * ## 为什么需要它
+ * ## 為什麼需要它
  *
- * ArtPlayer 5.3.0 的 `Setting.update()` 生产代码等价于：
+ * ArtPlayer 5.3.0 的 `Setting.update()` 生產程式碼等價於：
  *
  * ```js
  * update(option) {
  *   const item = this.find(option.name)
  *   if (!item) return this.add(option)
- *   this.inactivate(item)          // 解绑该 item 的 DOM 事件
+ *   this.inactivate(item)          // 解綁該 item 的 DOM 事件
  *   Object.assign(item, option)
- *   this.format()                  // 重建整棵 setting 树
- *   this.createItem(item, true)    // 替换该 item 的 DOM
- *   this.render()                  // ← 不带参数 = 渲染【根面板】
+ *   this.format()                  // 重建整棵 setting 樹
+ *   this.createItem(item, true)    // 替換該 item 的 DOM
+ *   this.render()                  // ← 不帶引數 = 渲染【根面板】
  *   return item
  * }
  * ```
  *
- * 也就是说 **每一次 `update()` 都会把设置面板强制弹回根面板**。
+ * 也就是說 **每一次 `update()` 都會把設定面板強制彈回根面板**。
  *
- * 而「视频缓存」的进度提示是在预取回调里刷新的——每缓存一个分片一次，
- * 一集动辄几百个分片。用户刚点进「画质」子面板就被立刻弹回根面板，
- * 表现就是"要点很多次才能进去"。
+ * 而「影片快取」的進度提示是在預取回撥裡重新整理的——每快取一個分片一次，
+ * 一集動輒幾百個分片。使用者剛點進「畫質」子面板就被立刻彈回根面板，
+ * 表現就是"要點很多次才能進去"。
  *
  * ## 解法
  *
- * 只改 tooltip / switch / html 这类**叶子状态**时，直接写 ArtPlayer 暴露的
- * DOM setter：`createItem()` 里对 `tooltip` / `html` / `switch` 都定义了
- * `Object.defineProperty` 的 setter，setter 内部只改对应节点，不触发 `render()`。
+ * 只改 tooltip / switch / html 這類**葉子狀態**時，直接寫 ArtPlayer 暴露的
+ * DOM setter：`createItem()` 裡對 `tooltip` / `html` / `switch` 都定義了
+ * `Object.defineProperty` 的 setter，setter 內部只改對應節點，不觸發 `render()`。
  *
- * 只有必须替换 `selector`（画质档位列表）时才走 `update()`，
- * 并且用 `updateSettingPreservingPanel()` 把面板层级恢复回来。
+ * 只有必須替換 `selector`（畫質檔位列表）時才走 `update()`，
+ * 並且用 `updateSettingPreservingPanel()` 把面板層級恢復回來。
  */
 
-/** ArtPlayer 实例的宽松类型（官方 .d.ts 未声明 setting 的细节） */
+/** ArtPlayer 例項的寬鬆型別（官方 .d.ts 未宣告 setting 的細節） */
 export interface ArtPlayerLike {
   setting?: {
     find?: (name?: string) => SettingItemLike | null;
@@ -47,7 +47,7 @@ export interface ArtPlayerLike {
   [key: string]: unknown;
 }
 
-/** 设置项的宽松类型 */
+/** 設定項的寬鬆型別 */
 export interface SettingItemLike {
   name?: string;
   html?: unknown;
@@ -57,7 +57,7 @@ export interface SettingItemLike {
   [key: string]: unknown;
 }
 
-/** 取设置项；播放器已销毁 / 尚未就绪时返回 null，不抛异常 */
+/** 取設定項；播放器已銷燬 / 尚未就緒時返回 null，不拋異常 */
 export function findSettingItem(
   art: ArtPlayerLike | null | undefined,
   name: string
@@ -71,8 +71,8 @@ export function findSettingItem(
 }
 
 /**
- * 更新设置项的右侧提示文案。
- * 走 DOM setter，**不会**触发 `render()`，因此不会打断用户当前所在的面板层级。
+ * 更新設定項的右側提示文案。
+ * 走 DOM setter，**不會**觸發 `render()`，因此不會打斷使用者當前所在的面板層級。
  */
 export function setSettingTooltip(
   art: ArtPlayerLike | null | undefined,
@@ -89,7 +89,7 @@ export function setSettingTooltip(
   }
 }
 
-/** 更新设置项左侧标题（同样是 DOM setter，不触发 render） */
+/** 更新設定項左側標題（同樣是 DOM setter，不觸發 render） */
 export function setSettingHtml(
   art: ArtPlayerLike | null | undefined,
   name: string,
@@ -105,7 +105,7 @@ export function setSettingHtml(
   }
 }
 
-/** 更新开关状态（DOM setter 会同步切换开/关两个图标） */
+/** 更新開關狀態（DOM setter 會同步切換開/關兩個圖示） */
 export function setSettingSwitch(
   art: ArtPlayerLike | null | undefined,
   name: string,
@@ -122,14 +122,14 @@ export function setSettingSwitch(
 }
 
 /**
- * 必须替换 `selector` 等结构性字段时用它。
+ * 必須替換 `selector` 等結構性欄位時用它。
  *
- * `update()` 之后把面板层级恢复回调用前的位置：
- * - 原来停在根面板 → 恢复根面板
- * - 原来停在该项的**子面板** → 用**更新后的** selector 数组重新进入子面板
- *   （`update()` 会重建 selector 数组，旧的引用已经不在 `cache` 里了）
+ * `update()` 之後把面板層級恢復回撥用前的位置：
+ * - 原來停在根面板 → 恢復根面板
+ * - 原來停在該項的**子面板** → 用**更新後的** selector 陣列重新進入子面板
+ *   （`update()` 會重建 selector 陣列，舊的引用已經不在 `cache` 裡了）
  *
- * 面板未展开时不做任何恢复，避免把关闭状态的面板顶开。
+ * 面板未展開時不做任何恢復，避免把關閉狀態的面板頂開。
  */
 export function updateSettingPreservingPanel(
   art: ArtPlayerLike | null | undefined,
@@ -161,7 +161,7 @@ export function updateSettingPreservingPanel(
     if (target) setting.render?.(target);
     setting.show = true;
   } catch {
-    // 面板结构可能刚被重建，忽略
+    // 面板結構可能剛被重建，忽略
   }
 
   return true;

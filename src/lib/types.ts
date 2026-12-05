@@ -1,31 +1,31 @@
 import { AdminConfig } from './admin.types';
 
-// 播放记录数据结构
+// 播放紀錄資料結構
 export interface PlayRecord {
   title: string;
   source_name: string;
   cover: string;
   year: string;
-  index: number; // 第几集
-  total_episodes: number; // 总集数
-  play_time: number; // 播放进度（秒）
-  total_time: number; // 总进度（秒）
-  save_time: number; // 记录保存时间（时间戳）
-  search_title: string; // 搜索时使用的标题
+  index: number; // 第幾集
+  total_episodes: number; // 總集數
+  play_time: number; // 播放進度（秒）
+  total_time: number; // 總進度（秒）
+  save_time: number; // 記錄儲存時間（時間戳）
+  search_title: string; // 搜尋時使用的標題
 }
 
-// 收藏数据结构
+// 收藏資料結構
 export interface Favorite {
   source_name: string;
-  total_episodes: number; // 总集数
+  total_episodes: number; // 總集數
   title: string;
   year: string;
   cover: string;
-  save_time: number; // 记录保存时间（时间戳）
-  search_title: string; // 搜索时使用的标题
+  save_time: number; // 記錄儲存時間（時間戳）
+  search_title: string; // 搜尋時使用的標題
 }
 
-// 追更数据结构
+// 追蹤資料結構
 export interface Following {
   source_name: string;
   total_episodes: number;
@@ -39,9 +39,9 @@ export interface Following {
   id?: string;
 }
 
-// 存储接口
+// 儲存介面
 export interface IStorage {
-  // 播放记录相关
+  // 播放紀錄相關
   getPlayRecord(userName: string, key: string): Promise<PlayRecord | null>;
   setPlayRecord(
     userName: string,
@@ -51,13 +51,13 @@ export interface IStorage {
   getAllPlayRecords(userName: string): Promise<{ [key: string]: PlayRecord }>;
   deletePlayRecord(userName: string, key: string): Promise<void>;
 
-  // 收藏相关
+  // 收藏相關
   getFavorite(userName: string, key: string): Promise<Favorite | null>;
   setFavorite(userName: string, key: string, favorite: Favorite): Promise<void>;
   getAllFavorites(userName: string): Promise<{ [key: string]: Favorite }>;
   deleteFavorite(userName: string, key: string): Promise<void>;
 
-  // 追更相关
+  // 追蹤相關
   getFollowing(userName: string, key: string): Promise<Following | null>;
   setFollowing(
     userName: string,
@@ -67,29 +67,29 @@ export interface IStorage {
   getAllFollowings(userName: string): Promise<{ [key: string]: Following }>;
   deleteFollowing(userName: string, key: string): Promise<void>;
 
-  // 用户相关
+  // 使用者相關
   registerUser(userName: string, password: string): Promise<void>;
   verifyUser(userName: string, password: string): Promise<boolean>;
-  // 检查用户是否存在（无需密码）
+  // 檢查使用者是否存在（無需密碼）
   checkUserExist(userName: string): Promise<boolean>;
-  // 修改用户密码
+  // 修改使用者密碼
   changePassword(userName: string, newPassword: string): Promise<void>;
-  // 删除用户（包括密码、搜索历史、播放记录、收藏夹）
+  // 刪除使用者（包括密碼、搜尋紀錄、播放紀錄、收藏）
   deleteUser(userName: string): Promise<void>;
 
-  // 搜索历史相关
+  // 搜尋紀錄相關
   getSearchHistory(userName: string): Promise<string[]>;
   addSearchHistory(userName: string, keyword: string): Promise<void>;
   deleteSearchHistory(userName: string, keyword?: string): Promise<void>;
 
-  // 用户列表
+  // 使用者列表
   getAllUsers(): Promise<string[]>;
 
-  // 管理员配置相关
+  // 管理員設定相關
   getAdminConfig(): Promise<AdminConfig | null>;
   setAdminConfig(config: AdminConfig): Promise<void>;
 
-  // 跳过片头片尾配置相关
+  // 跳過片頭片尾設定相關
   getSkipConfig(
     userName: string,
     source: string,
@@ -104,18 +104,18 @@ export interface IStorage {
   deleteSkipConfig(userName: string, source: string, id: string): Promise<void>;
   getAllSkipConfigs(userName: string): Promise<{ [key: string]: SkipConfig }>;
 
-  // “今日新更”相关（保留一天、跟随账号跨设备）
+  // “今日更新”相關（保留一天、跟隨賬號跨裝置）
   getTodayUpdated(userName: string): Promise<TodayUpdatedRecord | null>;
   setTodayUpdated(
     userName: string,
     record: TodayUpdatedRecord
   ): Promise<void>;
 
-  // 数据清理
+  // 資料清理
   clearAllData(): Promise<void>;
 }
 
-// 搜索结果数据结构
+// 搜尋結果資料結構
 export interface SearchResult {
   id: string;
   title: string;
@@ -131,7 +131,7 @@ export interface SearchResult {
   douban_id?: number;
 }
 
-// 豆瓣数据结构
+// 豆瓣資料結構
 export interface DoubanItem {
   id: string;
   title: string;
@@ -146,14 +146,14 @@ export interface DoubanResult {
   list: DoubanItem[];
 }
 
-// 跳过片头片尾配置数据结构
+// 跳過片頭片尾設定資料結構
 export interface SkipConfig {
-  enable: boolean; // 是否启用跳过片头片尾
-  intro_time: number; // 片头时间（秒）
-  outro_time: number; // 片尾时间（秒）
+  enable: boolean; // 是否啟用跳過片頭片尾
+  intro_time: number; // 片頭時間（秒）
+  outro_time: number; // 片尾時間（秒）
 }
 
-// “今日新更”条目数据结构（追更页当天检测到有新集数更新的影片）
+// “今日更新”條目資料結構（追蹤頁當天檢測到有新集數更新的影片）
 export interface TodayUpdatedItem {
   source: string;
   id: string;
@@ -169,34 +169,34 @@ export interface TodayUpdatedItem {
   newEpisodes: number;
 }
 
-// “今日新更”记录：按日期（YYYY-MM-DD）保存当天条目，跨天自动清空
+// “今日更新”記錄：按日期（YYYY-MM-DD）儲存當天條目，跨天自動清除
 export interface TodayUpdatedRecord {
   date: string; // YYYY-MM-DD
   items: TodayUpdatedItem[];
 }
 
-// 弹幕数据结构
+// 彈幕資料結構
 export interface DanmakuItem {
-  time: number; // 弹幕出现时间（秒）
-  type: number; // 弹幕类型：1-滚动，2-顶部，3-底部
-  color: number; // 弹幕颜色（十进制）
-  text: string; // 弹幕文本
-  size?: number; // 字体大小（可选）
-  pool?: number; // 弹幕池（可选）
+  time: number; // 彈幕出現時間（秒）
+  type: number; // 彈幕型別：1-滾動，2-頂部，3-底部
+  color: number; // 彈幕顏色（十進位制）
+  text: string; // 彈幕文字
+  size?: number; // 字型大小（可選）
+  pool?: number; // 彈幕池（可選）
 }
 
-// 弹幕 API 响应数据结构（实际格式）
+// 彈幕 API 響應資料結構（實際格式）
 export interface DanmakuComment {
   cid: number;
-  p: string; // 属性字符串，格式: "时间,类型,颜色,作者"
-  m: string; // 弹幕文本内容
-  t: number; // 时间（秒）
+  p: string; // 屬性字串，格式: "時間,型別,顏色,作者"
+  m: string; // 彈幕文字內容
+  t: number; // 時間（秒）
 }
 
 export interface DanmakuResponse {
   count?: number;
-  comments?: DanmakuComment[]; // 实际的弹幕数组
-  // 兼容其他格式
+  comments?: DanmakuComment[]; // 實際的彈幕陣列
+  // 相容其他格式
   code?: number;
   message?: string;
   data?: DanmakuItem[];

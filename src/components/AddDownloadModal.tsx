@@ -11,12 +11,12 @@ import {
 } from '@/lib/download-directory';
 import { M3U8Task, parseM3U8, StreamSaverMode } from '@/lib/m3u8-downloader';
 
-/** 批量下载的单集选项（由播放页传入全部集数） */
+/** 批次下載的單集選項（由播放頁傳入全部集數） */
 export interface EpisodeOption {
   url: string;
-  /** 完整文件名（剧名_第N集） */
+  /** 完整檔名（劇名_第N集） */
   title: string;
-  /** 集数显示名（第N集） */
+  /** 集數顯示名（第N集） */
   label: string;
 }
 
@@ -32,16 +32,16 @@ interface AddDownloadModalProps {
     startSegment: number;
     endSegment: number;
     streamMode: StreamSaverMode;
-    maxRetries: number; // 最大重试次数
-    parsedTask?: M3U8Task; // 批量下载时非当前集没有预解析数据
-    /** 文件系统直写：批量任务共用的保存目录句柄 */
+    maxRetries: number; // 最大重試次數
+    parsedTask?: M3U8Task; // 批次下載時非當前集沒有預解析資料
+    /** 檔案系統直寫：批次任務共用的儲存目錄控制代碼 */
     directoryHandle?: DirectoryHandleLike;
   }) => void;
   initialUrl?: string;
   initialTitle?: string;
-  /** 全部集数（长度 > 1 时启用批量选择） */
+  /** 全部集數（長度 > 1 時啟用批次選擇） */
   episodes?: EpisodeOption[];
-  /** 当前播放集的索引（批量模式默认勾选） */
+  /** 當前播放集的索引（批次模式預設勾選） */
   currentEpisodeIndex?: number;
   skipConfig?: {
     enable: boolean;
@@ -69,7 +69,7 @@ const AddDownloadModal = ({
   const [startSegment, setStartSegment] = useState(1);
   const [endSegment, setEndSegment] = useState(0);
   const [concurrency, setConcurrency] = useState(16);
-  const [maxRetries, setMaxRetries] = useState(3); // 默认重试3次
+  const [maxRetries, setMaxRetries] = useState(3); // 預設重試3次
   const [streamMode, setStreamMode] = useState<StreamSaverMode>('disabled');
   const [saveDirectoryHandle, setSaveDirectoryHandle] =
     useState<DirectoryHandleLike | null>(null);
@@ -77,22 +77,22 @@ const AddDownloadModal = ({
   const [editableUrl, setEditableUrl] = useState('');
   const [editableTitle, setEditableTitle] = useState('');
   const [syncWithSkipConfig, setSyncWithSkipConfig] = useState(false);
-  // 批量下载：勾选的集数索引（默认仅当前集）
+  // 批次下載：勾選的集數索引（預設僅當前集）
   const [selectedEpisodes, setSelectedEpisodes] = useState<Set<number>>(
     () => new Set([currentEpisodeIndex])
   );
 
-  // 检测各种模式的支持情况
+  // 檢測各種模式的支援情況
   const [modeSupport, setModeSupport] = useState({
     serviceWorker: false,
     fileSystem: false,
-    blob: true, // Blob模式总是支持的
+    blob: true, // Blob模式總是支援的
   });
 
-  // 检测边下边存模式的支持情况
+  // 檢測邊下邊存模式的支援情況
   useEffect(() => {
     if (typeof window !== 'undefined') {
-      // 动态导入，避免服务端渲染时执行
+      // 動態匯入，避免服務端渲染時執行
       Promise.all([
         import('@/lib/stream-saver-fallback'),
         import('@/lib/stream-saver'),
@@ -114,7 +114,7 @@ const AddDownloadModal = ({
     }
   }, []);
 
-  // 从 localStorage 恢复用户配置
+  // 從 localStorage 恢復使用者設定
   useEffect(() => {
     if (typeof window !== 'undefined') {
       const savedDownloadType = localStorage.getItem('downloadType') as
@@ -129,7 +129,7 @@ const AddDownloadModal = ({
 
       if (savedDownloadType) setDownloadType(savedDownloadType);
       if (savedConcurrency) {
-        // 旧版本默认并发只有 6：历史存储的低值升级到新默认，避免旧缓存拖慢下载
+        // 舊版本預設併發只有 6：歷史儲存的低值升級到新預設，避免舊快取拖慢下載
         const saved = parseInt(savedConcurrency, 10);
         setConcurrency(Number.isFinite(saved) ? Math.max(16, saved) : 16);
       }
@@ -138,7 +138,7 @@ const AddDownloadModal = ({
     }
   }, []);
 
-  // 恢复上次选择的保存文件夹（不主动申请权限，选模式/添加时再申请）
+  // 恢復上次選擇的儲存資料夾（不主動申請許可權，選模式/新增時再申請）
   useEffect(() => {
     let cancelled = false;
     void restoreDownloadDirectory().then(async (handle) => {
@@ -153,7 +153,7 @@ const AddDownloadModal = ({
     };
   }, []);
 
-  // 选择文件系统直写模式：借这次用户手势一次性选定保存文件夹
+  // 選擇檔案系統直寫模式：借這次使用者手勢一次性選定儲存資料夾
   const handleSelectStreamMode = async (mode: StreamSaverMode) => {
     if (mode !== 'file-system') {
       setStreamMode(mode);
@@ -166,14 +166,14 @@ const AddDownloadModal = ({
       setSaveDirectoryHandle(handle);
       setSaveDirectoryName(handle.name);
     } catch {
-      // 用户取消选择：回退到普通模式，避免留下无法直写的选择
+      // 使用者取消選擇：回退到普通模式，避免留下無法直寫的選擇
       setStreamMode('disabled');
       setSaveDirectoryHandle(null);
       setSaveDirectoryName('');
     }
   };
 
-  // 保存用户配置到 localStorage
+  // 儲存使用者設定到 localStorage
   useEffect(() => {
     if (typeof window !== 'undefined') {
       localStorage.setItem('downloadType', downloadType);
@@ -183,7 +183,7 @@ const AddDownloadModal = ({
     }
   }, [downloadType, concurrency, maxRetries, streamMode]);
 
-  // 当模态框打开时，设置初始值
+  // 當模態框開啟時，設定初始值
   useEffect(() => {
     if (isOpen) {
       setEditableUrl(initialUrl || '');
@@ -191,12 +191,12 @@ const AddDownloadModal = ({
       setTask(null);
       setStartSegment(1);
       setEndSegment(0);
-      // 默认只勾选当前播放集
+      // 預設只勾選當前播放集
       setSelectedEpisodes(new Set([currentEpisodeIndex]));
     }
   }, [isOpen, initialUrl, initialTitle, currentEpisodeIndex]);
 
-  // 监听 initialTitle 变化（例如切换剧集时）
+  // 監聽 initialTitle 變化（例如切換影集時）
   useEffect(() => {
     if (isOpen && initialTitle) {
       setEditableTitle(initialTitle);
@@ -206,18 +206,18 @@ const AddDownloadModal = ({
     }
   }, [isOpen, initialTitle]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // 当添加窗口打开且有URL时，自动执行解析
+  // 當新增視窗開啟且有URL時，自動執行解析
   useEffect(() => {
     if (isOpen && editableUrl && !task && !isLoading) {
       handleParse();
     }
   }, [isOpen, editableUrl]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // 当task解析完成且syncWithSkipConfig为true时，自动执行同步逻辑
+  // 當task解析完成且syncWithSkipConfig為true時，自動執行同步邏輯
   useEffect(() => {
     if (task && syncWithSkipConfig && skipConfig) {
       const segs = task.segmentDurations || [];
-      // 计算起始片段（跳过片头）
+      // 計算起始片段（跳過片頭）
       let introSegment = 1;
       if (skipConfig.intro_time > 0 && segs.length > 0) {
         let acc = 0;
@@ -230,10 +230,10 @@ const AddDownloadModal = ({
             break;
           }
         }
-        introSegment = Math.min(task.tsUrlList.length, lastIdx + 2); // 下一个片段开始
+        introSegment = Math.min(task.tsUrlList.length, lastIdx + 2); // 下一個片段開始
       }
 
-      // 计算结束片段（跳过片尾）
+      // 計算結束片段（跳過片尾）
       let outroSegment = task.tsUrlList.length;
       if (skipConfig.outro_time !== 0 && segs.length > 0) {
         let acc = 0;
@@ -271,13 +271,13 @@ const AddDownloadModal = ({
       setTask(parsedTask);
       setEndSegment(parsedTask.tsUrlList.length);
     } catch (error) {
-      // 解析失败，静默处理
+      // 解析失敗，靜默處理
     } finally {
       setIsLoading(false);
     }
   };
 
-  // 批量选择辅助
+  // 批次選擇輔助
   const isBatchMode = !!episodes && episodes.length > 1;
 
   const toggleEpisode = (index: number) => {
@@ -309,12 +309,12 @@ const AddDownloadModal = ({
     });
   };
 
-  // 添加下载任务（支持批量：勾选多集时循环添加，当前集复用已解析数据）
+  // 新增下載任務（支援批次：勾選多集時迴圈新增，當前集複用已解析資料）
   const handleAdd = async () => {
     if (!task) return;
 
-    // 文件系统直写：确保有一个可写入的保存目录。
-    // 批量任务共用这个目录句柄，后续集数解析完成后直接创建文件即可。
+    // 檔案系統直寫：確保有一個可寫入的儲存目錄。
+    // 批次任務共用這個目錄控制代碼，後續集數解析完成後直接建立檔案即可。
     let directoryHandle: DirectoryHandleLike | undefined;
     if (streamMode === 'file-system') {
       directoryHandle = saveDirectoryHandle || undefined;
@@ -325,14 +325,14 @@ const AddDownloadModal = ({
           setSaveDirectoryHandle(directoryHandle);
           setSaveDirectoryName(directoryHandle.name);
         } catch {
-          alert('未选择保存文件夹，已取消本次添加');
+          alert('未選擇儲存資料夾，已取消本次新增');
           return;
         }
       }
 
       const granted = await ensureDirectoryPermission(directoryHandle, true);
       if (!granted) {
-        alert('未获得保存文件夹的写入权限，请重新选择文件夹');
+        alert('未獲得儲存資料夾的寫入許可權，請重新選擇資料夾');
         return;
       }
     }
@@ -349,7 +349,7 @@ const AddDownloadModal = ({
     if (targets.length === 0) return;
 
     targets.forEach((ep) => {
-      // 只有地址与当前播放集一致的任务才带已解析数据，其他集由下载管理器自行解析
+      // 只有地址與當前播放集一致的任務才帶已解析資料，其他集由下載管理器自行解析
       const isCurrent = ep.url === editableUrl;
       onAddTask({
         url: ep.url,
@@ -366,7 +366,7 @@ const AddDownloadModal = ({
       });
     });
 
-    // 关闭弹窗并重置状态
+    // 關閉彈出視窗並重置狀態
     onClose();
     setTask(null);
     setEditableUrl('');
@@ -374,7 +374,7 @@ const AddDownloadModal = ({
     setSelectedEpisodes(new Set([currentEpisodeIndex]));
   };
 
-  // 处理关闭
+  // 處理關閉
   const handleClose = () => {
     onClose();
     setTask(null);
@@ -387,7 +387,7 @@ const AddDownloadModal = ({
   return (
     <div className='fixed inset-0 bg-black/50 backdrop-blur-sm z-[10000] flex items-center justify-center p-4'>
       <div className='relative w-full max-w-2xl rounded-lg bg-white p-6 shadow-xl dark:bg-gray-800 max-h-[90vh] overflow-y-auto'>
-        {/* 关闭按钮 */}
+        {/* 關閉按鈕 */}
         <button
           onClick={handleClose}
           className='absolute right-4 top-4 text-gray-400 transition-colors hover:text-gray-600 dark:hover:text-gray-200'
@@ -395,12 +395,12 @@ const AddDownloadModal = ({
           <X className='h-6 w-6' />
         </button>
 
-        {/* 标题 */}
+        {/* 標題 */}
         <h2 className='mb-6 text-2xl font-bold text-gray-900 dark:text-white'>
-          下载 M3U8 视频
+          下載 M3U8 影片
         </h2>
 
-        {/* 内容 */}
+        {/* 內容 */}
         <div className='space-y-4'>
           {/* M3U8 URL */}
           <div>
@@ -412,14 +412,14 @@ const AddDownloadModal = ({
               value={editableUrl}
               onChange={(e) => setEditableUrl(e.target.value)}
               className='w-full rounded-lg border border-gray-300 px-4 py-2 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-white'
-              placeholder='请输入 M3U8 链接地址'
+              placeholder='請輸入 M3U8 連結地址'
             />
           </div>
 
-          {/* 视频标题 */}
+          {/* 影片標題 */}
           <div>
             <label className='mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300'>
-              保存标题
+              儲存標題
             </label>
             <input
               type='text'
@@ -432,16 +432,16 @@ const AddDownloadModal = ({
                 }
               }}
               className='w-full rounded-lg border border-gray-300 px-4 py-2 dark:border-gray-600 dark:bg-gray-700 dark:text-white'
-              placeholder='请输入文件名'
+              placeholder='請輸入檔名'
             />
           </div>
 
-          {/* 批量下载：勾选要下载的集数 */}
+          {/* 批次下載：勾選要下載的集數 */}
           {isBatchMode && episodes && (
             <div>
               <div className='mb-2 flex items-center justify-between'>
                 <label className='block text-sm font-medium text-gray-700 dark:text-gray-300'>
-                  选择集数（已选 {selectedEpisodes.size}/{episodes.length}）
+                  選擇集數（已選 {selectedEpisodes.size}/{episodes.length}）
                 </label>
                 <div className='flex gap-2 text-xs'>
                   <button
@@ -449,21 +449,21 @@ const AddDownloadModal = ({
                     onClick={selectAllEpisodes}
                     className='rounded px-2 py-1 text-blue-600 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-900/30'
                   >
-                    全选
+                    全選
                   </button>
                   <button
                     type='button'
                     onClick={invertSelection}
                     className='rounded px-2 py-1 text-gray-600 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-700'
                   >
-                    反选
+                    反選
                   </button>
                   <button
                     type='button'
                     onClick={selectCurrentOnly}
                     className='rounded px-2 py-1 text-gray-600 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-700'
                   >
-                    仅当前集
+                    僅當前集
                   </button>
                 </div>
               </div>
@@ -490,10 +490,10 @@ const AddDownloadModal = ({
             </div>
           )}
 
-          {/* 保存格式 */}
+          {/* 儲存格式 */}
           <div>
             <label className='mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300'>
-              保存格式
+              儲存格式
             </label>
             <div className='flex gap-4'>
               <label className='flex items-center gap-2 cursor-pointer'>
@@ -525,10 +525,10 @@ const AddDownloadModal = ({
             </div>
           </div>
 
-          {/* 线程数 */}
+          {/* 執行緒數 */}
           <div>
             <label className='mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300'>
-              下载线程数: {concurrency}
+              下載執行緒數: {concurrency}
             </label>
             <input
               type='range'
@@ -539,14 +539,14 @@ const AddDownloadModal = ({
               className='w-full'
             />
             <div className='flex justify-between text-xs text-gray-500 dark:text-gray-400 mt-1'>
-              <span>1 线程</span>
-              <span>32 线程</span>
+              <span>1 執行緒</span>
+              <span>32 執行緒</span>
             </div>
           </div>
-          {/* 重试次数 */}
+          {/* 重試次數 */}
           <div>
             <label className='mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300'>
-              失败重试次数: {maxRetries}
+              失敗重試次數: {maxRetries}
             </label>
             <input
               type='range'
@@ -557,14 +557,14 @@ const AddDownloadModal = ({
               className='w-full'
             />
             <div className='flex justify-between text-xs text-gray-500 dark:text-gray-400 mt-1'>
-              <span>不重试</span>
+              <span>不重試</span>
               <span>10 次</span>
             </div>
           </div>
-          {/* 边下边存模式 */}
+          {/* 邊下邊存模式 */}
           <div>
             <label className='mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300'>
-              下载模式
+              下載模式
             </label>
             <div className='space-y-2'>
               <label className='flex items-center gap-2 cursor-pointer'>
@@ -584,7 +584,7 @@ const AddDownloadModal = ({
                     </span>
                   </div>
                   <div className='text-xs text-gray-500 dark:text-gray-400 ml-4'>
-                    内存下载，适合小文件（&lt;500MB）
+                    記憶體下載，適合小檔案（&lt;500MB）
                   </div>
                 </div>
               </label>
@@ -617,7 +617,7 @@ const AddDownloadModal = ({
                           : 'text-gray-700 dark:text-gray-300'
                       }`}
                     >
-                      Service Worker 流式下载
+                      Service Worker 流式下載
                     </span>
                   </div>
                   <div
@@ -628,8 +628,8 @@ const AddDownloadModal = ({
                     }`}
                   >
                     {modeSupport.serviceWorker
-                      ? '边下边存，无大小限制，适合超大文件'
-                      : '不支持：需要HTTPS或本地环境'}
+                      ? '邊下邊存，無大小限制，適合超大檔案'
+                      : '不支援：需要HTTPS或本地環境'}
                   </div>
                 </div>
               </label>
@@ -662,7 +662,7 @@ const AddDownloadModal = ({
                           : 'text-gray-700 dark:text-gray-300'
                       }`}
                     >
-                      文件系统直写
+                      檔案系統直寫
                     </span>
                   </div>
                   <div
@@ -673,8 +673,8 @@ const AddDownloadModal = ({
                     }`}
                   >
                     {modeSupport.fileSystem
-                      ? '直接写入磁盘，无大小限制（推荐）'
-                      : '不支持：需要Chrome/Edge浏览器'}
+                      ? '直接寫入磁碟，無大小限制（推薦）'
+                      : '不支援：需要Chrome/Edge瀏覽器'}
                   </div>
                 </div>
               </label>
@@ -683,22 +683,22 @@ const AddDownloadModal = ({
                 <div className='ml-6 flex flex-wrap items-center gap-2 text-xs text-gray-500 dark:text-gray-400'>
                   <span>
                     {saveDirectoryName
-                      ? `保存到文件夹：${saveDirectoryName}`
-                      : '添加时会提示选择保存文件夹'}
+                      ? `儲存到資料夾：${saveDirectoryName}`
+                      : '新增時會提示選擇儲存資料夾'}
                   </span>
                   <button
                     type='button'
                     onClick={() => void handleSelectStreamMode('file-system')}
                     className='rounded px-2 py-0.5 text-blue-600 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-900/30'
                   >
-                    选择/更换文件夹
+                    選擇/更換資料夾
                   </button>
                 </div>
               )}
             </div>
           </div>
 
-          {/* 解析信息 */}
+          {/* 解析資訊 */}
           {isLoading && (
             <div className='flex items-center gap-2 text-blue-600 dark:text-blue-400'>
               <Loader2 className='h-5 w-5 animate-spin' />
@@ -709,11 +709,11 @@ const AddDownloadModal = ({
           {task && (
             <div className='rounded-lg bg-gray-50 p-4 dark:bg-gray-700/50'>
               <h3 className='mb-2 font-medium text-gray-900 dark:text-white'>
-                解析结果
+                解析結果
               </h3>
               <div className='space-y-1 text-sm text-gray-600 dark:text-gray-300'>
-                <p>总时长: {formatTime(task.durationSecond || 0)}</p>
-                <p>片段数: {task.tsUrlList.length}</p>
+                <p>總時長: {formatTime(task.durationSecond || 0)}</p>
+                <p>片段數: {task.tsUrlList.length}</p>
                 {task.aesConf?.key && (
                   <p className='text-yellow-600 dark:text-yellow-400'>
                     🔒 已加密 (AES-128)
@@ -721,7 +721,7 @@ const AddDownloadModal = ({
                 )}
               </div>
 
-              {/* 范围下载 */}
+              {/* 範圍下載 */}
               <div className='mt-4'>
                 <div className='flex items-center justify-between mb-2'>
                   <label className='flex items-center gap-2 cursor-pointer'>
@@ -732,7 +732,7 @@ const AddDownloadModal = ({
                       className='w-4 h-4'
                     />
                     <span className='text-sm font-medium text-gray-700 dark:text-gray-300'>
-                      范围下载
+                      範圍下載
                     </span>
                   </label>
                   {rangeMode && (
@@ -744,16 +744,16 @@ const AddDownloadModal = ({
                           const checked = e.target.checked;
                           setSyncWithSkipConfig(checked);
                           if (checked && task) {
-                            // 根据跳过配置计算起始和结束片段
+                            // 根據跳過設定計算起始和結束片段
                             const totalSegments = task.tsUrlList.length;
                             const segmentDuration =
                               (task.durationSecond || 0) / totalSegments;
 
                             if (segmentDuration > 0) {
-                              // 计算起始片段（跳过片头）
+                              // 計算起始片段（跳過片頭）
                               let introSegment = 1;
                               if (skipConfig && skipConfig.intro_time > 0) {
-                                // 片头时间对应的片段数 + 1（从下一个片段开始）
+                                // 片頭時間對應的片段數 + 1（從下一個片段開始）
                                 introSegment = Math.min(
                                   totalSegments,
                                   Math.ceil(
@@ -762,14 +762,14 @@ const AddDownloadModal = ({
                                 );
                               }
 
-                              // 计算结束片段（跳过片尾）
+                              // 計算結束片段（跳過片尾）
                               let outroSegment = totalSegments;
                               if (skipConfig && skipConfig.outro_time !== 0) {
-                                // 实际结束时间 = 总时长 + 片尾时间
-                                // 片尾时间通常是负数，表示在结束前多少秒停止
+                                // 實際結束時間 = 總時長 + 片尾時間
+                                // 片尾時間通常是負數，表示在結束前多少秒停止
                                 const actualEndTime =
                                   task.durationSecond + skipConfig.outro_time;
-                                // 计算这个时间点对应的片段编号（向下取整，确保不超过这个时间）
+                                // 計算這個時間點對應的片段編號（向下取整，確保不超過這個時間）
                                 outroSegment = Math.max(
                                   1,
                                   Math.min(
@@ -787,7 +787,7 @@ const AddDownloadModal = ({
                         className='w-4 h-4'
                       />
                       <span className='text-xs text-gray-600 dark:text-gray-400'>
-                        同步跳过配置
+                        同步跳過設定
                       </span>
                     </label>
                   )}
@@ -837,7 +837,7 @@ const AddDownloadModal = ({
                     <div>
                       <div className='flex items-center gap-2 mb-1'>
                         <span className='block text-xs text-gray-600 dark:text-gray-400'>
-                          结束片段:
+                          結束片段:
                         </span>
                         <input
                           type='number'
@@ -879,7 +879,7 @@ const AddDownloadModal = ({
             </div>
           )}
 
-          {/* 按钮 */}
+          {/* 按鈕 */}
           <div className='flex gap-3 pt-4'>
             <button
               onClick={handleParse}
@@ -894,8 +894,8 @@ const AddDownloadModal = ({
               className='flex-1 px-4 py-2 bg-green-600 hover:bg-green-700 disabled:bg-gray-400 text-white rounded-lg transition-colors'
             >
               {isBatchMode && selectedEpisodes.size > 1
-                ? `添加 ${selectedEpisodes.size} 个下载任务`
-                : '添加下载'}
+                ? `新增 ${selectedEpisodes.size} 個下載任務`
+                : '新增下載'}
             </button>
           </div>
         </div>

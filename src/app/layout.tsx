@@ -1,7 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import type { Metadata, Viewport } from 'next';
-import { Inter } from 'next/font/google';
 
 import './globals.css';
 import 'sweetalert2/dist/sweetalert2.min.css';
@@ -22,9 +21,7 @@ import UserOnlineUpdate from '../components/UserOnlineUpdate';
 
 export const runtime = 'edge';
 
-const inter = Inter({ subsets: ['latin'] });
-
-// 动态生成 metadata，支持配置更新后的标题变化
+// 動態生成 metadata，支援設定更新後的標題變化
 export async function generateMetadata(): Promise<Metadata> {
   let siteName = process.env.NEXT_PUBLIC_SITE_NAME || 'MoonTV';
   if (process.env.NEXT_PUBLIC_STORAGE_TYPE !== 'localstorage') {
@@ -34,7 +31,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
   return {
     title: siteName,
-    description: '影视聚合',
+    description: '影視搜尋',
     manifest: '/manifest.json',
   };
 }
@@ -53,7 +50,7 @@ export default async function RootLayout({
   let siteName = process.env.NEXT_PUBLIC_SITE_NAME || 'MoonTV';
   let announcement =
     process.env.ANNOUNCEMENT ||
-    '本网站仅提供影视信息搜索服务，所有内容均来自第三方网站。本站不存储任何视频资源，不对任何内容的准确性、合法性、完整性负责。';
+    '本網站僅提供影視資訊搜尋服務，所有內容均來自第三方網站。本站不儲存任何影片資源，不對任何內容的準確性、合法性、完整性負責。';
   let enableRegister = process.env.NEXT_PUBLIC_ENABLE_REGISTER === 'true';
   let doubanProxyType = process.env.NEXT_PUBLIC_DOUBAN_PROXY_TYPE || 'direct';
   let doubanProxy = process.env.NEXT_PUBLIC_DOUBAN_PROXY || '';
@@ -96,7 +93,7 @@ export default async function RootLayout({
     autoUpdateEnabled = config.SubscriptionConfig?.autoUpdate === true;
   }
 
-  // 将运行时配置注入到全局 window 对象，供客户端在运行时读取
+  // 將執行時設定注入到全域性 window 物件，供用戶端在執行時讀取
   const runtimeConfig = {
     STORAGE_TYPE: process.env.NEXT_PUBLIC_STORAGE_TYPE || 'localstorage',
     ENABLE_REGISTER: enableRegister,
@@ -112,14 +109,14 @@ export default async function RootLayout({
   };
 
   return (
-    <html lang='zh-CN' suppressHydrationWarning>
+    <html lang='zh-TW' suppressHydrationWarning>
       <head>
         <meta
           name='viewport'
           content='width=device-width, initial-scale=1.0, viewport-fit=cover'
         />
         <link rel='apple-touch-icon' href='/icons/icon-192x192.png' />
-        {/* 将配置序列化后直接写入脚本，浏览器端可通过 window.RUNTIME_CONFIG 获取 */}
+        {/* 將設定序列化後直接寫入指令碼，瀏覽器端可透過 window.RUNTIME_CONFIG 獲取 */}
         {/* eslint-disable-next-line @next/next/no-sync-scripts */}
         <script
           dangerouslySetInnerHTML={{
@@ -128,7 +125,7 @@ export default async function RootLayout({
         />
       </head>
       <body
-        className={`${inter.className} min-h-screen bg-white text-gray-900 dark:bg-black dark:text-gray-200`}
+        className='min-h-screen bg-[#f3f5f7] text-gray-900 dark:bg-[#15191e] dark:text-gray-200'
       >
         <ThemeProvider
           attribute='class'
@@ -142,13 +139,13 @@ export default async function RootLayout({
               <NavigationLoadingIndicator />
               <UserOnlineUpdate />
               
-              {/* 条件导航栏 - 根据路径自动判断是否显示 */}
+              {/* 條件導航欄 - 根據路徑自動判斷是否顯示 */}
               <ConditionalNav />
               
-              {/* 全局下载管理器 - 只渲染一次，被所有导航栏共享 */}
+              {/* 全域性下載管理器 - 只渲染一次，被所有導航欄共享 */}
               <GlobalDownloadManager />
               
-              {/* 页面内容 */}
+              {/* 頁面內容 */}
               <div className='relative w-full'>
                 <main
                   className='flex-1 mb-14 md:mb-0'

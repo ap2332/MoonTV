@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /**
- * M3U8 视频下载工具
- * 基于 get-m3u8 项目的核心功能改编
+ * M3U8 影片下載工具
+ * 基於 get-m3u8 專案的核心功能改編
  */
 
 import CryptoJS from 'crypto-js';
@@ -25,8 +25,8 @@ import { probeSegmentProfileCacheFirst } from './video-cache';
 export type StreamSaverMode = 'disabled' | 'service-worker' | 'file-system';
 
 /**
- * 暂停/恢复控制器
- * 用于控制下载任务的暂停和恢复，而不是直接销毁下载线程
+ * 暫停/恢復控制器
+ * 用於控制下載任務的暫停和恢復，而不是直接銷燬下載執行緒
  */
 export class PauseResumeController {
   private isPaused = false;
@@ -76,7 +76,7 @@ export interface M3U8Task {
   title: string;
   type: 'TS' | 'MP4';
   tsUrlList: string[];
-  /** 未结束的播放列表可能继续更新，不应长期复用解析结果。 */
+  /** 未結束的播放列表可能繼續更新，不應長期複用解析結果。 */
   isLive?: boolean;
   segmentByteRanges?: Array<SegmentByteRange | undefined>;
   finishList: Array<{
@@ -94,7 +94,7 @@ export interface M3U8Task {
     key: string;
   };
   durationSecond: number;
-  segmentDurations: number[]; // 新增：每个片段的实际时长
+  segmentDurations: number[]; // 新增：每個片段的實際時長
   rangeDownload: {
     startSegment: number;
     endSegment: number;
@@ -105,11 +105,11 @@ export interface M3U8Task {
 }
 
 /**
- * 应用URL - 处理相对路径和绝对路径
+ * 應用URL - 處理相對路徑和絕對路徑
  *
- * 必须使用标准 URL 解析：手写字符串拼接不会归一化 `../`，也不会剥离 base 的
- * query，导致解析结果与 hls.js（内部用 `new URL(target, base)`）不一致。
- * 一旦不一致，播放器请求的片段 URL 与预取写入缓存的 key 就对不上，缓存永远 0 命中。
+ * 必須使用標準 URL 解析：手寫字串拼接不會歸一化 `../`，也不會剝離 base 的
+ * query，導致解析結果與 hls.js（內部用 `new URL(target, base)`）不一致。
+ * 一旦不一致，播放器請求的片段 URL 與預取寫入快取的 key 就對不上，快取永遠 0 命中。
  */
 export function applyURL(targetURL: string, baseURL: string): string {
   try {
@@ -120,52 +120,52 @@ export function applyURL(targetURL: string, baseURL: string): string {
 }
 
 /**
- * 检查是否为主播放列表（Master Playlist）
+ * 檢查是否為主播放列表（Master Playlist）
  */
 function isMasterPlaylist(m3u8Content: string): boolean {
-  // 主播放列表包含 #EXT-X-STREAM-INF 标签
+  // 主播放列表包含 #EXT-X-STREAM-INF 標籤
   return m3u8Content.includes('#EXT-X-STREAM-INF');
 }
 
 /**
- * 主播放列表的选档偏好。
+ * 主播放列表的選檔偏好。
  *
- * 不传时沿用历史行为（取最高带宽）；传入 `height` 后优先匹配该画面高度，
- * 使预取器缓存的分片与用户当前选择的画质一致——否则用户手动切到 480p 后，
- * 预取器仍在缓存 1080p 的分片，命中率会直接掉到 0。
+ * 不傳時沿用歷史行為（取最高頻寬）；傳入 `height` 後優先匹配該畫面高度，
+ * 使預取器快取的分片與使用者當前選擇的畫質一致——否則使用者手動切到 480p 後，
+ * 預取器仍在快取 1080p 的分片，命中率會直接掉到 0。
  */
 export interface PreferredVariant {
-  /** 期望的画面高度（如 1080）。null / undefined 表示"最高带宽" */
+  /** 期望的畫面高度（如 1080）。null / undefined 表示"最高頻寬" */
   height?: number | null;
   signal?: AbortSignal;
   /** Server-side parsing must also validate nested playlists and AES keys. */
   validateUrls?: boolean;
   /**
-   * 浏览器侧直连播放列表失败（CORS / 反盗链 403 / DNS）时，允许改走同源
-   * `/api/m3u8?url=` 代理重试。
+   * 瀏覽器側直連播放列表失敗（CORS / 反盜鏈 403 / DNS）時，允許改走同源
+   * `/api/m3u8?url=` 代理重試。
    *
-   * 只能由客户端开启：服务端解析本身就跑在 `/api/m3u8` 后面，再回打代理
-   * 会形成自我递归。`validateUrls` 为 true 时一律忽略此开关。
+   * 只能由用戶端開啟：服務端解析本身就跑在 `/api/m3u8` 後面，再回打代理
+   * 會形成自我遞迴。`validateUrls` 為 true 時一律忽略此開關。
    */
   allowProxyFallback?: boolean;
   /**
-   * 解析前剔除广告分片（点播列表）。
+   * 解析前剔除廣告分片（點播列表）。
    *
-   * 预取器必须与播放器使用同一份过滤结果，否则预取器会按「含广告」的
-   * 时间轴记录 startTime/endTime，与 hls.js 的播放时间对不上。
+   * 預取器必須與播放器使用同一份過濾結果，否則預取器會按「含廣告」的
+   * 時間軸記錄 startTime/endTime，與 hls.js 的播放時間對不上。
    */
   dropAds?: boolean;
   /**
-   * 去广告时额外探测分片媒体参数（画面宽高）。
+   * 去廣告時額外探測分片媒體引數（畫面寬高）。
    *
-   * 采集站的 VIP 线路把广告重新编码后拼进正片，播放列表里没有任何结构
-   * 特征，只能读分片头部的 SPS 才能识别（见 `@/lib/ad-filter`）。
-   * 只能在浏览器侧开启：服务端解析不应额外拉取大量分片头。
+   * 採集站的 VIP 播放來源把廣告重新編碼後拼進正片，播放列表裡沒有任何結構
+   * 特徵，只能讀分片頭部的 SPS 才能識別（見 `@/lib/ad-filter`）。
+   * 只能在瀏覽器側開啟：服務端解析不應額外拉取大量分片頭。
    */
   probeMediaProfile?: boolean;
 }
 
-/** 从 `RESOLUTION=1920x1080` 中取出高度 */
+/** 從 `RESOLUTION=1920x1080` 中取出高度 */
 function parseResolutionHeight(resolution?: string): number {
   if (!resolution) return 0;
   const matched = resolution.match(/^\d+x(\d+)$/);
@@ -175,11 +175,11 @@ function parseResolutionHeight(resolution?: string): number {
 }
 
 /**
- * 从主播放列表中提取子播放列表URL。
+ * 從主播放列表中提取子播放列表URL。
  *
- * `preferred.height` 存在且列表里带得出分辨率时：同高度优先，其次取更高的
- * 最低档，再其次取更低的最高档——保证不会因为"没有完全一致的高度"而回退到
- * 最高带宽（那等于忽略用户选择）。
+ * `preferred.height` 存在且列表裡帶得出解析度時：同高度優先，其次取更高的
+ * 最低檔，再其次取更低的最高檔——保證不會因為"沒有完全一致的高度"而回退到
+ * 最高頻寬（那等於忽略使用者選擇）。
  */
 function extractSubPlaylistUrl(
   m3u8Content: string,
@@ -188,7 +188,7 @@ function extractSubPlaylistUrl(
 ): string | null {
   const lines = m3u8Content.split('\n');
 
-  // 查找所有子播放列表
+  // 查詢所有子播放列表
   const playlists: Array<{
     url: string;
     bandwidth?: number;
@@ -199,11 +199,11 @@ function extractSubPlaylistUrl(
     const line = lines[i].trim();
 
     if (line.startsWith('#EXT-X-STREAM-INF')) {
-      // 提取带宽信息
+      // 提取頻寬資訊
       const bandwidthMatch = line.match(/BANDWIDTH=(\d+)/);
       const resolutionMatch = line.match(/RESOLUTION=([\dx]+)/);
 
-      // 下一行应该是播放列表URL
+      // 下一行應該是播放列表URL
       if (i + 1 < lines.length) {
         const nextLine = lines[i + 1].trim();
         if (nextLine && !nextLine.startsWith('#')) {
@@ -223,9 +223,9 @@ function extractSubPlaylistUrl(
 
   const targetHeight = preferred?.height ?? null;
   if (targetHeight && targetHeight > 0) {
-    // 没有 `RESOLUTION` 的源站只能按带宽推断高度。这里与播放侧
-    // （`hls-quality.resolveLevelHeight`）共用同一套推断规则：两边不一致
-    // 会让预取到的档位和用户选中的档位错开，缓存命中率直接归零。
+    // 沒有 `RESOLUTION` 的源站只能按頻寬推斷高度。這裡與播放側
+    // （`hls-quality.resolveLevelHeight`）共用同一套推斷規則：兩邊不一致
+    // 會讓預取到的檔位和使用者選中的檔位錯開，快取命中率直接歸零。
     const withHeight = playlists
       .map((item) => ({
         ...item,
@@ -257,13 +257,13 @@ function extractSubPlaylistUrl(
     }
   }
 
-  // 未指定偏好，或列表里没有任何分辨率信息：取最高带宽
+  // 未指定偏好，或列表裡沒有任何解析度資訊：取最高頻寬
   playlists.sort((a, b) => (b.bandwidth || 0) - (a.bandwidth || 0));
 
   return playlists[0].url;
 }
 
-/** 浏览器侧可用的播放列表代理地址；同源地址没必要绕代理，直接返回 null */
+/** 瀏覽器側可用的播放列表代理地址；同源地址沒必要繞代理，直接返回 null */
 function playlistProxyUrl(target: string): string | null {
   if (typeof window === 'undefined') return null;
   const origin = window.location?.origin;
@@ -278,15 +278,15 @@ function playlistProxyUrl(target: string): string | null {
 }
 
 /**
- * 拉取播放列表文本。
+ * 拉取播放列表文字。
  *
- * 采集站的 m3u8 普遍带反盗链：浏览器直连会因为 `Origin` / `Referer` 被
- * 403，且响应缺少 `Access-Control-Allow-Origin`，控制台只会留下一条
- * "blocked by CORS policy"，预取队列随之直接报「播放列表解析失败」。
- * 分片下载早就有同源代理兜底，播放列表没有，于是整条预热链路在这里断掉。
+ * 採集站的 m3u8 普遍帶反盜鏈：瀏覽器直連會因為 `Origin` / `Referer` 被
+ * 403，且響應缺少 `Access-Control-Allow-Origin`，控制檯只會留下一條
+ * "blocked by CORS policy"，預取佇列隨之直接報「播放列表解析失敗」。
+ * 分片下載早就有同源代理兜底，播放列表沒有，於是整條預熱鏈路在這裡斷掉。
  *
- * 代理只作为传输通道：相对地址仍必须相对**原始播放列表地址**解析，
- * 否则 `segment.ts` 会被解析到 MoonTV 自己的域名下。
+ * 代理只作為傳輸通道：相對地址仍必須相對**原始播放列表地址**解析，
+ * 否則 `segment.ts` 會被解析到 MoonTV 自己的域名下。
  */
 async function fetchPlaylistResponse(
   target: string,
@@ -306,7 +306,7 @@ async function fetchPlaylistResponse(
     return { response, baseUrl: response.url || target };
   } catch (error) {
     if (preferred?.signal?.aborted) throw error;
-    // 服务端解析（validateUrls）自身就跑在 /api/m3u8 后面，回打代理会自我递归
+    // 服務端解析（validateUrls）自身就跑在 /api/m3u8 後面，回打代理會自我遞迴
     const proxy =
       preferred?.allowProxyFallback && !preferred.validateUrls
         ? playlistProxyUrl(target)
@@ -317,7 +317,7 @@ async function fetchPlaylistResponse(
     if (!response.ok) {
       const detail =
         error instanceof Error && error.message
-          ? `（直连失败：${error.message}）`
+          ? `（直連失敗：${error.message}）`
           : '';
       throw new Error(`M3U8 request failed: ${response.status}${detail}`);
     }
@@ -334,15 +334,15 @@ async function fetchPlaylistText(
 }
 
 /**
- * 去广告的播放列表处理。
+ * 去廣告的播放列表處理。
  *
- * 默认只做结构特征过滤；`probeMediaProfile` 打开时再加一层分片媒体参数
- * 探测（读每个块首分片的前 4KB，按画面尺寸 + 帧率找出另一套编码的广告块）。
- * 探测只允许在浏览器侧发生，且任何异常都要退回同步版本。
+ * 預設只做結構特徵過濾；`probeMediaProfile` 開啟時再加一層分片媒體引數
+ * 探測（讀每個塊首分片的前 4KB，按畫面尺寸 + 幀率找出另一套編碼的廣告塊）。
+ * 探測只允許在瀏覽器側發生，且任何異常都要退回同步版本。
  *
- * 这里必须和播放器 Loader 用**同一个**探测函数（缓存优先）：预取器走网络、
- * 播放器走缓存的话，遇到直连 403 的源就会出现「播放器删了广告、预取器没删」，
- * 两边的分片时间轴相差一个广告时长。
+ * 這裡必須和播放器 Loader 用**同一個**探測函式（快取優先）：預取器走網路、
+ * 播放器走快取的話，遇到直連 403 的源就會出現「播放器刪了廣告、預取器沒刪」，
+ * 兩邊的分片時間軸相差一個廣告時長。
  */
 async function filterPlaylistAds(
   playlistText: string,
@@ -365,18 +365,18 @@ async function filterPlaylistAds(
 }
 
 /**
- * 解析M3U8文件（支持主播放列表自动解析）
+ * 解析M3U8檔案（支援主播放列表自動解析）
  *
- * @param preferred 主播放列表的选档偏好，透传到递归的子播放列表解析
+ * @param preferred 主播放列表的選檔偏好，透傳到遞迴的子播放列表解析
  */
 export async function parseM3U8(
   url: string,
   depth = 0,
   preferred?: PreferredVariant
 ): Promise<M3U8Task> {
-  // 防止无限递归
+  // 防止無限遞迴
   if (depth > 5) {
-    throw new Error('M3U8 解析层级过深，可能存在循环引用');
+    throw new Error('M3U8 解析層級過深，可能存在迴圈引用');
   }
 
   const { text: playlistText, baseUrl } = await fetchPlaylistText(
@@ -389,18 +389,18 @@ export async function parseM3U8(
     : playlistText;
 
   if (m3u8Str.substring(0, 7).toUpperCase() !== '#EXTM3U') {
-    throw new Error('无效的 m3u8 链接');
+    throw new Error('無效的 m3u8 連結');
   }
 
-  // 检查是否为主播放列表
+  // 檢查是否為主播放列表
   if (isMasterPlaylist(m3u8Str)) {
     const subPlaylistUrl = extractSubPlaylistUrl(m3u8Str, url, preferred);
 
     if (!subPlaylistUrl) {
-      throw new Error('无法从主播放列表中提取子播放列表');
+      throw new Error('無法從主播放列表中提取子播放列表');
     }
 
-    // 递归解析子播放列表
+    // 遞迴解析子播放列表
     return parseM3U8(subPlaylistUrl, depth + 1, preferred);
   }
 
@@ -431,7 +431,7 @@ export async function parseM3U8(
     totalSize: 0,
   };
 
-  // 提取 ts 视频片段地址和每个片段的时长
+  // 提取 ts 影片片段地址和每個片段的時長
   const lines = m3u8Str.split('\n');
   let lastDuration: number | null = null;
   let pendingByteRange: string | undefined;
@@ -459,7 +459,7 @@ export async function parseM3U8(
       previousRange = range;
       pendingByteRange = undefined;
       task.finishList.push({ title: line.trim(), status: '' });
-      // 记录每个片段的时长
+      // 記錄每個片段的時長
       task.segmentDurations.push(lastDuration ?? 0);
       lastDuration = null;
     }
@@ -468,12 +468,12 @@ export async function parseM3U8(
   task.rangeDownload.endSegment = task.tsUrlList.length;
   task.rangeDownload.targetSegment = task.tsUrlList.length;
 
-  // 估算总文件大小（基于时长和比特率）
-  // 假设平均比特率为 2Mbps (TS 流媒体的常见值)
-  const estimatedBitrate = (2 * 1024 * 1024) / 8; // 2Mbps 转为字节/秒
+  // 估算總檔案大小（基於時長和位元率）
+  // 假設平均位元率為 2Mbps (TS 流媒體的常見值)
+  const estimatedBitrate = (2 * 1024 * 1024) / 8; // 2Mbps 轉為位元組/秒
   task.totalSize = Math.round(task.durationSecond * estimatedBitrate);
 
-  // 检测 AES 加密
+  // 檢測 AES 加密
   if (m3u8Str.includes('#EXT-X-KEY')) {
     const methodMatch = m3u8Str.match(/METHOD=([^,\s]+)/);
     const uriMatch = m3u8Str.match(/URI="([^"]+)"/);
@@ -483,7 +483,7 @@ export async function parseM3U8(
     task.aesConf.uri = uriMatch ? applyURL(uriMatch[1], url) : '';
     task.aesConf.iv = ivMatch ? ivMatch[1] : '';
 
-    // 获取 AES key（与播放列表走同一套直连 + 代理兜底，否则预热会在 key 上 403）
+    // 獲取 AES key（與播放列表走同一套直連 + 代理兜底，否則預熱會在 key 上 403）
     if (task.aesConf.uri) {
       const { response: keyResponse } = await fetchPlaylistResponse(
         task.aesConf.uri,
@@ -498,7 +498,7 @@ export async function parseM3U8(
 }
 
 /**
- * 从URL中提取标题
+ * 從URL中提取標題
  */
 function extractTitleFromUrl(url: string): string {
   try {
@@ -522,7 +522,7 @@ function extractTitleFromUrl(url: string): string {
 }
 
 /**
- * ArrayBuffer 转 WordArray (CryptoJS格式)
+ * ArrayBuffer 轉 WordArray (CryptoJS格式)
  */
 function arrayBufferToWordArray(arrayBuffer: ArrayBuffer): any {
   const u8 = new Uint8Array(arrayBuffer);
@@ -559,7 +559,7 @@ export function aesDecrypt(
     }
   );
 
-  // 将 WordArray 转回 ArrayBuffer
+  // 將 WordArray 轉回 ArrayBuffer
   const typedArray = new Uint8Array(decrypted.sigBytes);
   const words = decrypted.words;
   for (let i = 0; i < decrypted.sigBytes; i++) {
@@ -569,7 +569,7 @@ export function aesDecrypt(
 }
 
 /**
- * 下载单个 TS 片段
+ * 下載單個 TS 片段
  */
 export async function downloadTsSegment(
   url: string,
@@ -577,17 +577,17 @@ export async function downloadTsSegment(
 ): Promise<ArrayBuffer> {
   const response = await fetch(url, { signal });
   if (!response.ok) {
-    throw new Error(`下载失败: ${response.status}`);
+    throw new Error(`下載失敗: ${response.status}`);
   }
   return response.arrayBuffer();
 }
 
-/** 大于此大小的片段才启用 Range 分块下载（字节） */
+/** 大於此大小的片段才啟用 Range 分塊下載（位元組） */
 const RANGE_CHUNK_THRESHOLD = 512 * 1024;
-/** 单个片段分块数 */
+/** 單個片段分塊數 */
 const RANGE_CHUNK_COUNT = 4;
 
-/** 按 Range 并发分块下载一个片段，合并后返回 */
+/** 按 Range 併發分塊下載一個片段，合併後返回 */
 async function downloadByRanges(
   url: string,
   totalSize: number,
@@ -605,7 +605,7 @@ async function downloadByRanges(
           signal,
           headers: { Range: `bytes=${start}-${end}` },
         });
-        // 必须是 206，否则说明源站忽略了 Range（会返回完整文件，导致拼接错误）
+        // 必須是 206，否則說明源站忽略了 Range（會返回完整檔案，導致拼接錯誤）
         return {
           index: i,
           data: await readByteRangeResponse(resp, { start, end: end + 1 }),
@@ -625,10 +625,10 @@ async function downloadByRanges(
 }
 
 /**
- * 带 Range 分块的片段下载（下载核心用）。
+ * 帶 Range 分塊的片段下載（下載核心用）。
  *
- * 对较大片段先用 `Range: bytes=0-0` 探测大小，再分 4 块并发下载，突破
- * 单连接限速。小片段 / 不支持 Range 的源自动回退整段下载。
+ * 對較大片段先用 `Range: bytes=0-0` 探測大小，再分 4 塊併發下載，突破
+ * 單連線限速。小片段 / 不支援 Range 的源自動回退整段下載。
  */
 export async function downloadTsSegmentConcurrent(
   url: string,
@@ -642,9 +642,9 @@ export async function downloadTsSegmentConcurrent(
     });
     return readByteRangeResponse(response, range);
   }
-  // 1) 探测文件大小。注意：不支持 Range 的源会忽略请求头、返回 200 + 完整文件，
-  //    此时 probe 本身就是完整片段，必须直接返回——否则会白白下载一遍再整段重下，
-  //    等于每个片段下载两遍（曾导致下载速度直接减半）。
+  // 1) 探測檔案大小。注意：不支援 Range 的源會忽略請求頭、返回 200 + 完整檔案，
+  //    此時 probe 本身就是完整片段，必須直接返回——否則會白白下載一遍再整段重下，
+  //    等於每個片段下載兩遍（曾導致下載速度直接減半）。
   let totalSize = 0;
   try {
     const probe = await fetch(url, { signal, headers: { Range: 'bytes=0-0' } });
@@ -652,36 +652,36 @@ export async function downloadTsSegmentConcurrent(
       const cr = probe.headers.get('Content-Range');
       const m = cr?.match(/\/(\d+)$/);
       if (m) totalSize = parseInt(m[1], 10);
-      // 消费探测响应 body（1 字节），避免连接泄漏
+      // 消費探測響應 body（1 位元組），避免連線洩漏
       await probe.arrayBuffer().catch(() => undefined);
     } else if (probe.ok) {
-      // 源站不支持 Range：这个响应就是完整片段，直接用，不再重复下载
+      // 源站不支援 Range：這個響應就是完整片段，直接用，不再重複下載
       return await probe.arrayBuffer();
     }
   } catch {
-    // 探测失败（含 abort），走整段下载兜底
+    // 探測失敗（含 abort），走整段下載兜底
   }
 
-  // 2) 大片段分块下载；失败回退整段
+  // 2) 大片段分塊下載；失敗回退整段
   if (totalSize > RANGE_CHUNK_THRESHOLD) {
     try {
       return await downloadByRanges(url, totalSize, signal);
     } catch (err) {
       if (signal?.aborted) throw err;
-      // 分块失败（如 Range 未生效），回退整段下载
+      // 分塊失敗（如 Range 未生效），回退整段下載
     }
   }
 
-  // 3) 整段下载
+  // 3) 整段下載
   const response = await fetch(url, { signal });
   if (!response.ok) {
-    throw new Error(`下载失败: ${response.status}`);
+    throw new Error(`下載失敗: ${response.status}`);
   }
   return response.arrayBuffer();
 }
 
 /**
- * 合并所有片段为 Blob
+ * 合併所有片段為 Blob
  */
 export function mergeSegments(
   segments: ArrayBuffer[],
@@ -692,7 +692,7 @@ export function mergeSegments(
 }
 
 /**
- * 触发浏览器下载
+ * 觸發瀏覽器下載
  */
 export function triggerDownload(
   blob: Blob,
@@ -702,14 +702,14 @@ export function triggerDownload(
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  // 移除文件名中已有的视频扩展名，避免重复
+  // 移除檔名中已有的影片副檔名，避免重複
   const cleanFilename = filename.replace(/\.(mp4|ts|m3u8)$/i, '');
   a.download = `${cleanFilename}.${type.toLowerCase()}`;
   a.style.display = 'none';
   document.body.appendChild(a);
   a.click();
 
-  // 延迟清理，确保下载已开始
+  // 延遲清理，確保下載已開始
   setTimeout(() => {
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
@@ -717,7 +717,7 @@ export function triggerDownload(
 }
 
 /**
- * 下载进度回调类型
+ * 下載進度回撥型別
  */
 export interface DownloadProgress {
   current: number;
@@ -728,170 +728,170 @@ export interface DownloadProgress {
 }
 
 /**
- * 下载M3U8视频（支持多线程并发）
+ * 下載M3U8影片（支援多執行緒併發）
  */
 export async function downloadM3U8Video(
   task: M3U8Task,
   onProgress?: (progress: DownloadProgress) => void,
   signal?: AbortSignal,
-  pauseResumeController?: PauseResumeController, // 暂停/恢复控制器
-  concurrency = 16, // 默认16个并发（下载提速）
-  streamMode: StreamSaverMode = 'disabled', // 边下边存模式
-  maxRetries = 3, // 最大重试次数
-  completeStreamRef?: { current: (() => Promise<void>) | null }, // 完成流函数引用（用于边下边存模式立即保存）
-  persistTaskId?: string, // 任务ID：传入时启用断点续传持久化
-  directoryHandle?: DirectoryHandleLike // 已选中的保存文件夹：批量任务共用，无需再次弹窗
+  pauseResumeController?: PauseResumeController, // 暫停/恢復控制器
+  concurrency = 16, // 預設16個併發（下載提速）
+  streamMode: StreamSaverMode = 'disabled', // 邊下邊存模式
+  maxRetries = 3, // 最大重試次數
+  completeStreamRef?: { current: (() => Promise<void>) | null }, // 完成流函式引用（用於邊下邊存模式立即儲存）
+  persistTaskId?: string, // 任務ID：傳入時啟用斷點續傳持久化
+  directoryHandle?: DirectoryHandleLike // 已選中的儲存資料夾：批次任務共用，無需再次彈出視窗
 ): Promise<void> {
   const { startSegment, endSegment } = task.rangeDownload;
   const totalSegments = endSegment - startSegment + 1;
 
-  // 计算范围下载的实际时长（用每个片段的真实时长相加）
+  // 計算範圍下載的實際時長（用每個片段的真實時長相加）
   const rangeDuration = task.segmentDurations
     .slice(startSegment - 1, endSegment)
     .reduce((sum, d) => sum + d, 0);
 
-  // 流式写入器（边下边存模式）
+  // 流式寫入器（邊下邊存模式）
   let writer: WritableStreamDefaultWriter<Uint8Array> | null = null;
-  // MP4 流式转码器
+  // MP4 流式轉碼器
   let streamingTransmuxer: StreamingTransmuxer | null = null;
-  // 边下边存模式：待写入队列（按顺序写入）
+  // 邊下邊存模式：待寫入佇列（按順序寫入）
   const pendingWrites = new Map<number, ArrayBuffer | 'failed'>();
-  let nextWriteIndex = startSegment - 1; // 下一个要写入的片段索引
-  // 写入锁：确保写入操作的串行化，避免多线程并发写入导致数据丢失
+  let nextWriteIndex = startSegment - 1; // 下一個要寫入的片段索引
+  // 寫入鎖：確保寫入操作的序列化，避免多執行緒併發寫入導致資料丟失
   let writeLock: Promise<void> = Promise.resolve();
 
   if (streamMode !== 'disabled') {
     try {
-      // 移除标题中已有的视频扩展名，避免重复
+      // 移除標題中已有的影片副檔名，避免重複
       const cleanTitle = task.title.replace(/\.(mp4|ts|m3u8)$/i, '');
       const ext = task.type === 'MP4' ? '.mp4' : '.ts';
-      // 强制加正确后缀
+      // 強制加正確字尾
       let filename = cleanTitle + ext;
       if (!filename.toLowerCase().endsWith(ext)) filename += ext;
 
-      // 估算文件大小（如果可能）
+      // 估算檔案大小（如果可能）
       const estimatedSize = task.totalSize || undefined;
 
       let stream: WritableStream<Uint8Array> | null = null;
 
-      // 根据用户选择的模式创建写入流
+      // 根據使用者選擇的模式建立寫入流
       if (streamMode === 'service-worker') {
         // 使用 Service Worker 模式
         const { createWriteStream } = await import('./stream-saver');
         stream = createWriteStream(filename);
         // eslint-disable-next-line no-console
-        console.log('✅ 使用 Service Worker 流式下载');
+        console.log('✅ 使用 Service Worker 流式下載');
       } else if (streamMode === 'file-system') {
         // 使用 File System Access API
         const { createFileSystemWriteStream, createDirectoryFileWriteStream } =
           await import('./stream-saver-fallback');
 
         if (directoryHandle) {
-          // 批量下载：写入用户一次性选定的目录，后续任务无需再次要求手势
+          // 批次下載：寫入使用者一次性選定的目錄，後續任務無需再次要求手勢
           stream = await createDirectoryFileWriteStream(
             directoryHandle,
             filename
           );
           if (stream) {
             // eslint-disable-next-line no-console
-            console.log('✅ 使用文件系统直写（批量保存目录）');
+            console.log('✅ 使用檔案系統直寫（批次儲存目錄）');
           }
         } else {
-          // 单任务：兼容旧的「另存为」交互
+          // 單任務：相容舊的「另存為」互動
           stream = await createFileSystemWriteStream(filename, estimatedSize);
           if (stream) {
             // eslint-disable-next-line no-console
-            console.log('✅ 使用文件系统直写');
+            console.log('✅ 使用檔案系統直寫');
           }
         }
 
         if (!stream) {
-          throw new Error('未选择保存位置或保存被取消');
+          throw new Error('未選擇儲存位置或儲存被取消');
         }
       }
 
       if (stream) {
         writer = stream.getWriter();
 
-        // 如果是 MP4 格式，初始化流式转码器
+        // 如果是 MP4 格式，初始化流式轉碼器
         if (task.type === 'MP4') {
           streamingTransmuxer = new StreamingTransmuxer(writer, rangeDuration);
           // eslint-disable-next-line no-console
-          console.log('✅ 启用 MP4 流式转码');
+          console.log('✅ 啟用 MP4 流式轉碼');
         }
       }
     } catch (error) {
       if (streamMode === 'file-system') {
-        // 用户明确选择了「文件系统直写」，不能静默降级为内存下载，
-        // 否则批量任务会出现“显示直写、实际普通下载”的模式不一致。
+        // 使用者明確選擇了「檔案系統直寫」，不能靜默降級為記憶體下載，
+        // 否則批次任務會出現“顯示直寫、實際普通下載”的模式不一致。
         throw error;
       }
       // eslint-disable-next-line no-console
-      console.error('创建流式写入器失败，降级为普通下载:', error);
+      console.error('建立流式寫入器失敗，降級為普通下載:', error);
       writer = null;
     }
   }
 
   let completedCount = 0;
 
-  // 断点续传：初始化时统计范围内已成功的片段，确保进度条显示正确的恢复进度
+  // 斷點續傳：初始化時統計範圍內已成功的片段，確保進度條顯示正確的恢復進度
   for (let i = startSegment - 1; i < endSegment; i++) {
     if (task.finishList[i]?.status === 'success') {
       completedCount++;
     }
   }
-  // 同步更新 task.finishNum，确保内部统计一致
+  // 同步更新 task.finishNum，確保內部統計一致
   if (completedCount > 0) {
     task.finishNum = completedCount;
-    // 立即触发一次进度回调，确保UI立刻显示正确的恢复进度
+    // 立即觸發一次進度回撥，確保UI立刻顯示正確的恢復進度
     onProgress?.({
       current: completedCount,
       total: totalSegments,
       percentage: Math.floor((completedCount / totalSegments) * 100),
       status: 'downloading',
-      message: `正在恢复下载 ${completedCount}/${totalSegments} 个片段已完成`,
+      message: `正在恢復下載 ${completedCount}/${totalSegments} 個片段已完成`,
     });
   }
 
-  // 串行化写入函数：确保写入操作按顺序执行，避免多线程并发写入导致数据丢失
+  // 序列化寫入函式：確保寫入操作按順序執行，避免多執行緒併發寫入導致資料丟失
   const flushPendingWrites = async (): Promise<void> => {
-    // 等待之前的写入操作完成
+    // 等待之前的寫入操作完成
     await writeLock;
 
-    // 如果没有 writer，直接返回
+    // 如果沒有 writer，直接返回
     if (!writer) {
       return;
     }
 
-    // 将新的写入操作添加到 Promise 链中，确保写入操作的串行化
+    // 將新的寫入操作新增到 Promise 鏈中，確保寫入操作的序列化
     writeLock = writeLock.then(async () => {
-      // 按顺序写入所有待写入的片段
+      // 按順序寫入所有待寫入的片段
       while (pendingWrites.has(nextWriteIndex)) {
-        // 在写入循环中检查暂停状态
+        // 在寫入迴圈中檢查暫停狀態
         if (pauseResumeController) {
           await pauseResumeController.waitIfPaused();
         }
         if (signal?.aborted) {
-          throw new Error('下载已取消');
+          throw new Error('下載已取消');
         }
 
         const data = pendingWrites.get(nextWriteIndex);
 
         if (data === 'failed') {
-          // 失败的片段，跳过
+          // 失敗的片段，跳過
           // eslint-disable-next-line no-console
-          console.warn(`⚠️ 跳过失败片段 ${nextWriteIndex + 1}`);
+          console.warn(`⚠️ 跳過失敗片段 ${nextWriteIndex + 1}`);
           pendingWrites.delete(nextWriteIndex);
           nextWriteIndex++;
           continue;
         }
 
         if (!data) {
-          // 数据不存在，等待下载
+          // 資料不存在，等待下載
           break;
         }
 
-        // 写入成功下载的片段
+        // 寫入成功下載的片段
         try {
           if (streamingTransmuxer) {
             await streamingTransmuxer.pushAndTransmux(new Uint8Array(data));
@@ -906,10 +906,10 @@ export async function downloadM3U8Video(
           nextWriteIndex++;
         } catch (error) {
           // eslint-disable-next-line no-console
-          console.error(`片段 ${nextWriteIndex + 1} 写入流失败:`, error);
-          // 写入失败意味着用户可能取消了下载，应该停止整个下载任务
+          console.error(`片段 ${nextWriteIndex + 1} 寫入流失敗:`, error);
+          // 寫入失敗意味著使用者可能取消了下載，應該停止整個下載任務
           throw new Error(
-            `写入失败: ${
+            `寫入失敗: ${
               error instanceof Error ? error.message : String(error)
             }`
           );
@@ -917,20 +917,20 @@ export async function downloadM3U8Video(
       }
     });
 
-    // 等待当前写入操作完成
+    // 等待當前寫入操作完成
     await writeLock;
   };
 
-  // 如果提供了完成流函数引用，设置完成流的函数（需要在 completedCount 和 writer 初始化后设置）
+  // 如果提供了完成流函式引用，設定完成流的函式（需要在 completedCount 和 writer 初始化後設定）
   if (completeStreamRef && streamMode !== 'disabled' && writer) {
     completeStreamRef.current = async () => {
       if (!writer) return;
 
       try {
-        // 等待所有待写入的数据完成
+        // 等待所有待寫入的資料完成
         await flushPendingWrites();
 
-        // 如果使用了流式转码器，需要先完成转码
+        // 如果使用了流式轉碼器，需要先完成轉碼
         if (streamingTransmuxer) {
           await streamingTransmuxer.finish();
         } else {
@@ -942,54 +942,54 @@ export async function downloadM3U8Video(
           total: totalSegments,
           percentage: 100,
           status: 'done',
-          message: '下载完成！',
+          message: '下載完成！',
         });
       } catch (error) {
         // eslint-disable-next-line no-console
-        console.error('提前完成时关闭流失败:', error);
+        console.error('提前完成時關閉流失敗:', error);
         throw error;
       }
     };
   }
 
-  // 创建下载队列
+  // 建立下載佇列
   const downloadQueue: number[] = [];
   for (let i = startSegment - 1; i < endSegment; i++) {
     downloadQueue.push(i);
   }
 
-  // 并发下载函数（带重试机制）
+  // 併發下載函式（帶重試機制）
   const downloadSegment = async (
     index: number,
     retryCount = 0
   ): Promise<void> => {
-    const retryDelay = 1000; // 重试延迟（毫秒）
+    const retryDelay = 1000; // 重試延遲（毫秒）
 
-    // 断点续传：已成功的片段直接跳过（finishList 可能从持久化状态恢复）
+    // 斷點續傳：已成功的片段直接跳過（finishList 可能從持久化狀態恢復）
     if (task.finishList[index]?.status === 'success') {
       return;
     }
 
     if (signal?.aborted) {
-      throw new Error('下载已取消');
+      throw new Error('下載已取消');
     }
 
-    // 检查是否暂停，如果暂停则等待恢复
+    // 檢查是否暫停，如果暫停則等待恢復
     if (pauseResumeController) {
       await pauseResumeController.waitIfPaused();
     }
 
-    // 标记为下载中
+    // 標記為下載中
     task.finishList[index].status = 'downloading';
     task.finishList[index].retryCount = retryCount;
 
     try {
-      // 在下载前再次检查暂停状态
+      // 在下載前再次檢查暫停狀態
       if (pauseResumeController) {
         await pauseResumeController.waitIfPaused();
       }
       if (signal?.aborted) {
-        throw new Error('下载已取消');
+        throw new Error('下載已取消');
       }
 
       let segmentData = await downloadTsSegmentConcurrent(
@@ -998,12 +998,12 @@ export async function downloadM3U8Video(
         task.segmentByteRanges?.[index]
       );
 
-      // 下载完成后检查暂停状态，如果暂停则等待恢复
+      // 下載完成後檢查暫停狀態，如果暫停則等待恢復
       if (pauseResumeController) {
         await pauseResumeController.waitIfPaused();
       }
       if (signal?.aborted) {
-        throw new Error('下载已取消');
+        throw new Error('下載已取消');
       }
 
       // AES 解密
@@ -1015,44 +1015,44 @@ export async function downloadM3U8Video(
         );
       }
 
-      // 解密后再次检查暂停状态
+      // 解密後再次檢查暫停狀態
       if (pauseResumeController) {
         await pauseResumeController.waitIfPaused();
       }
       if (signal?.aborted) {
-        throw new Error('下载已取消');
+        throw new Error('下載已取消');
       }
 
-      // 如果使用边下边存，加入待写入队列
+      // 如果使用邊下邊存，加入待寫入佇列
       if (writer) {
-        // 将片段数据加入队列
+        // 將片段資料加入佇列
         pendingWrites.set(index, segmentData);
 
-        // 使用串行化写入函数，确保写入操作按顺序执行，避免多线程并发写入
+        // 使用序列化寫入函式，確保寫入操作按順序執行，避免多執行緒併發寫入
         await flushPendingWrites();
       } else {
-        // 普通模式：保存到内存
+        // 普通模式：儲存到記憶體
         if (!task.downloadedSegments) {
           task.downloadedSegments = new Map();
         }
         task.downloadedSegments.set(index, segmentData);
       }
 
-      // 在处理完数据后、更新状态前再次检查暂停状态
+      // 在處理完資料後、更新狀態前再次檢查暫停狀態
       if (pauseResumeController) {
         await pauseResumeController.waitIfPaused();
       }
       if (signal?.aborted) {
-        throw new Error('下载已取消');
+        throw new Error('下載已取消');
       }
 
-      // 更新片段状态为成功
+      // 更新片段狀態為成功
       task.finishList[index].status = 'success';
 
       completedCount++;
       task.finishNum++;
 
-      // 断点续传：普通模式下把已下片段写入 Cache Storage，并持久化完成状态
+      // 斷點續傳：普通模式下把已下片段寫入 Cache Storage，並持久化完成狀態
       if (persistTaskId) {
         if (!writer) {
           void import('./download-persistence').then(
@@ -1065,34 +1065,34 @@ export async function downloadM3U8Video(
         );
       }
 
-      // 更新进度
+      // 更新進度
       onProgress?.({
         current: completedCount,
         total: totalSegments,
         percentage: Math.floor((completedCount / totalSegments) * 100),
         status: 'downloading',
-        message: `正在下载 ${completedCount}/${totalSegments} 个片段 (${concurrency} 线程)${
-          retryCount > 0 ? ` [重试成功]` : ''
+        message: `正在下載 ${completedCount}/${totalSegments} 個片段 (${concurrency} 執行緒)${
+          retryCount > 0 ? ` [重試成功]` : ''
         }`,
       });
     } catch (error) {
-      // 检查是否是写入失败（用户取消下载）
+      // 檢查是否是寫入失敗（使用者取消下載）
       const isWriteError =
-        error instanceof Error && error.message.includes('写入失败');
+        error instanceof Error && error.message.includes('寫入失敗');
       if (isWriteError) {
-        // 写入失败意味着用户可能取消了下载，不应该重试，直接抛出错误停止下载
+        // 寫入失敗意味著使用者可能取消了下載，不應該重試，直接丟擲錯誤停止下載
         // eslint-disable-next-line no-console
-        console.error('写入流失败，用户可能取消了下载，停止下载任务');
+        console.error('寫入流失敗，使用者可能取消了下載，停止下載任務');
         throw error;
       }
 
-      // 如果还有重试机会，进行重试
+      // 如果還有重試機會，進行重試
       if (retryCount < maxRetries) {
         // eslint-disable-next-line no-console
         console.warn(
-          `片段 ${index + 1} 下载失败，${retryDelay}ms 后进行第 ${
+          `片段 ${index + 1} 下載失敗，${retryDelay}ms 後進行第 ${
             retryCount + 1
-          } 次重试...`
+          } 次重試...`
         );
 
         onProgress?.({
@@ -1100,21 +1100,21 @@ export async function downloadM3U8Video(
           total: totalSegments,
           percentage: Math.floor((completedCount / totalSegments) * 100),
           status: 'downloading',
-          message: `片段 ${index + 1} 重试中 (${retryCount + 1}/${maxRetries})`,
+          message: `片段 ${index + 1} 重試中 (${retryCount + 1}/${maxRetries})`,
         });
 
-        // 等待一段时间后重试
+        // 等待一段時間後重試
         await new Promise((resolve) => setTimeout(resolve, retryDelay));
         return downloadSegment(index, retryCount + 1);
       }
 
-      // 所有重试都失败
+      // 所有重試都失敗
       task.errorNum++;
-      // 标记片段为失败状态
+      // 標記片段為失敗狀態
       task.finishList[index].status = 'error';
       task.finishList[index].retryCount = retryCount;
 
-      // 断点续传：失败状态也要持久化，供刷新后跳过
+      // 斷點續傳：失敗狀態也要持久化，供重新整理後跳過
       if (persistTaskId) {
         void import('./download-persistence').then(({ persistDownloadState }) =>
           persistDownloadState(persistTaskId, task)
@@ -1123,20 +1123,20 @@ export async function downloadM3U8Video(
 
       // eslint-disable-next-line no-console
       console.error(
-        `片段 ${index + 1} 下载失败（已重试 ${maxRetries} 次）:`,
+        `片段 ${index + 1} 下載失敗（已重試 ${maxRetries} 次）:`,
         error
       );
 
-      // 边下边存模式下，失败的片段标记为 'failed' 并加入队列
+      // 邊下邊存模式下，失敗的片段標記為 'failed' 並加入佇列
       if (streamMode !== 'disabled' && writer) {
-        // 标记为失败，以便按顺序跳过
+        // 標記為失敗，以便按順序跳過
         pendingWrites.set(index, 'failed');
 
-        // 使用串行化写入函数，确保写入操作按顺序执行，避免多线程并发写入
+        // 使用序列化寫入函式，確保寫入操作按順序執行，避免多執行緒併發寫入
         await flushPendingWrites();
 
         // eslint-disable-next-line no-console
-        console.warn(`边下边存模式：已跳过失败片段 ${index + 1}，继续下载...`);
+        console.warn(`邊下邊存模式：已跳過失敗片段 ${index + 1}，繼續下載...`);
         onProgress?.({
           current: completedCount,
           total: totalSegments,
@@ -1144,10 +1144,10 @@ export async function downloadM3U8Video(
           status: 'downloading',
           message: `片段 ${
             index + 1
-          } 失败已跳过 (已完成 ${completedCount}/${totalSegments})`,
+          } 失敗已跳過 (已完成 ${completedCount}/${totalSegments})`,
         });
       } else {
-        // 普通模式下，片段失败不影响任务状态，保持 downloading 等待手动重试
+        // 普通模式下，片段失敗不影響任務狀態，保持 downloading 等待手動重試
         onProgress?.({
           current: completedCount,
           total: totalSegments,
@@ -1155,22 +1155,22 @@ export async function downloadM3U8Video(
           status: 'downloading',
           message: `片段 ${
             index + 1
-          } 下载失败，等待重试 (已完成 ${completedCount}/${totalSegments})`,
+          } 下載失敗，等待重試 (已完成 ${completedCount}/${totalSegments})`,
         });
       }
     }
   };
 
-  // 并发控制：同时最多 concurrency 个下载任务
+  // 併發控制：同時最多 concurrency 個下載任務
   const workers: Promise<void>[] = [];
 
   const processQueue = async () => {
     while (downloadQueue.length > 0) {
       if (signal?.aborted) {
-        throw new Error('下载已取消');
+        throw new Error('下載已取消');
       }
 
-      // 检查是否暂停，如果暂停则等待恢复
+      // 檢查是否暫停，如果暫停則等待恢復
       if (pauseResumeController) {
         await pauseResumeController.waitIfPaused();
       }
@@ -1182,7 +1182,7 @@ export async function downloadM3U8Video(
     }
   };
 
-  // 启动多个并发worker
+  // 啟動多個併發worker
   for (let i = 0; i < Math.min(concurrency, totalSegments); i++) {
     workers.push(processQueue());
   }
@@ -1191,13 +1191,13 @@ export async function downloadM3U8Video(
     // 等待所有worker完成
     await Promise.all(workers);
 
-    // 边下边存模式：关闭流
+    // 邊下邊存模式：關閉流
     if (writer) {
       try {
-        // 等待所有待写入的数据完成
+        // 等待所有待寫入的資料完成
         await flushPendingWrites();
 
-        // 如果使用了流式转码器，需要先完成转码
+        // 如果使用了流式轉碼器，需要先完成轉碼
         if (streamingTransmuxer) {
           await streamingTransmuxer.finish();
         } else {
@@ -1209,60 +1209,60 @@ export async function downloadM3U8Video(
           total: totalSegments,
           percentage: 100,
           status: 'done',
-          message: '下载完成！',
+          message: '下載完成！',
         });
       } catch (error) {
         // eslint-disable-next-line no-console
-        console.error('关闭流失败:', error);
+        console.error('關閉流失敗:', error);
         throw error;
       }
       return;
     }
   } catch (error) {
-    // 如果是中止下载，需要关闭流以显示浏览器取消状态
+    // 如果是中止下載，需要關閉流以顯示瀏覽器取消狀態
     if (writer) {
       try {
         await writer.abort();
       } catch (abortError) {
         // eslint-disable-next-line no-console
-        console.error('中止流失败:', abortError);
+        console.error('中止流失敗:', abortError);
       }
     }
     throw error;
   }
 
-  // 普通模式：合并并下载
+  // 普通模式：合併並下載
   if (!task.downloadedSegments || task.downloadedSegments.size === 0) {
-    throw new Error('没有成功下载的片段');
+    throw new Error('沒有成功下載的片段');
   }
 
-  // 检查是否有失败的片段（在下载范围内）
+  // 檢查是否有失敗的片段（在下載範圍內）
   const hasFailedSegments = task.finishList
     .slice(startSegment - 1, endSegment)
     .some((item) => item.status === 'error');
 
   if (hasFailedSegments) {
-    // 有失败片段，不执行保存，保持下载状态等待手动重试
+    // 有失敗片段，不執行儲存，保持下載狀態等待手動重試
     const failedCount = task.finishList
       .slice(startSegment - 1, endSegment)
       .filter((item) => item.status === 'error').length;
 
     // eslint-disable-next-line no-console
-    console.warn(`⚠️ 有 ${failedCount} 个片段下载失败，等待手动重试...`);
+    console.warn(`⚠️ 有 ${failedCount} 個片段下載失敗，等待手動重試...`);
 
     onProgress?.({
       current: completedCount,
       total: totalSegments,
       percentage: Math.round((completedCount / totalSegments) * 100),
       status: 'downloading',
-      message: `${failedCount} 个片段失败，等待重试...`,
+      message: `${failedCount} 個片段失敗，等待重試...`,
     });
 
-    // 不继续执行合并，保持下载状态
+    // 不繼續執行合併，保持下載狀態
     return;
   }
 
-  // 按顺序合并片段
+  // 按順序合併片段
   const segments: ArrayBuffer[] = [];
   for (let i = startSegment - 1; i < endSegment; i++) {
     const segment = task.downloadedSegments.get(i);
@@ -1277,13 +1277,13 @@ export async function downloadM3U8Video(
     percentage: 100,
     status: 'processing',
     message:
-      task.type === 'MP4' ? '正在转码为 MP4 格式...' : '正在合并视频文件...',
+      task.type === 'MP4' ? '正在轉碼為 MP4 格式...' : '正在合併影片檔案...',
   });
 
-  // 如果是 MP4 格式，进行转码
+  // 如果是 MP4 格式，進行轉碼
   let blob: Blob;
   if (task.type === 'MP4') {
-    // 传递范围内片段的实际时长累加值
+    // 傳遞範圍內片段的實際時長累加值
     const actualDuration = task.segmentDurations
       .slice(startSegment - 1, endSegment)
       .reduce((a, b) => a + b, 0);
@@ -1299,12 +1299,12 @@ export async function downloadM3U8Video(
     total: endSegment - startSegment + 1,
     percentage: 100,
     status: 'done',
-    message: '下载完成！',
+    message: '下載完成！',
   });
 }
 
 /**
- * 获取视频片段列表信息
+ * 獲取影片片段列表資訊
  */
 export interface SegmentInfo {
   index: number;

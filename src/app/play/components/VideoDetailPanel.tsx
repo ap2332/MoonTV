@@ -27,7 +27,7 @@ interface VideoDetailPanelProps {
 }
 
 /**
- * 播放页下方的影片标题、操作按钮与简介区域。
+ * 播放頁下方的影片標題、操作按鈕與簡介區域。
  */
 export function VideoDetailPanel(props: VideoDetailPanelProps) {
   const {
@@ -49,7 +49,7 @@ export function VideoDetailPanel(props: VideoDetailPanelProps) {
 
   return (
     <div className='grid grid-cols-1 gap-5 md:grid-cols-[auto_1fr] md:gap-6'>
-      {/* 封面图片区 */}
+      {/* 封面圖片區 */}
       {detail?.poster && (
         <div className='mx-auto flex-shrink-0 md:mx-0'>
           <div className='aspect-[2/3] w-28 overflow-hidden rounded-xl bg-gray-200 shadow-md sm:w-36 md:w-44 lg:w-52 dark:bg-gray-700'>
@@ -65,12 +65,12 @@ export function VideoDetailPanel(props: VideoDetailPanelProps) {
           </div>
         </div>
       )}
-      {/* 文字区 */}
+      {/* 文字區 */}
       <div className='flex w-full min-w-0 flex-col gap-3'>
-        {/* 标题 + 操作按钮 */}
+        {/* 標題 + 操作按鈕 */}
         <div className='flex flex-col gap-3 md:flex-row md:items-start md:justify-between'>
           <h1 className='flex min-w-0 flex-wrap items-center justify-center gap-x-2 text-xl font-bold tracking-wide sm:text-2xl md:justify-start'>
-            <span className='min-w-0 truncate'>{videoTitle || '影片标题'}</span>
+            <span className='min-w-0 truncate'>{videoTitle || '影片標題'}</span>
             {totalEpisodes > 1 && (
               <span className='text-base font-normal text-gray-500 sm:text-lg dark:text-gray-400'>
                 {detail?.episodes_titles?.[currentEpisodeIndex] ||
@@ -106,8 +106,8 @@ export function VideoDetailPanel(props: VideoDetailPanelProps) {
                   type='button'
                   onClick={() => onDownload()}
                   className='flex h-8 w-8 items-center justify-center rounded-full bg-blue-500 text-white shadow-md transition-all duration-300 ease-out hover:scale-[1.1] hover:bg-blue-600'
-                  title='下载视频'
-                  aria-label='下载视频'
+                  title='下載影片'
+                  aria-label='下載影片'
                 >
                   <Download className='h-4 w-4' />
                 </button>
@@ -118,8 +118,8 @@ export function VideoDetailPanel(props: VideoDetailPanelProps) {
                   target='_blank'
                   rel='noopener noreferrer'
                   className='flex h-8 w-8 items-center justify-center rounded-full bg-green-500 text-white shadow-md transition-all duration-300 ease-out hover:scale-[1.1] hover:bg-green-600'
-                  title='打开豆瓣页面'
-                  aria-label='打开豆瓣页面'
+                  title='開啟豆瓣頁面'
+                  aria-label='開啟豆瓣頁面'
                 >
                   <svg
                     width='16'
@@ -152,7 +152,7 @@ export function VideoDetailPanel(props: VideoDetailPanelProps) {
           </div>
         </div>
 
-        {/* 关键信息行 */}
+        {/* 關鍵資訊行 */}
         <div className='flex flex-wrap items-center justify-center gap-2 text-sm md:justify-start'>
           {detail?.class && (
             <span className='rounded-md bg-green-500/10 px-2 py-0.5 font-medium text-green-600 dark:text-green-400'>
@@ -176,7 +176,7 @@ export function VideoDetailPanel(props: VideoDetailPanelProps) {
           )}
         </div>
 
-        {/* 剧情简介 */}
+        {/* 劇情簡介 */}
         {detail?.desc && (
           <div
             className='scrollbar-hide max-h-48 overflow-y-auto pr-1 text-sm leading-relaxed text-gray-600 md:max-h-none dark:text-gray-300'

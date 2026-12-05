@@ -14,7 +14,7 @@ import {
 } from './types';
 import { UpstashRedisStorage } from './upstash.db';
 
-// storage type 常量: 'localstorage' | 'redis' | 'kvrocks' | 'upstash' | 'd1'，默认 'localstorage'
+// storage type 常量: 'localstorage' | 'redis' | 'kvrocks' | 'upstash' | 'd1'，預設 'localstorage'
 const STORAGE_TYPE =
   (process.env.NEXT_PUBLIC_STORAGE_TYPE as
     | 'localstorage'
@@ -24,7 +24,7 @@ const STORAGE_TYPE =
     | 'd1'
     | undefined) || 'localstorage';
 
-// 创建存储实例
+// 建立儲存例項
 function createStorage(): IStorage {
   switch (STORAGE_TYPE) {
     case 'redis':
@@ -41,7 +41,7 @@ function createStorage(): IStorage {
   }
 }
 
-// 单例存储实例
+// 單例儲存例項
 let storageInstance: IStorage | null = null;
 
 export function getStorage(): IStorage {
@@ -51,12 +51,12 @@ export function getStorage(): IStorage {
   return storageInstance;
 }
 
-// 工具函数：生成存储key
+// 工具函式：生成儲存key
 export function generateStorageKey(source: string, id: string): string {
   return `${source}+${id}`;
 }
 
-// 导出便捷方法
+// 匯出便捷方法
 export class DbManager {
   private storage: IStorage;
 
@@ -64,7 +64,7 @@ export class DbManager {
     this.storage = getStorage();
   }
 
-  // 播放记录相关方法
+  // 播放紀錄相關方法
   async getPlayRecord(
     userName: string,
     source: string,
@@ -99,7 +99,7 @@ export class DbManager {
     await this.storage.deletePlayRecord(userName, key);
   }
 
-  // 收藏相关方法
+  // 收藏相關方法
   async getFavorite(
     userName: string,
     source: string,
@@ -143,7 +143,7 @@ export class DbManager {
     return favorite !== null;
   }
 
-  // 追更相关方法
+  // 追蹤相關方法
   async getFollowing(
     userName: string,
     source: string,
@@ -178,7 +178,7 @@ export class DbManager {
     await this.storage.deleteFollowing(userName, key);
   }
 
-  // ---------- 用户相关 ----------
+  // ---------- 使用者相關 ----------
   async registerUser(userName: string, password: string): Promise<void> {
     await this.storage.registerUser(userName, password);
   }
@@ -187,12 +187,12 @@ export class DbManager {
     return this.storage.verifyUser(userName, password);
   }
 
-  // 检查用户是否已存在
+  // 檢查使用者是否已存在
   async checkUserExist(userName: string): Promise<boolean> {
     return this.storage.checkUserExist(userName);
   }
 
-  // ---------- 搜索历史 ----------
+  // ---------- 搜尋紀錄 ----------
   async getSearchHistory(userName: string): Promise<string[]> {
     return this.storage.getSearchHistory(userName);
   }
@@ -205,7 +205,7 @@ export class DbManager {
     await this.storage.deleteSearchHistory(userName, keyword);
   }
 
-  // 获取全部用户名
+  // 獲取全部帳號
   async getAllUsers(): Promise<string[]> {
     if (typeof (this.storage as any).getAllUsers === 'function') {
       return (this.storage as any).getAllUsers();
@@ -213,7 +213,7 @@ export class DbManager {
     return [];
   }
 
-  // ---------- 管理员配置 ----------
+  // ---------- 管理員設定 ----------
   async getAdminConfig(): Promise<AdminConfig | null> {
     if (typeof (this.storage as any).getAdminConfig === 'function') {
       return (this.storage as any).getAdminConfig();
@@ -227,7 +227,7 @@ export class DbManager {
     }
   }
 
-  // ---------- 跳过片头片尾配置 ----------
+  // ---------- 跳過片頭片尾設定 ----------
   async getSkipConfig(
     userName: string,
     source: string,
@@ -269,7 +269,7 @@ export class DbManager {
     return {};
   }
 
-  // ---------- “今日新更” ----------
+  // ---------- “今日更新” ----------
   async getTodayUpdated(
     userName: string
   ): Promise<TodayUpdatedRecord | null> {
@@ -288,18 +288,18 @@ export class DbManager {
     }
   }
 
-  // ---------- 数据清理 ----------
+  // ---------- 資料清理 ----------
   async clearAllData(): Promise<void> {
     if (typeof (this.storage as any).clearAllData === 'function') {
       await (this.storage as any).clearAllData();
     } else {
-      throw new Error('存储类型不支持清空数据操作');
+      throw new Error('儲存型別不支援清除資料操作');
     }
   }
 
-  // ---------- 批量导入（数据迁移专用） ----------
-  // 仅 D1 存储实现了这些批量方法（借助 db.batch() 规避单次 Worker invocation
-  // 的 subrequest 限制）。其他存储类型返回 false，由调用方回退到逐条写入。
+  // ---------- 批次匯入（資料遷移專用） ----------
+  // 僅 D1 儲存實現了這些批次方法（藉助 db.batch() 規避單次 Worker invocation
+  // 的 subrequest 限制）。其他儲存型別返回 false，由呼叫方回退到逐條寫入。
   async batchImportPlayRecords(
     username: string,
     entries: Array<[string, PlayRecord]>,
@@ -392,5 +392,5 @@ export class DbManager {
   }
 }
 
-// 导出默认实例
+// 匯出預設例項
 export const db = new DbManager();

@@ -12,12 +12,12 @@ export interface AdminConfig {
     BangumiProxy?: string;
     BangumiImageProxy?: string;
     DisableYellowFilter: boolean;
-    // 弹幕接口配置
+    // 彈幕介面設定
     DanmakuApiBaseUrl?: string;
-    // TVBox 接口开关与访问密码
+    // TVBox 介面開關與存取密碼
     TVBoxEnabled?: boolean;
     TVBoxPassword?: string;
-    // 播放进度自动保存间隔（秒），用于控制播放记录保存频率
+    // 播放進度自動儲存間隔（秒），用於控制播放紀錄儲存頻率
     PlaybackSaveInterval?: number;
   };
   UserConfig: {

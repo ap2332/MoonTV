@@ -1,10 +1,10 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /**
- * 主播放列表选档回归测试。
+ * 主播放列表選檔迴歸測試。
  *
- * 覆盖 P1-6（画质切换）与片段预缓存之间的耦合点：预取器解析主播放列表时
- * 必须按"用户当前选择的高度"取子播放列表，否则用户切到 480p 后缓存的仍是
- * 1080p 分片，缓存命中率会直接掉到 0。
+ * 覆蓋 P1-6（畫質切換）與片段預快取之間的耦合點：預取器解析主播放列表時
+ * 必須按"使用者當前選擇的高度"取子播放列表，否則使用者切到 480p 後快取的仍是
+ * 1080p 分片，快取命中率會直接掉到 0。
  */
 
 import { parseM3U8 } from '../m3u8-downloader';
@@ -40,34 +40,34 @@ beforeEach(() => {
   });
 });
 
-describe('主播放列表选档（P1-6 × 片段预缓存）', () => {
-  it('不传偏好时取最高带宽（保持历史行为）', async () => {
+describe('主播放列表選檔（P1-6 × 片段預快取）', () => {
+  it('不傳偏好時取最高頻寬（保持歷史行為）', async () => {
     const task = await parseM3U8('http://cdn.test/master.m3u8');
     expect(task.url).toBe('http://cdn.test/v1080/index.m3u8');
   });
 
-  it('传 height=720 时命中同高度档位', async () => {
+  it('傳 height=720 時命中同高度檔位', async () => {
     const task = await parseM3U8('http://cdn.test/master.m3u8', 0, {
       height: 720,
     });
     expect(task.url).toBe('http://cdn.test/v720/index.m3u8');
   });
 
-  it('没有同高度时取最近的更高档，而不是回退到最高带宽', async () => {
+  it('沒有同高度時取最近的更高檔，而不是回退到最高頻寬', async () => {
     const task = await parseM3U8('http://cdn.test/master.m3u8', 0, {
       height: 600,
     });
     expect(task.url).toBe('http://cdn.test/v720/index.m3u8');
   });
 
-  it('目标是最高档时命中 1080', async () => {
+  it('目標是最高檔時命中 1080', async () => {
     const task = await parseM3U8('http://cdn.test/master.m3u8', 0, {
       height: 2000,
     });
     expect(task.url).toBe('http://cdn.test/v1080/index.m3u8');
   });
 
-  it('height 为 null 时等价于不传', async () => {
+  it('height 為 null 時等價於不傳', async () => {
     const task = await parseM3U8('http://cdn.test/master.m3u8', 0, {
       height: null,
     });
@@ -85,7 +85,7 @@ describe('主播放列表选档（P1-6 × 片段预缓存）', () => {
     ]);
   });
 
-  it('主播放列表没有 RESOLUTION 时按带宽推断高度选档', async () => {
+  it('主播放列表沒有 RESOLUTION 時按頻寬推斷高度選檔', async () => {
     (global as any).fetch = jest.fn(async (input: any) => {
       const url = String(input);
       const body = url.endsWith('master.m3u8')
@@ -100,9 +100,9 @@ describe('主播放列表选档（P1-6 × 片段预缓存）', () => {
       return { ok: true, text: async () => body };
     });
 
-    // 5200000bps → 推断 1080；1100000bps → 推断 480。
-    // 这条与播放侧 resolveLevelHeight 共用同一套阶梯，两边必须一致，
-    // 否则预取的档位和用户选中的档位会错开。
+    // 5200000bps → 推斷 1080；1100000bps → 推斷 480。
+    // 這條與播放側 resolveLevelHeight 共用同一套階梯，兩邊必須一致，
+    // 否則預取的檔位和使用者選中的檔位會錯開。
     const sd = await parseM3U8('http://cdn.test/master.m3u8', 0, {
       height: 480,
     });

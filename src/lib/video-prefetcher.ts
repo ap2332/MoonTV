@@ -1,13 +1,13 @@
 /**
- * 前向片段预取器。
+ * 前向片段預取器。
  *
- * 设计要点（这是"视频暂停也继续缓存"的全部秘密）：
- *   预取循环体内**不读取任何播放状态**——不判断 `paused`、不判断
- *   `document.hidden`、不听播放器事件。循环体只有 `await fetch` 与
- *   `cache.put`，因此视频暂停、页面切到后台标签页时，队列仍会继续推进。
+ * 設計要點（這是"影片暫停也繼續快取"的全部秘密）：
+ *   預取迴圈體內**不讀取任何播放狀態**——不判斷 `paused`、不判斷
+ *   `document.hidden`、不聽播放器事件。迴圈體只有 `await fetch` 與
+ *   `cache.put`，因此影片暫停、頁面切到後臺標籤頁時，佇列仍會繼續推進。
  *
- *   `setThrottled()` 是"临时让出带宽"（播放卡顿时调用），与"暂停视频就停缓存"
- *   是两件事，不要混用。
+ *   `setThrottled()` 是"臨時讓出頻寬"（播放卡頓時呼叫），與"暫停影片就停快取"
+ *   是兩件事，不要混用。
  */
 
 import { parseM3U8 } from './m3u8-downloader';
@@ -42,58 +42,58 @@ export type PrefetchState =
 
 export interface PrefetchStats {
   state: PrefetchState;
-  /** 已就绪的片段数 */
+  /** 已就緒的片段數 */
   cached: number;
-  /** 完整播放列表的片段总数，不随跳转改变 */
+  /** 完整播放列表的片段總數，不隨跳轉改變 */
   total: number;
-  /** 当前播放列表实际缓存字节数 */
+  /** 當前播放列表實際快取位元組數 */
   bytes: number;
-  /** 实际已缓存片段的总时长（秒），不包含缓存间隙 */
+  /** 實際已快取片段的總時長（秒），不包含快取間隙 */
   coverTo: number;
-  /** 重试与代理兜底都失败、已跳过的分片数（不影响其余分片继续缓存） */
+  /** 重試與代理兜底都失敗、已跳過的分片數（不影響其餘分片繼續快取） */
   failed: number;
   message?: string;
 }
 
 export interface PrefetchOptions {
   m3u8Url: string;
-  /** 当前播放位置（秒） */
+  /** 當前播放位置（秒） */
   currentTime: number;
-  /** 开启跳过时的片头、片尾时长（秒，均为非负数） */
+  /** 開啟跳過時的片頭、片尾時長（秒，均為非負數） */
   skipIntroSeconds?: number;
   skipOutroSeconds?: number;
-  /** 当前影片名称，用于缓存面板展示 */
+  /** 當前影片名稱，用於快取面板展示 */
   title?: string;
-  /** 影视源名称，用于缓存面板展示 */
+  /** 影視源名稱，用於快取面板展示 */
   source?: string;
-  /** 剧集标识，用于分集统计与淘汰 */
+  /** 影集標識，用於分集統計與淘汰 */
   episodeKey: string;
-  /** 覆盖 settings.horizonSeconds */
+  /** 覆蓋 settings.horizonSeconds */
   horizonSeconds?: number;
-  /** 回看保护时长（秒），默认 30 */
+  /** 回看保護時長（秒），預設 30 */
   lookBehindSeconds?: number;
   /**
-   * 覆盖缓存模式的并发数。
+   * 覆蓋快取模式的併發數。
    *
-   * 只有低/中/高（2/4/8）三档由用户选择；预热这类低优先级队列可以传更小的
-   * 值，但不会超过最高档——并发太高会抢播放的带宽。
+   * 只有低/中/高（2/4/8）三檔由使用者選擇；預熱這類低優先順序佇列可以傳更小的
+   * 值，但不會超過最高檔——併發太高會搶播放的頻寬。
    */
   concurrency?: number;
-  /** 覆盖 settings.useProxy：直连失败时是否允许代理兜底 */
+  /** 覆蓋 settings.useProxy：直連失敗時是否允許代理兜底 */
   useProxy?: boolean;
   /**
-   * 解析播放列表时是否剔除广告分片（与播放器「去广告」开关保持一致）。
+   * 解析播放列表時是否剔除廣告分片（與播放器「去廣告」開關保持一致）。
    *
-   * 两边必须一致：播放器的 level 播放列表已被过滤，预取器若按未过滤的
-   * 列表记录时间轴，`startTime/endTime` 会整体偏移广告时长。
+   * 兩邊必須一致：播放器的 level 播放列表已被過濾，預取器若按未過濾的
+   * 列表記錄時間軸，`startTime/endTime` 會整體偏移廣告時長。
    */
   dropAds?: boolean;
   /**
-   * 期望缓存的画面高度（如 1080）。
+   * 期望快取的畫面高度（如 1080）。
    *
-   * 主播放列表有多个码率档位时，预取器默认取最高带宽；用户手动把画质切到
-   * 480p 后，hls.js 请求的是 480p 的分片，与已缓存的 1080p 分片 URL 不同，
-   * 命中率会掉到 0。把用户选择的档位透传下来即可保持一致。
+   * 主播放列表有多個位元速率檔位時，預取器預設取最高頻寬；使用者手動把畫質切到
+   * 480p 後，hls.js 請求的是 480p 的分片，與已快取的 1080p 分片 URL 不同，
+   * 命中率會掉到 0。把使用者選擇的檔位透傳下來即可保持一致。
    */
   preferredHeight?: number | null;
   onProgress?: (stats: PrefetchStats) => void;
@@ -108,32 +108,32 @@ const IDLE_STATS: PrefetchStats = {
   failed: 0,
 };
 
-/** 时长信息缺失且设置了时间上限时，最多预取多少个片段；无限模式不受此限 */
+/** 時長資訊缺失且設定了時間上限時，最多預取多少個片段；無限模式不受此限 */
 const FALLBACK_MAX_SEGMENTS = 200;
 
 /**
- * 连续多少个分片失败视为"本阶段失败密集"。
+ * 連續多少個分片失敗視為"本階段失敗密集"。
  *
- * 采集站常见个别分片坏掉（时间戳漂移、单片 404、鉴权瞬时失效），
- * 只要大多数分片成功就不该让整集缓存作废，所以先跳过继续跑；
- * 一旦密集到说明当前下载路由不可用，行为分两种：
+ * 採集站常見個別分片壞掉（時間戳漂移、單片 404、鑑權瞬時失效），
+ * 只要大多數分片成功就不該讓整集快取作廢，所以先跳過繼續跑；
+ * 一旦密集到說明當前下載路由不可用，行為分兩種：
  *
- * - 直连阶段 → 整体切到代理阶段，并把已失败的分片用代理补下；
- * - 代理阶段（或不允许代理）→ 终止整轮。
+ * - 直連階段 → 整體切到代理階段，並把已失敗的分片用代理補下；
+ * - 代理階段（或不允許代理）→ 終止整輪。
  */
 const MAX_CONSECUTIVE_SEGMENT_FAILURES = 3;
 
-/** 失败占比超过该值且样本足够时，同样视为"本阶段失败密集" */
+/** 失敗佔比超過該值且樣本足夠時，同樣視為"本階段失敗密集" */
 const SEGMENT_FAILURE_RATIO_LIMIT = 0.5;
 
-/** 判断失败占比前至少处理过的分片数，避免刚开始的偶发失败就误杀 */
+/** 判斷失敗佔比前至少處理過的分片數，避免剛開始的偶發失敗就誤殺 */
 const MIN_SEGMENT_FAILURE_SAMPLE = 6;
 
-/** 进度回调最小间隔，避免高频写 React state */
+/** 進度回撥最小間隔，避免高頻寫 React state */
 const EMIT_INTERVAL_MS = 250;
 const STATS_REFRESH_INTERVAL_MS = 15_000;
 
-/** 淘汰检查间隔 */
+/** 淘汰檢查間隔 */
 const EVICT_INTERVAL_MS = 15_000;
 
 const SEGMENT_RETRY_DELAYS_MS = [1_000, 2_000, 4_000] as const;
@@ -163,8 +163,8 @@ async function retrySegmentDownload<T>(
     try {
       return await download();
     } catch (error) {
-      // CORS / DNS / 403 这类错误重试直连没有意义，直接交给代理兜底，
-      // 否则每个分片要白等 1+2+4 秒，控制台还会刷满 CORS 报错。
+      // CORS / DNS / 403 這類錯誤重試直連沒有意義，直接交給代理兜底，
+      // 否則每個分片要白等 1+2+4 秒，控制檯還會刷滿 CORS 報錯。
       const noRetry = (error as { noRetry?: boolean } | null)?.noRetry === true;
       if (
         signal.aborted ||
@@ -173,17 +173,17 @@ async function retrySegmentDownload<T>(
       ) {
         throw error;
       }
-      // 重试等待与分片请求使用同一信号，切集时不会留下延迟下载。
+      // 重試等待與分片請求使用同一訊號，切集時不會留下延遲下載。
       await waitForRetry(SEGMENT_RETRY_DELAYS_MS[attempt], signal);
     }
   }
 }
 
 /**
- * 把 `horizonSeconds` 换算成"目标缓存到的时间点"。
+ * 把 `horizonSeconds` 換算成"目標快取到的時間點"。
  *
- * `<= 0`（`UNLIMITED_HORIZON_SECONDS`）表示不设上限，返回 `+Infinity`：
- * 队列会一直铺到播放列表最后一个分片，之后播放推进只做增量续跑。
+ * `<= 0`（`UNLIMITED_HORIZON_SECONDS`）表示不設上限，返回 `+Infinity`：
+ * 佇列會一直鋪到播放列表最後一個分片，之後播放推進只做增量續跑。
  */
 function horizonEndTime(currentTime: number, horizonSeconds: number): number {
   return horizonSeconds > 0
@@ -191,12 +191,12 @@ function horizonEndTime(currentTime: number, horizonSeconds: number): number {
     : Number.POSITIVE_INFINITY;
 }
 
-/** 供回归测试使用（纯函数，无副作用） */
+/** 供迴歸測試使用（純函式，無副作用） */
 export const __testing__ = { horizonEndTime };
 
 /**
- * 网络环境守卫：省流量模式 / 弱网 / 离线时不做任何预取。
- * 这些条件下预取只会白白消耗用户流量。
+ * 網路環境守衛：省流量模式 / 弱網 / 離線時不做任何預取。
+ * 這些條件下預取只會白白消耗使用者流量。
  */
 export function shouldPrefetch(): boolean {
   if (typeof navigator === 'undefined') return false;
@@ -244,14 +244,14 @@ export class VideoPrefetcher {
     cumulative: number[];
   } | null = null;
   private episodeKey: string | null = null;
-  /** 本轮队列使用的码率档位（画面高度），null 表示"最高带宽" */
+  /** 本輪佇列使用的位元速率檔位（畫面高度），null 表示"最高頻寬" */
   private preferredHeight: number | null = null;
   private skipWindowKey = '';
   private sourceKey = '';
-  /** 当前已排入队列的覆盖区间 [windowFrom, windowTo]（秒） */
+  /** 當前已排入佇列的覆蓋區間 [windowFrom, windowTo]（秒） */
   private windowFrom = 0;
   private windowTo = 0;
-  /** 队列已覆盖到播放列表末尾：此时无论请求多大视野都无事可做 */
+  /** 佇列已覆蓋到播放列表末尾：此時無論請求多大視野都無事可做 */
   private reachedEnd = false;
   private accessDenied = false;
   private throttled = false;
@@ -262,8 +262,8 @@ export class VideoPrefetcher {
   private lastEmitAt = 0;
 
   /**
-   * 幂等入口。同一集且窗口仍然够用时直接返回，因此可以放心地在
-   * seek / timeupdate / pause 里高频调用。
+   * 冪等入口。同一集且視窗仍然夠用時直接返回，因此可以放心地在
+   * seek / timeupdate / pause 裡高頻呼叫。
    */
   ensure(options: PrefetchOptions): void {
     if (!options.m3u8Url) return;
@@ -273,7 +273,7 @@ export class VideoPrefetcher {
       this.stop();
       this.emit(
         options,
-        { state: 'disabled', message: '已关闭视频缓存' },
+        { state: 'disabled', message: '已關閉影片快取' },
         true
       );
       return;
@@ -282,7 +282,7 @@ export class VideoPrefetcher {
       this.stop();
       this.emit(
         options,
-        { state: 'disabled', message: '当前网络环境已跳过缓存' },
+        { state: 'disabled', message: '當前網路環境已跳過快取' },
         true
       );
       return;
@@ -293,8 +293,8 @@ export class VideoPrefetcher {
     }|${options.dropAds ? 'noads' : 'ads'}`;
     const sameEpisode =
       this.episodeKey === options.episodeKey && this.sourceKey === sourceKey;
-    // 档位变了（用户手动切画质）就必须重建队列：不同档位的分片 URL 不同，
-    // 旧队列缓存的分片与新请求对不上，继续跑只是白烧带宽。
+    // 檔位變了（使用者手動切畫質）就必須重建佇列：不同檔位的分片 URL 不同，
+    // 舊佇列快取的分片與新請求對不上，繼續跑只是白燒頻寬。
     const preferredHeight = options.preferredHeight ?? null;
     const sameVariant = this.preferredHeight === preferredHeight;
     const skipIntro = Math.max(0, options.skipIntroSeconds || 0);
@@ -311,11 +311,11 @@ export class VideoPrefetcher {
       return;
     }
 
-    // 队列已经覆盖到播放列表末尾，且当前播放位置落在已覆盖区间内：
-    // 再叫也不会多出可缓存的片段。
-    // 必须先短路，否则下面"窗口够不够大"的判断在短播放列表上永不成立，
-    // 会导致每次 ensure 都重启一轮队列。
-    // 注意要带上"位置在覆盖区间内"这一条：末尾覆盖 + 向后拖进度条 仍然需要重建队列。
+    // 佇列已經覆蓋到播放列表末尾，且當前播放位置落在已覆蓋區間內：
+    // 再叫也不會多出可快取的片段。
+    // 必須先短路，否則下面"視窗夠不夠大"的判斷在短播放列表上永不成立，
+    // 會導致每次 ensure 都重啟一輪佇列。
+    // 注意要帶上"位置在覆蓋區間內"這一條：末尾覆蓋 + 向後拖進度條 仍然需要重建佇列。
     if (
       sameEpisode &&
       sameVariant &&
@@ -333,11 +333,11 @@ export class VideoPrefetcher {
       options.horizonSeconds ?? settings.horizonSeconds
     );
 
-    // 窗口仍然够用的条件：
-    // 1) 前向还有 60s 以上余量（避免刚排完就重启）
-    // 2) 已覆盖区间已经够到本轮要求的视野（无限模式要求铺到片尾）
-    // 3) 当前播放位置没有退到已覆盖区间之前（否则会出现缓存盲区）
-    // 4) 码率档位没变
+    // 視窗仍然夠用的條件：
+    // 1) 前向還有 60s 以上餘量（避免剛排完就重啟）
+    // 2) 已覆蓋區間已經夠到本輪要求的視野（無限模式要求鋪到片尾）
+    // 3) 當前播放位置沒有退到已覆蓋區間之前（否則會出現快取盲區）
+    // 4) 位元速率檔位沒變
     const windowStillUseful =
       sameEpisode &&
       sameVariant &&
@@ -361,9 +361,9 @@ export class VideoPrefetcher {
     this.preferredHeight = preferredHeight;
     this.skipWindowKey = skipWindowKey;
 
-    // 先写入近似窗口边界，让窗口判断在 run() 完成解析前就生效。
-    // 否则解析期间（await parseM3U8）连续的 ensure 调用会反复重启队列。
-    // run() 拿到真实片段时长后会覆盖为精确值。
+    // 先寫入近似視窗邊界，讓視窗判斷在 run() 完成解析前就生效。
+    // 否則解析期間（await parseM3U8）連續的 ensure 呼叫會反覆重啟佇列。
+    // run() 拿到真實片段時長後會覆蓋為精確值。
     this.windowFrom = Math.max(
       0,
       options.currentTime - (options.lookBehindSeconds ?? 30)
@@ -373,19 +373,19 @@ export class VideoPrefetcher {
     const run = this.run(options, settings, controller.signal).catch(() => {
       if (controller.signal.aborted) return;
       this.controller = null;
-      this.emit(options, { state: 'error', message: '缓存存储读取失败' }, true);
+      this.emit(options, { state: 'error', message: '快取儲存讀取失敗' }, true);
     });
     this.pendingRuns.add(run);
     void run.finally(() => this.pendingRuns.delete(run));
   }
 
-  /** 中止并等待在途写入完成，避免清空后旧任务重新写回缓存。 */
+  /** 中止並等待在途寫入完成，避免清除後舊任務重新寫回快取。 */
   async stopAndWait(): Promise<void> {
     this.stop();
     await Promise.allSettled(Array.from(this.pendingRuns));
   }
 
-  /** 完整停止并重置（切集、换源、卸载时调用） */
+  /** 完整停止並重置（切集、換源、解除安裝時呼叫） */
   stop(preserveStats = false): void {
     this.controller?.abort();
     this.controller = null;
@@ -407,8 +407,8 @@ export class VideoPrefetcher {
   }
 
   /**
-   * 播放出现 stall 时让出带宽，恢复后解除。
-   * 这不是"暂停视频就停缓存"。
+   * 播放出現 stall 時讓出頻寬，恢復後解除。
+   * 這不是"暫停影片就停快取"。
    */
   setThrottled(value: boolean): void {
     if (value === this.throttled) return;
@@ -475,20 +475,20 @@ export class VideoPrefetcher {
     settings: CacheSettings,
     signal: AbortSignal
   ): Promise<void> {
-    // 等待已中止队列的在途写入，避免旧任务与新队列交叉更新统计。
+    // 等待已中止佇列的在途寫入，避免舊任務與新佇列交叉更新統計。
     await Promise.allSettled(Array.from(this.pendingRuns));
     if (signal.aborted) return;
     const useProxy = options.useProxy ?? settings.useProxy;
-    // 用户在缓存设置里选的档位并发（2/4/8）就是实际并发：以前这里叠了一层
-    // `getPrefetchLimit(4MiB)` + 固定 6 路封顶，档位形同虚设。
-    // 内存兜底改由共享下载额度（prefetchDownloadLimiter）负责。
+    // 使用者在快取設定裡選的檔位併發（2/4/8）就是實際併發：以前這裡疊了一層
+    // `getPrefetchLimit(4MiB)` + 固定 6 路封頂，檔位形同虛設。
+    // 記憶體兜底改由共享下載額度（prefetchDownloadLimiter）負責。
     const concurrency = clampPrefetchConcurrency(
       options.concurrency ?? settings.concurrency
     );
     const lookBehind = Math.max(0, options.lookBehindSeconds ?? 30);
 
     const horizonSeconds = options.horizonSeconds ?? settings.horizonSeconds;
-    /** 时间上限关闭时队列铺到片尾，此时唯一的兜底是字节上限 + LRU 淘汰 */
+    /** 時間上限關閉時佇列鋪到片尾，此時唯一的兜底是位元組上限 + LRU 淘汰 */
     const unlimitedHorizon = !(horizonSeconds > 0);
     const horizonTime = horizonEndTime(options.currentTime, horizonSeconds);
 
@@ -497,16 +497,16 @@ export class VideoPrefetcher {
       this.emit(options, { state: 'parsing', message: undefined }, true);
       let task: Awaited<ReturnType<typeof parseM3U8>>;
       try {
-        // 档位透传给解析器：主播放列表有多个码率时只取与当前播放一致的那一档。
-        // allowProxyFallback：采集站普遍对浏览器直连做反盗链（403 + 无 ACAO），
-        // 而分片下载早有代理兜底；播放列表不兜底会让整轮预热直接失败。
+        // 檔位透傳給解析器：主播放列表有多個位元速率時只取與當前播放一致的那一檔。
+        // allowProxyFallback：採集站普遍對瀏覽器直連做反盜鏈（403 + 無 ACAO），
+        // 而分片下載早有代理兜底；播放列表不兜底會讓整輪預熱直接失敗。
         task = await parseM3U8(options.m3u8Url, 0, {
           height: options.preferredHeight ?? null,
           signal,
           allowProxyFallback: useProxy,
           dropAds: options.dropAds === true,
-          // 与播放器 Loader 用同一套「结构特征 + 分片媒体参数」规则，
-          // 否则预取时间轴会多出广告那一段，缓存与播放位置对不上。
+          // 與播放器 Loader 用同一套「結構特徵 + 分片媒體引數」規則，
+          // 否則預取時間軸會多出廣告那一段，快取與播放位置對不上。
           probeMediaProfile: options.dropAds === true,
         });
       } catch (error) {
@@ -516,24 +516,24 @@ export class VideoPrefetcher {
           error instanceof Error && error.message ? `：${error.message}` : '';
         this.emit(
           options,
-          { state: 'error', message: `播放列表解析失败${reason}` },
+          { state: 'error', message: `播放列表解析失敗${reason}` },
           true
         );
         return;
       }
       if (signal.aborted) return;
       if (options.dropAds) {
-        // 与播放器使用同一份过滤结果；这里只在 debug 下提示一下段数
+        // 與播放器使用同一份過濾結果；這裡只在 debug 下提示一下段數
         // eslint-disable-next-line no-console
-        console.debug(`[prefetch] 去广告解析：${task.tsUrlList.length} 段`);
+        console.debug(`[prefetch] 去廣告解析：${task.tsUrlList.length} 段`);
       }
       if (task.tsUrlList.length === 0) {
         this.controller = null;
-        this.emit(options, { state: 'error', message: '播放列表为空' }, true);
+        this.emit(options, { state: 'error', message: '播放列表為空' }, true);
         return;
       }
       playlist = { task, cumulative: toCumulative(task.segmentDurations) };
-      // 拖动只保留已完成的点播列表；切集、换源和换画质会通过 stop() 清除。
+      // 拖動只保留已完成的點播列表；切集、換源和換畫質會透過 stop() 清除。
       if (task.isLive === false) this.parsedPlaylist = playlist;
     } else {
       this.emit(options, { state: 'running', message: undefined }, true);
@@ -562,16 +562,16 @@ export class VideoPrefetcher {
 
       this.windowFrom = Math.max(0, options.currentTime - lookBehind);
       this.windowTo = cumulative[endIndex] ?? cumulative[cumulative.length - 1];
-      // 已排到播放列表最后一个片段，说明不存在"更远但还没缓存"的内容了
+      // 已排到播放列表最後一個片段，說明不存在"更遠但還沒快取"的內容了
       this.reachedEnd = endIndex >= task.tsUrlList.length - 1;
 
-      // 队列顺序：先前向（急），再回看（缓）
+      // 佇列順序：先前向（急），再回看（緩）
       queue = [];
       for (let i = startIndex; i <= endIndex; i += 1) queue.push(i);
       for (let i = startIndex - 1; i >= fromIndex; i -= 1) queue.push(i);
     } else {
-      // 时长信息缺失：退化为"从头往后预取"。设了时间上限时截断到固定数量，
-      // 无限模式则铺满整个列表（没有时长信息无法按时间判断终点）。
+      // 時長資訊缺失：退化為"從頭往後預取"。設了時間上限時截斷到固定數量，
+      // 無限模式則鋪滿整個列表（沒有時長資訊無法按時間判斷終點）。
       const limit = unlimitedHorizon
         ? task.tsUrlList.length
         : Math.min(task.tsUrlList.length, FALLBACK_MAX_SEGMENTS);
@@ -589,7 +589,7 @@ export class VideoPrefetcher {
         cumulative[cumulative.length - 1] -
           Math.max(0, options.skipOutroSeconds || 0)
       );
-      // 保留跨越边界的分片，以免正文开头/结尾缺少解码数据。
+      // 保留跨越邊界的分片，以免正文開頭/結尾缺少解碼資料。
       queue = queue.filter((index) => {
         const start = index === 0 ? 0 : cumulative[index - 1];
         return (
@@ -613,23 +613,23 @@ export class VideoPrefetcher {
     let bytes = 0;
     let coverTo = 0;
     /**
-     * 下载路由阶段。
+     * 下載路由階段。
      *
-     * - `direct`：先直连，单片失败后再用代理兜一次；
-     * - `proxy`：直连失败密集后整体切过来，只走代理——不再为每个分片
-     *   白试 4 次已知不可用的直连，同时给代理一次独立评估的机会。
+     * - `direct`：先直連，單片失敗後再用代理兜一次；
+     * - `proxy`：直連失敗密集後整體切過來，只走代理——不再為每個分片
+     *   白試 4 次已知不可用的直連，同時給代理一次獨立評估的機會。
      */
     let routeStage: 'direct' | 'proxy' = 'direct';
-    /** 本阶段连续失败的分片数，任一分片成功即清零 */
+    /** 本階段連續失敗的分片數，任一分片成功即清零 */
     let consecutiveFailures = 0;
-    /** 本阶段成功 / 失败的分片数（切阶段时归零，避免新旧阶段的失败互相污染） */
+    /** 本階段成功 / 失敗的分片數（切階段時歸零，避免新舊階段的失敗互相汙染） */
     let stageSucceeded = 0;
     let stageFailed = 0;
     /**
-     * 两条路由都失败、尚未补下的分片。
+     * 兩條路由都失敗、尚未補下的分片。
      *
-     * 切到代理阶段时会把它们重新排进队列补下；补下成功后移除。
-     * 因此它同时就是 `stats.failed`（真实缺口，而不是"曾经失败过"）。
+     * 切到代理階段時會把它們重新排進佇列補下；補下成功後移除。
+     * 因此它同時就是 `stats.failed`（真實缺口，而不是"曾經失敗過"）。
      */
     const failedIndices = new Set<number>();
     const updateSegmentStats = (index: number, size: number | undefined) => {
@@ -697,7 +697,7 @@ export class VideoPrefetcher {
             await waitForRetry(0, signal);
           }
           if (!record) continue;
-          // 用当前播放列表补齐旧缓存的时间信息，无需重新下载。
+          // 用當前播放列表補齊舊快取的時間資訊，無需重新下載。
           const startTime = i === 0 ? 0 : cumulative[i - 1];
           const endTime = cumulative[i];
           if (
@@ -723,7 +723,7 @@ export class VideoPrefetcher {
 
     let cursor = 0;
     let lastEvictAt = Date.now();
-    /** 存储配额耗尽：淘汰也腾不出空间，继续拉分片只会白烧流量 */
+    /** 儲存配額耗盡：淘汰也騰不出空間，繼續拉分片只會白燒流量 */
     let storageFull = false;
     let accessError: string | undefined;
     const proxyOrigins = new Set<string>();
@@ -740,11 +740,11 @@ export class VideoPrefetcher {
     };
 
     /**
-     * 记录一个"本阶段所有路由都失败"的分片，并判断下一步动作。
+     * 記錄一個"本階段所有路由都失敗"的分片，並判斷下一步動作。
      *
-     * - `continue`：个别坏片，跳过继续；
-     * - `switch`：直连阶段失败密集 → 整体切到代理（並补下已失败的分片）；
-     * - `abort`：当前阶段（代理阶段，或不允许代理）失败密集 → 源不可用。
+     * - `continue`：個別壞片，跳過繼續；
+     * - `switch`：直連階段失敗密集 → 整體切到代理（並補下已失敗的分片）；
+     * - `abort`：當前階段（代理階段，或不允許代理）失敗密集 → 源不可用。
      */
     const noteStageFailure = (
       segmentIndex: number
@@ -825,7 +825,7 @@ export class VideoPrefetcher {
                     const httpError = new Error(
                       `HTTP ${response.status}`
                     ) as Error & { noRetry?: boolean };
-                    // 鉴权/防盗链/不存在：换路由才有意义
+                    // 鑑權/防盜鏈/不存在：換路由才有意義
                     if ([401, 403, 404, 410].includes(response.status)) {
                       httpError.noRetry = true;
                     }
@@ -842,17 +842,17 @@ export class VideoPrefetcher {
                     buffer = await readByteRangeResponse(response, range);
                   } catch (error) {
                     /**
-                     * 响应体读到一半断开（`arrayBuffer()` 抛 TypeError
-                     * “Connection closed”之类）属于**可重试的传输故障**，
-                     * 不能和 CORS / DNS / 连接被拒混为一谈：那些重试直连
-                     * 确实没用，而断流重试一次往往就好了。
+                     * 響應體讀到一半斷開（`arrayBuffer()` 拋 TypeError
+                     * “Connection closed”之類）屬於**可重試的傳輸故障**，
+                     * 不能和 CORS / DNS / 連線被拒混為一談：那些重試直連
+                     * 確實沒用，而斷流重試一次往往就好了。
                      *
-                     * 这里换成普通 Error 重新抛出，避免被下面的
+                     * 這裡換成普通 Error 重新丟擲，避免被下面的
                      * `error instanceof TypeError` 打上 `noRetry`，
-                     * 否则会白白切到代理、多绕一圈同源转发。
+                     * 否則會白白切到代理、多繞一圈同源轉發。
                      */
                     const bodyError = new Error(
-                      `响应体读取失败：${
+                      `響應體讀取失敗：${
                         error instanceof Error ? error.message : String(error)
                       }`
                     ) as Error & { noRetry?: boolean };
@@ -865,7 +865,7 @@ export class VideoPrefetcher {
                   const interrupted =
                     request.signal.aborted && !requests.signal.aborted;
                   if (!interrupted) {
-                    // TypeError 基本是 CORS / DNS / 连接被拒，重试直连无用
+                    // TypeError 基本是 CORS / DNS / 連線被拒，重試直連無用
                     if (error instanceof TypeError) {
                       (error as Error & { noRetry?: boolean }).noRetry = true;
                     }
@@ -883,10 +883,10 @@ export class VideoPrefetcher {
             true
           );
           /**
-           * 按当前阶段选路：
-           *  - 代理阶段：只走代理，给代理一次独立的成败评估；
-           *  - 该源此前代理成功过：代理优先，失败后回直连兜一次；
-           *  - 其它：直连优先，失败后用代理兜一次（并记住这个源）。
+           * 按當前階段選路：
+           *  - 代理階段：只走代理，給代理一次獨立的成敗評估；
+           *  - 該源此前代理成功過：代理優先，失敗後回直連兜一次；
+           *  - 其它：直連優先，失敗後用代理兜一次（並記住這個源）。
            */
           const loadWithFallback = async () => {
             if (routeStage === 'proxy') {
@@ -899,7 +899,7 @@ export class VideoPrefetcher {
                 return await loadSegment(proxyUrl);
               } catch (error) {
                 if (requests.signal.aborted) throw error;
-                // 代理这次不行了：忘掉标记，回直连兜一次，避免整源被拖死
+                // 代理這次不行了：忘掉標記，回直連兜一次，避免整源被拖死
                 proxyOrigins.delete(origin);
                 return loadSegment(directUrl);
               }
@@ -920,10 +920,10 @@ export class VideoPrefetcher {
           } catch (error) {
             if (requests.signal.aborted) return;
             const reason =
-              error instanceof Error ? error.message : '网络请求失败';
+              error instanceof Error ? error.message : '網路請求失敗';
             const decision = noteStageFailure(segmentIndex);
             if (decision === 'switch') {
-              // 直连失败密集：整体切到代理阶段，并把已失败的分片重新排队补下。
+              // 直連失敗密集：整體切到代理階段，並把已失敗的分片重新排隊補下。
               routeStage = 'proxy';
               consecutiveFailures = 0;
               stageSucceeded = 0;
@@ -935,17 +935,17 @@ export class VideoPrefetcher {
             if (decision === 'abort') {
               denyAccess(
                 `${
-                  routeStage === 'proxy' ? '代理' : '直连'
-                }缓存连续失败（最近一次：${reason}），${
+                  routeStage === 'proxy' ? '代理' : '直連'
+                }快取連續失敗（最近一次：${reason}），${
                   failedIndices.size
-                } 个分片未缓存，请更换播放源`
+                } 個分片未快取，請更換播放源`
               );
               return;
             }
             continue;
           }
 
-          // 拿到响应即视为该分片所属源可用，用于失败占比判断。
+          // 拿到響應即視為該分片所屬源可用，用於失敗佔比判斷。
           stageSucceeded += 1;
           consecutiveFailures = 0;
           failedIndices.delete(segmentIndex);
@@ -964,7 +964,7 @@ export class VideoPrefetcher {
               response.headers.get('Content-Type'),
               settings
             );
-            // 已经落盘的片段仍需登记元数据；新队列会等待本轮写入结束。
+            // 已經落盤的片段仍需登記後設資料；新佇列會等待本輪寫入結束。
             if (signal.aborted && putResult !== 'ok') return;
             if (putResult === 'quota') {
               storageFull = true;
@@ -978,7 +978,7 @@ export class VideoPrefetcher {
               key: cacheKey,
               episodeKey: options.episodeKey,
               title: options.title || '未知影片',
-              source: options.source || '未知来源',
+              source: options.source || '未知來源',
               index: segmentIndex + 1,
               startTime: durationsUsable
                 ? segmentIndex === 0
@@ -1000,7 +1000,7 @@ export class VideoPrefetcher {
           emitSegmentStats();
           await refreshStats();
         } catch {
-          // 单个片段失败（含 abort）不影响整轮，继续下一个
+          // 單個片段失敗（含 abort）不影響整輪，繼續下一個
           if (signal.aborted || accessError) return;
         } finally {
           releaseDownload?.();
@@ -1017,7 +1017,7 @@ export class VideoPrefetcher {
       }
     };
 
-    // 把本轮并发登记进共享下载额度，否则调度器的默认额度会再次把高并发压回去。
+    // 把本輪併發登記進共享下載額度，否則排程器的預設額度會再次把高併發壓回去。
     const releaseConcurrency = registerPrefetchConcurrency(concurrency);
     try {
       await Promise.all(
@@ -1038,13 +1038,13 @@ export class VideoPrefetcher {
       return;
     }
     if (storageFull) {
-      // 用 `error` 而不是 `done`：得让 tooltip 原样显示这条 message，
-      // 否则用户只会看到计数器停在某一格，不知道是磁盘写不进去了。
+      // 用 `error` 而不是 `done`：得讓 tooltip 原樣顯示這條 message，
+      // 否則使用者只會看到計數器停在某一格，不知道是磁碟寫不進去了。
       this.emit(
         options,
         {
           state: 'error',
-          message: `存储空间已满，缓存 ${this.stats.cached} 个片段后停止`,
+          message: `儲存空間已滿，快取 ${this.stats.cached} 個片段後停止`,
         },
         true
       );
@@ -1056,15 +1056,15 @@ export class VideoPrefetcher {
         state: 'done',
         message:
           failedIndices.size > 0
-            ? `已缓存 ${this.stats.cached} 个片段，${failedIndices.size} 个分片下载失败已跳过`
-            : `已缓存 ${this.stats.cached} 个片段`,
+            ? `已快取 ${this.stats.cached} 個片段，${failedIndices.size} 個分片下載失敗已跳過`
+            : `已快取 ${this.stats.cached} 個片段`,
       },
       true
     );
   }
 }
 
-/** 全站单例：跨组件 / 跨路由复用同一份队列，避免重复预取同一片段 */
+/** 全站單例：跨元件 / 跨路由複用同一份佇列，避免重複預取同一片段 */
 let singleton: VideoPrefetcher | null = null;
 
 export function getVideoPrefetcher(): VideoPrefetcher {
@@ -1073,13 +1073,13 @@ export function getVideoPrefetcher(): VideoPrefetcher {
 }
 
 /**
- * 「下一集预热」专用实例（落地路线第 3 步）。
+ * 「下一集預熱」專用例項（落地路線第 3 步）。
  *
- * **必须**与 `getVideoPrefetcher()` 分开：一个实例只有一条队列和一个
- * `AbortController`，复用会把当前正在播的那一集的队列打断。
+ * **必須**與 `getVideoPrefetcher()` 分開：一個例項只有一條佇列和一個
+ * `AbortController`，複用會把當前正在播的那一集的佇列打斷。
  *
- * 两个实例写的是同一个 Cache Storage 与 IndexedDB——缓存键由分片 URL 决定，
- * 所以预热好的分片在真正切到下一集时会被 hls.js 直接命中。
+ * 兩個例項寫的是同一個 Cache Storage 與 IndexedDB——快取鍵由分片 URL 決定，
+ * 所以預熱好的分片在真正切到下一集時會被 hls.js 直接命中。
  */
 let nextEpisodeSingleton: VideoPrefetcher | null = null;
 

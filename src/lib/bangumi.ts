@@ -20,8 +20,8 @@ export interface BangumiSubjectDetailData {
 }
 
 /**
- * 获取 Bangumi 条目详情（服务端）。
- * 支持站点配置的 Bangumi 代理，并在代理失败时回退官方 API。
+ * 獲取 Bangumi 條目詳情（服務端）。
+ * 支援站點設定的 Bangumi 代理，並在代理失敗時回退官方 API。
  */
 export async function fetchBangumiSubjectDetail(
   id: string
@@ -59,9 +59,9 @@ export async function fetchBangumiSubjectDetail(
         throw new Error(`HTTP ${response.status}`);
       }
       const json = (await response.json()) as BangumiSubjectApiResponse;
-      // 代理可能返回 HTML / null 等异常内容，此时继续尝试下一个源
+      // 代理可能返回 HTML / null 等異常內容，此時繼續嘗試下一個源
       if (!json || typeof json !== 'object') {
-        throw new Error('Bangumi 返回数据格式异常');
+        throw new Error('Bangumi 返回資料格式異常');
       }
       data = json;
       break;
@@ -76,7 +76,7 @@ export async function fetchBangumiSubjectDetail(
   if (!data) {
     throw lastError instanceof Error
       ? lastError
-      : new Error('获取 Bangumi 详情失败');
+      : new Error('獲取 Bangumi 詳情失敗');
   }
 
   return {

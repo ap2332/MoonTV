@@ -1,36 +1,36 @@
 /**
- * hls.js 码率档位 → ArtPlayer「画质」设置项（P1-6）。
+ * hls.js 位元速率檔位 → ArtPlayer「畫質」設定項（P1-6）。
  *
- * 有两个现实约束决定了这个模块的写法：
+ * 有兩個現實約束決定了這個模組的寫法：
  *
- * 1. **很多源站的 master playlist 只给 `BANDWIDTH`，不给 `RESOLUTION`。**
- *    这时 hls.js 的 `level.height` 是 `undefined`，任何"按分辨率命名"的实现
- *    都会退化成「档位 1 / 档位 2」，而且记忆与预取联动会整条失效。
- *    因此这里在 height 缺失时**按码率推断高度**（`inferHeightFromBitrate`），
- *    保证菜单、记忆、预取三者始终有可用的档位标识。
- * 2. **记忆的是"画面高度"而不是 level 下标**，因为同一部剧换集/换源后
- *    档位数量和顺序都会变，记住下标会指向错误的档位。
+ * 1. **很多源站的 master playlist 只給 `BANDWIDTH`，不給 `RESOLUTION`。**
+ *    這時 hls.js 的 `level.height` 是 `undefined`，任何"按解析度命名"的實現
+ *    都會退化成「檔位 1 / 檔位 2」，而且記憶與預取聯動會整條失效。
+ *    因此這裡在 height 缺失時**按位元速率推斷高度**（`inferHeightFromBitrate`），
+ *    保證選單、記憶、預取三者始終有可用的檔位標識。
+ * 2. **記憶的是"畫面高度"而不是 level 下標**，因為同一部劇換集/換源後
+ *    檔位數量和順序都會變，記住下標會指向錯誤的檔位。
  */
 
-/** `hls.currentLevel = -1` 表示自动（ABR） */
+/** `hls.currentLevel = -1` 表示自動（ABR） */
 export const AUTO_LEVEL = -1;
 
-/** 「最高画质」快捷项的占位 value（不是真实的 level 下标） */
+/** 「最高畫質」快捷項的佔位 value（不是真實的 level 下標） */
 export const MAX_LEVEL = -2;
 
 /**
- * 「最高画质」在 localStorage 里记录的画面高度。
+ * 「最高畫質」在 localStorage 裡記錄的畫面高度。
  *
- * 取值 8K（4320）而不是一个特殊标记，是为了直接复用 `pickLevelIndex` 的
- * 「同高度 → 更高档中最低 → 更低档中最高」匹配规则：请求 4320 时若视频
- * 没有 8K 档，就会落到"所有档位里最高的那一档"，天然等价于"本视频的最高画质"。
- * 于是同一个偏好跨不同码率的视频都能得到正确结果。
+ * 取值 8K（4320）而不是一個特殊標記，是為了直接複用 `pickLevelIndex` 的
+ * 「同高度 → 更高檔中最低 → 更低檔中最高」匹配規則：請求 4320 時若影片
+ * 沒有 8K 檔，就會落到"所有檔位裡最高的那一檔"，天然等價於"本影片的最高畫質"。
+ * 於是同一個偏好跨不同位元速率的影片都能得到正確結果。
  */
 export const MAX_QUALITY_HEIGHT = 4320;
 
 /**
- * 标准分辨率阶梯（画面高度 → 展示名），降序。
- * 覆盖到 8K，方便带 8K 源站正确显示。
+ * 標準解析度階梯（畫面高度 → 展示名），降序。
+ * 覆蓋到 8K，方便帶 8K 源站正確顯示。
  */
 const RESOLUTION_LADDER: ReadonlyArray<{ height: number; label: string }> = [
   { height: 4320, label: '8K' },
@@ -47,26 +47,26 @@ const RESOLUTION_LADDER: ReadonlyArray<{ height: number; label: string }> = [
 ];
 
 /**
- * 画质档位中文名（降序）。
- * 命名对齐主流视频 App：超高清 / 高清 / 准高清 / 标清 / 流畅 / 省流。
+ * 畫質檔位中文名（降序）。
+ * 命名對齊主流影片 App：超高畫質 / 高畫質 / 準高畫質 / 標清 / 流暢 / 省流。
  */
 const QUALITY_TIERS: ReadonlyArray<{ minHeight: number; label: string }> = [
-  { minHeight: 2160, label: '超高清' },
-  { minHeight: 1080, label: '高清' },
-  { minHeight: 720, label: '准高清' },
-  { minHeight: 480, label: '标清' },
-  { minHeight: 360, label: '流畅' },
+  { minHeight: 2160, label: '超高畫質' },
+  { minHeight: 1080, label: '高畫質' },
+  { minHeight: 720, label: '準高畫質' },
+  { minHeight: 480, label: '標清' },
+  { minHeight: 360, label: '流暢' },
   { minHeight: 240, label: '省流' },
 ];
 
-/** 给不出高度信息时的兜底档位名 */
-const LOWEST_TIER = '极速';
+/** 給不出高度資訊時的兜底檔位名 */
+const LOWEST_TIER = '極速';
 
 /**
- * 码率阶梯（bps → 推断画面高度），降序。
+ * 位元速率階梯（bps → 推斷畫面高度），降序。
  *
- * 只在 master playlist 缺 `RESOLUTION` 时使用。取值参考常见源站的编码档位，
- * 宁可能粗一点也不要用「档位 3」这种没人能理解的文案。
+ * 只在 master playlist 缺 `RESOLUTION` 時使用。取值參考常見源站的編碼檔位，
+ * 寧可能粗一點也不要用「檔位 3」這種沒人能理解的文案。
  */
 const BITRATE_LADDER: ReadonlyArray<{ minBps: number; height: number }> = [
   { minBps: 30000000, height: 4320 },
@@ -79,15 +79,15 @@ const BITRATE_LADDER: ReadonlyArray<{ minBps: number; height: number }> = [
   { minBps: 250000, height: 240 },
 ];
 
-/** 低于最低码率阶梯时的推断高度 */
+/** 低於最低位元速率階梯時的推斷高度 */
 const LOWEST_INFERRED_HEIGHT = 144;
 
 /**
- * 画面高度 → 标准分辨率名。
+ * 畫面高度 → 標準解析度名。
  *
- * 允许 5% 的向下偏差，把源站常见的非标准高度归并到最近的上一档
- * （1078 → 1080P、2144 → 4K），避免出现 `1078p` 这种没人认识的文案。
- * 完全对不上阶梯的高度（如 100）才回落成 `{height}P`。
+ * 允許 5% 的向下偏差，把源站常見的非標準高度歸併到最近的上一檔
+ * （1078 → 1080P、2144 → 4K），避免出現 `1078p` 這種沒人認識的文案。
+ * 完全對不上階梯的高度（如 100）才回落成 `{height}P`。
  */
 export function formatResolutionName(height: number): string {
   if (!Number.isFinite(height) || height <= 0) return '';
@@ -97,7 +97,7 @@ export function formatResolutionName(height: number): string {
   return matched ? matched.label : `${Math.round(height)}P`;
 }
 
-/** 画面高度 → 画质档位中文名（如 `高清`）；无有效高度时返回空串 */
+/** 畫面高度 → 畫質檔位中文名（如 `高畫質`）；無有效高度時返回空串 */
 export function qualityTierOf(height: number): string {
   if (!Number.isFinite(height) || height <= 0) return '';
   const matched = QUALITY_TIERS.find((item) => height >= item.minHeight * 0.95);
@@ -105,10 +105,10 @@ export function qualityTierOf(height: number): string {
 }
 
 /**
- * 码率（bps）→ 推断的画面高度；无码率信息时返回 0。
+ * 位元速率（bps）→ 推斷的畫面高度；無位元速率資訊時返回 0。
  *
- * 源站 master 缺 `RESOLUTION` 时的唯一线索。注意它只是**展示与匹配用的
- * 近似值**，不参与任何实际的解码/渲染决策。
+ * 源站 master 缺 `RESOLUTION` 時的唯一線索。注意它只是**展示與匹配用的
+ * 近似值**，不參與任何實際的解碼/渲染決策。
  */
 export function inferHeightFromBitrate(bitrate?: number | null): number {
   if (
@@ -129,7 +129,7 @@ export interface HlsLevelLike {
   name?: string;
 }
 
-/** ArtPlayer setting.selector 的子项结构 */
+/** ArtPlayer setting.selector 的子項結構 */
 export interface QualityOption {
   html: string;
   value: number;
@@ -138,7 +138,7 @@ export interface QualityOption {
 
 const STORAGE_KEY = 'moontv_preferred_quality_height';
 
-/** 读取用户偏好的画面高度；null 表示自动。异常/脏数据一律回退为自动。 */
+/** 讀取使用者偏好的畫面高度；null 表示自動。異常/髒資料一律回退為自動。 */
 export function loadPreferredQualityHeight(): number | null {
   if (typeof localStorage === 'undefined') return null;
   try {
@@ -152,7 +152,7 @@ export function loadPreferredQualityHeight(): number | null {
   }
 }
 
-/** 写入偏好。传 null 表示"自动"，此时清除该键。 */
+/** 寫入偏好。傳 null 表示"自動"，此時清除該鍵。 */
 export function savePreferredQualityHeight(height: number | null): void {
   if (typeof localStorage === 'undefined') return;
   try {
@@ -162,7 +162,7 @@ export function savePreferredQualityHeight(height: number | null): void {
     }
     localStorage.setItem(STORAGE_KEY, String(Math.round(height)));
   } catch {
-    // 隐私模式 / 配额用尽：静默降级为不记忆
+    // 隱私模式 / 配額用盡：靜默降級為不記憶
   }
 }
 
@@ -175,11 +175,11 @@ function heightOf(level: HlsLevelLike | undefined | null): number {
 }
 
 /**
- * 取一个档位的"有效画面高度"。
+ * 取一個檔位的"有效畫面高度"。
  *
- * 优先用 hls.js 解析出的真实 `height`；缺失时按码率推断——源站 master
- * 只写 `BANDWIDTH` 时，这是唯一能区分 480P / 1080P 的线索。
- * 两条路径都拿不到就返回 0，由调用方决定怎么兜底。
+ * 優先用 hls.js 解析出的真實 `height`；缺失時按位元速率推斷——源站 master
+ * 只寫 `BANDWIDTH` 時，這是唯一能區分 480P / 1080P 的線索。
+ * 兩條路徑都拿不到就返回 0，由呼叫方決定怎麼兜底。
  */
 export function resolveLevelHeight(level?: HlsLevelLike | null): number {
   const height = heightOf(level);
@@ -187,7 +187,7 @@ export function resolveLevelHeight(level?: HlsLevelLike | null): number {
   return inferHeightFromBitrate(level?.bitrate);
 }
 
-/** `{档位} {分辨率}`，如 `高清 1080P`；信息不足时逐级退化 */
+/** `{檔位} {解析度}`，如 `高畫質 1080P`；資訊不足時逐級退化 */
 export function formatQualityLabel(height: number): string {
   const name = formatResolutionName(height);
   const tier = qualityTierOf(height);
@@ -195,7 +195,7 @@ export function formatQualityLabel(height: number): string {
   return name || tier;
 }
 
-/** 码率 → 短文案（`5.0Mbps` / `800kbps`）；无值时返回空串 */
+/** 位元速率 → 短文案（`5.0Mbps` / `800kbps`）；無值時返回空串 */
 function formatBitrate(bitrate?: number | null): string {
   if (
     typeof bitrate !== 'number' ||
@@ -209,11 +209,11 @@ function formatBitrate(bitrate?: number | null): string {
 }
 
 /**
- * 为每个档位生成展示文案。
+ * 為每個檔位生成展示文案。
  *
- * 形如 `高清 1080P`（源站给了分辨率）或 `标清 480P`（按码率推断）。
- * 同高度多档（同分辨率不同码率）时补上码率以便区分——否则会出现两个
- * 一模一样的选项，用户无从选择。
+ * 形如 `高畫質 1080P`（源站給了解析度）或 `標清 480P`（按位元速率推斷）。
+ * 同高度多檔（同解析度不同位元速率）時補上位元速率以便區分——否則會出現兩個
+ * 一模一樣的選項，使用者無從選擇。
  */
 export function formatLevelLabel(
   level: HlsLevelLike,
@@ -232,10 +232,10 @@ export function formatLevelLabel(
   }
   if (level.name) return level.name;
   const bitrate = formatBitrate(level.bitrate);
-  return bitrate || `档位 ${index + 1}`;
+  return bitrate || `檔位 ${index + 1}`;
 }
 
-/** 档位排序权重：高度优先，同高度按码率 */
+/** 檔位排序權重：高度優先，同高度按位元速率 */
 function compareLevels(
   a: { level: HlsLevelLike },
   b: { level: HlsLevelLike }
@@ -246,8 +246,8 @@ function compareLevels(
 }
 
 /**
- * 选出画面最高的 level 下标（同高度取码率最高的那档）。
- * 无法判断时返回 `AUTO_LEVEL`，交给 ABR。
+ * 選出畫面最高的 level 下標（同高度取位元速率最高的那檔）。
+ * 無法判斷時返回 `AUTO_LEVEL`，交給 ABR。
  */
 export function pickHighestLevelIndex(levels: HlsLevelLike[]): number {
   if (!levels || levels.length === 0) return AUTO_LEVEL;
@@ -264,13 +264,13 @@ export function pickHighestLevelIndex(levels: HlsLevelLike[]): number {
 }
 
 /**
- * 选出与目标高度最匹配的 level 下标。
+ * 選出與目標高度最匹配的 level 下標。
  *
- * 匹配顺序：同高度 → 更高档位中最低的那个 → 更低档位中最高的那个。
- * 返回 -1 表示无可选项（levels 为空或完全没有分辨率/码率信息）。
+ * 匹配順序：同高度 → 更高檔位中最低的那個 → 更低檔位中最高的那個。
+ * 返回 -1 表示無可選項（levels 為空或完全沒有解析度/位元速率資訊）。
  *
- * 传入 `MAX_QUALITY_HEIGHT`(4320) 时会走"没有更高档"这一支，
- * 于是落到**本视频最高的那一档**，即「最高画质」的语义。
+ * 傳入 `MAX_QUALITY_HEIGHT`(4320) 時會走"沒有更高檔"這一支，
+ * 於是落到**本影片最高的那一檔**，即「最高畫質」的語義。
  */
 export function pickLevelIndex(
   levels: HlsLevelLike[],
@@ -306,7 +306,7 @@ export function pickLevelIndex(
 
   if (pool.length === 0) return AUTO_LEVEL;
 
-  // 同高度取码率最高的那一档
+  // 同高度取位元速率最高的那一檔
   return pool.reduce((best, item) => {
     const bestBitrate = levels[best.index]?.bitrate ?? 0;
     const itemBitrate = levels[item.index]?.bitrate ?? 0;
@@ -315,11 +315,11 @@ export function pickLevelIndex(
 }
 
 /**
- * 「自动降档」的决策结果。
+ * 「自動降檔」的決策結果。
  *
- * - `downshift`：把 ABR 上限压到 `nextCap`；
- * - `advise-source`：已经无可降，只能提示用户换源；
- * - `none`：什么都不做（手动锁档 / 信息不足）。
+ * - `downshift`：把 ABR 上限壓到 `nextCap`；
+ * - `advise-source`：已經無可降，只能提示使用者換源；
+ * - `none`：什麼都不做（手動鎖檔 / 資訊不足）。
  */
 export type DownshiftDecision =
   | { action: 'none' }
@@ -327,21 +327,21 @@ export type DownshiftDecision =
   | { action: 'downshift'; nextCap: number };
 
 /**
- * 弱网卡顿时「要不要降档」的纯逻辑。
+ * 弱網路卡頓時「要不要降檔」的純邏輯。
  *
- * 关键规则：**只有一档画质的源没有"更低画质"可降**。此时压 ABR 上限毫无
- * 意义（唯一一档被钉死），却会让 hls.js 白做一次换档 flush——正在等数据的
- * seek 会因此被打回旧位置。所以单档位源只提示换源，绝不改 `autoLevelCapping`。
+ * 關鍵規則：**只有一檔畫質的源沒有"更低畫質"可降**。此時壓 ABR 上限毫無
+ * 意義（唯一一檔被釘死），卻會讓 hls.js 白做一次換檔 flush——正在等資料的
+ * seek 會因此被打回舊位置。所以單檔位源只提示換源，絕不改 `autoLevelCapping`。
  *
- * 手动锁定档位（`autoLevelEnabled === false`）同样不插手：用户已经明确表达
- * 过意愿，自动降档只会让选择看起来"失灵"。
+ * 手動鎖定檔位（`autoLevelEnabled === false`）同樣不插手：使用者已經明確表達
+ * 過意願，自動降檔只會讓選擇看起來"失靈"。
  */
 export function decideDownshift(params: {
   levels: HlsLevelLike[];
   autoLevelEnabled: boolean;
-  /** 当前正在加载的档位下标 */
+  /** 當前正在載入的檔位下標 */
   currentLevel: number;
-  /** 当前 ABR 上限；无上限传 `Number.POSITIVE_INFINITY` */
+  /** 當前 ABR 上限；無上限傳 `Number.POSITIVE_INFINITY` */
   autoLevelCapping: number;
 }): DownshiftDecision {
   const { levels, autoLevelEnabled, currentLevel, autoLevelCapping } = params;
@@ -365,15 +365,15 @@ export function decideDownshift(params: {
 }
 
 /**
- * 生成 ArtPlayer `setting.selector` 选项列表。
+ * 生成 ArtPlayer `setting.selector` 選項列表。
  *
- * 结构：`自动` → `最高画质 (1080P)` → 各档位（按画面高度**降序**）。
+ * 結構：`自動` → `最高畫質 (1080P)` → 各檔位（按畫面高度**降序**）。
  *
- * - 「自动」交给 hls.js 的 ABR，`value = AUTO_LEVEL`
- * - 「最高画质」`value = MAX_LEVEL`，落到本视频实际存在的最高档
- *   （不同剧集档位不同，标签会带上实际分辨率，方便用户确认）
- * - 其余档位的 `value` 是**原始 levels 下标**，因为 `hls.currentLevel`
- *   用的就是原始下标，排序只影响展示顺序
+ * - 「自動」交給 hls.js 的 ABR，`value = AUTO_LEVEL`
+ * - 「最高畫質」`value = MAX_LEVEL`，落到本影片實際存在的最高檔
+ *   （不同影集檔位不同，標籤會帶上實際解析度，方便使用者確認）
+ * - 其餘檔位的 `value` 是**原始 levels 下標**，因為 `hls.currentLevel`
+ *   用的就是原始下標，排序隻影響展示順序
  */
 export function buildQualityOptions(
   levels: HlsLevelLike[],
@@ -392,9 +392,9 @@ export function buildQualityOptions(
       : formatResolutionName(resolveLevelHeight(levels[highestIndex]));
 
   const options: QualityOption[] = [
-    { html: '自动', value: AUTO_LEVEL, default: isAuto },
+    { html: '自動', value: AUTO_LEVEL, default: isAuto },
     {
-      html: highestName ? `最高画质 (${highestName})` : '最高画质',
+      html: highestName ? `最高畫質 (${highestName})` : '最高畫質',
       value: MAX_LEVEL,
       default: isMax,
     },
@@ -407,7 +407,7 @@ export function buildQualityOptions(
       options.push({
         html: formatLevelLabel(level, index, levels),
         value: index,
-        // 「最高画质」选中时不高亮具体档位：用户选的是语义而非某个下标
+        // 「最高畫質」選中時不高亮具體檔位：使用者選的是語義而非某個下標
         default: !isAuto && !isMax && matchedIndex === index,
       });
     });
@@ -415,30 +415,30 @@ export function buildQualityOptions(
   return options;
 }
 
-/** 单档位的简短描述（恒带码率），用于设置项 tooltip */
+/** 單檔位的簡短描述（恆帶位元速率），用於設定項 tooltip */
 export function describeLevel(level: HlsLevelLike | undefined | null): string {
-  if (!level) return '自动';
+  if (!level) return '自動';
   const label = formatQualityLabel(resolveLevelHeight(level));
   const bitrate = formatBitrate(level.bitrate);
   if (label && bitrate) return `${label} · ${bitrate}`;
   if (label) return label;
   if (level.name) return level.name;
   if (bitrate) return bitrate;
-  return '自动';
+  return '自動';
 }
 
 /**
- * 把「用户偏好」翻译成设置项的 tooltip 文案。
+ * 把「使用者偏好」翻譯成設定項的 tooltip 文案。
  *
- * 用户偏好有三个来源：自动(null) / 最高画质(MAX_QUALITY_HEIGHT) / 某个具体高度。
- * 「最高画质」要带上本视频实际落到的分辨率，否则换集之后用户无法确认
- * 到底是 1080P 还是 4K。
+ * 使用者偏好有三個來源：自動(null) / 最高畫質(MAX_QUALITY_HEIGHT) / 某個具體高度。
+ * 「最高畫質」要帶上本影片實際落到的解析度，否則換集之後使用者無法確認
+ * 到底是 1080P 還是 4K。
  */
 export function describeQualityPreference(
   levels: HlsLevelLike[],
   preferredHeight: number | null
 ): string {
-  if (preferredHeight === null) return '自动';
+  if (preferredHeight === null) return '自動';
 
   const index = pickLevelIndex(levels, preferredHeight);
 
@@ -447,7 +447,7 @@ export function describeQualityPreference(
       index === AUTO_LEVEL
         ? ''
         : formatResolutionName(resolveLevelHeight(levels[index]));
-    return name ? `最高画质 (${name})` : '最高画质';
+    return name ? `最高畫質 (${name})` : '最高畫質';
   }
 
   return describeLevel(index === AUTO_LEVEL ? null : levels[index]);

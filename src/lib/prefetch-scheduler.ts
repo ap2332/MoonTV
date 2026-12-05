@@ -47,11 +47,11 @@ export class PrefetchLimiter {
   }
 
   /**
-   * 额度被调大后主动唤醒排队任务。
+   * 額度被調大後主動喚醒排隊任務。
    *
-   * 否则只有在"某个在途任务释放"时才会重新检查上限，新开的高并发设置
-   * 要等下一批下载结束才生效。`wake()` 唤醒后每个任务都会重新校验，
-   * 仍然超限的会重新排队，所以多唤醒是安全的。
+   * 否則只有在"某個在途任務釋放"時才會重新檢查上限，新開的高併發設定
+   * 要等下一批下載結束才生效。`wake()` 喚醒後每個任務都會重新校驗，
+   * 仍然超限的會重新排隊，所以多喚醒是安全的。
    */
   notifyLimitChanged(): void {
     if (this.waiters.length > 0 && this.active < this.limit()) this.wake();
@@ -59,27 +59,27 @@ export class PrefetchLimiter {
 }
 
 /**
- * 并发上限：直接取缓存设置里的最高档。
+ * 併發上限：直接取快取設定裡的最高檔。
  *
- * 设置界面只提供低/中/高三档，调度器不再有独立的"自定义并发"概念；
- * 预热这类低优先级队列可以传更小的值（1），但不会超过最高档。
+ * 設定介面只提供低/中/高三檔，排程器不再有獨立的"自定義併發"概念；
+ * 預熱這類低優先順序佇列可以傳更小的值（1），但不會超過最高檔。
  */
 export const MAX_PREFETCH_CONCURRENCY = CACHE_CONCURRENCY_PRESETS.high;
 
 /**
- * 在途分片的总内存预算（下载中的 Buffer + 待写入队列）。
+ * 在途分片的總記憶體預算（下載中的 Buffer + 待寫入佇列）。
  *
- * 依据采集站的真实分布（分片 0.5–5 MB，高码 1080p/4K 到 8–12 MB）反推：
+ * 依據採集站的真實分佈（分片 0.5–5 MB，高碼 1080p/4K 到 8–12 MB）反推：
  *
- * - 桌面 96 MiB = 最高档 8 路 × 12 MiB，保证正常分片永远跑满档位；
- * - 弱设备减半 48 MiB = 8 路 × 6 MiB，覆盖移动端 1080p 的典型分片。
+ * - 桌面 96 MiB = 最高檔 8 路 × 12 MiB，保證正常分片永遠跑滿檔位；
+ * - 弱裝置減半 48 MiB = 8 路 × 6 MiB，覆蓋移動端 1080p 的典型分片。
  *
- * 只有单分片超过 12 MiB（桌面）/ 6 MiB（弱设备）时，才会按内存收敛并发。
+ * 只有單分片超過 12 MiB（桌面）/ 6 MiB（弱裝置）時，才會按記憶體收斂併發。
  */
 const IN_FLIGHT_BYTES = 96 * 1024 * 1024;
 const CONSTRAINED_IN_FLIGHT_BYTES = 48 * 1024 * 1024;
 
-/** 把任意输入收敛成 [1, 最高档] 的整数；非法输入回落到低档（默认设置） */
+/** 把任意輸入收斂成 [1, 最高檔] 的整數；非法輸入回落到低檔（預設設定） */
 export function clampPrefetchConcurrency(value: unknown): number {
   const rounded =
     typeof value === 'number' && Number.isFinite(value)
@@ -89,15 +89,15 @@ export function clampPrefetchConcurrency(value: unknown): number {
 }
 
 /**
- * 二等消费者（下一集预热）的并发：取用户档位的一半，至少 1 路。
+ * 二等消費者（下一集預熱）的併發：取使用者檔位的一半，至少 1 路。
  *
- * 预热只在当前集视野铺满后启动，但播放器仍在跑——seek、ABR 换档、hls.js
- * 重取分片都要抢带宽，所以不直接用整档。共享下载额度
- * （`prefetchDownloadLimiter`）仍按档位封顶，因此这里的值只决定预热
- * 自己派发几个 worker，两轮之和不会超过档位。
+ * 預熱只在當前集視野鋪滿後啟動，但播放器仍在跑——seek、ABR 換檔、hls.js
+ * 重取分片都要搶頻寬，所以不直接用整檔。共享下載額度
+ * （`prefetchDownloadLimiter`）仍按檔位封頂，因此這裡的值只決定預熱
+ * 自己派發幾個 worker，兩輪之和不會超過檔位。
  *
- * 采集站单连接通常被限速在 1–5 MB/s，`tier / 2` 让预热在 7 分钟（约 87 个
- * 分片 / 262 MB）内能在 30 s 量级铺完，同时给播放留出至少一半带宽。
+ * 採集站單連線通常被限速在 1–5 MB/s，`tier / 2` 讓預熱在 7 分鐘（約 87 個
+ * 分片 / 262 MB）內能在 30 s 量級鋪完，同時給播放留出至少一半頻寬。
  */
 export function getWarmupConcurrency(tier: number): number {
   return Math.max(1, Math.floor(clampPrefetchConcurrency(tier) / 2));
@@ -119,13 +119,13 @@ function isConstrainedDevice(): boolean {
 }
 
 /**
- * 并发额度 = `min(档位, 内存预算 ÷ 单分片估算)`。
+ * 併發額度 = `min(檔位, 記憶體預算 ÷ 單分片估算)`。
  *
- * 内存只是兜底，不是日常参数：分片按采集站中位数 5 MB 算，
- * `96 MiB ÷ 5 MiB = 19`，远高于最高档 8，所以**档位就是实际并发**。
- * 只有 4K 长 GOP（>12 MB/片）或 byte-range 大区间才会被压低。
+ * 記憶體只是兜底，不是日常引數：分片按採集站中位數 5 MB 算，
+ * `96 MiB ÷ 5 MiB = 19`，遠高於最高檔 8，所以**檔位就是實際併發**。
+ * 只有 4K 長 GOP（>12 MB/片）或 byte-range 大區間才會被壓低。
  *
- * 不传 `requested`（没有活跃预取轮次）时按低档计算。
+ * 不傳 `requested`（沒有活躍預取輪次）時按低檔計算。
  */
 export function getPrefetchLimit(
   segmentBytes: number,
@@ -143,21 +143,21 @@ export function getPrefetchLimit(
   );
 }
 
-/** 估算的上下限，避免异常缓存条目或首片把并发算歪 */
+/** 估算的上下限，避免異常快取條目或首片把併發算歪 */
 const MIN_SEGMENT_BYTES = 1.5 * 1024 * 1024;
 const MAX_SEGMENT_BYTES = 64 * 1024 * 1024;
-/** 新样本权重：能跟随当前剧集，又不被单片抖动带偏 */
+/** 新樣本權重：能跟隨當前影集，又不被單片抖動帶偏 */
 const SEGMENT_SAMPLE_WEIGHT = 0.4;
 
-/** 初值取 1080p 的常见分片大小 */
+/** 初值取 1080p 的常見分片大小 */
 let estimatedSegmentBytes = 4 * 1024 * 1024;
 
 /**
- * 用 EWMA 跟踪当前播放列表的分片大小。
+ * 用 EWMA 跟蹤當前播放列表的分片大小。
  *
- * 旧实现是 `max(4MB, bytes, prev * 0.9)`——只涨不跌：遇到一次 4K 大分片后，
- * 即使切回 1080p 源，估算仍停在十几 MB，后续剧集的并发被白白压低。
- * EWMA 会在几个分片内回到当前源的真实水平。
+ * 舊實現是 `max(4MB, bytes, prev * 0.9)`——只漲不跌：遇到一次 4K 大分片後，
+ * 即使切回 1080p 源，估算仍停在十幾 MB，後續影集的併發被白白壓低。
+ * EWMA 會在幾個分片內回到當前源的真實水平。
  */
 export function observePrefetchSegment(bytes: number): void {
   if (!Number.isFinite(bytes) || bytes <= 0) return;
@@ -171,11 +171,11 @@ export function observePrefetchSegment(bytes: number): void {
 }
 
 /**
- * 当前活跃预取轮次里最大的并发需求。
+ * 當前活躍預取輪次裡最大的併發需求。
  *
- * 「当前集」与「下一集预热」共用一个下载额度，取最大值而不是各自的值：
- * 每轮自己的 worker 数量已经限制了自己的并发，额度只要不低于其中最大的
- * 一轮即可，否则用户设的高档会被预热那一轮的默认值压回去。
+ * 「當前集」與「下一集預熱」共用一個下載額度，取最大值而不是各自的值：
+ * 每輪自己的 worker 數量已經限制了自己的併發，額度只要不低於其中最大的
+ * 一輪即可，否則使用者設的高檔會被預熱那一輪的預設值壓回去。
  */
 const concurrencyDemands = new Map<number, number>();
 
@@ -195,7 +195,7 @@ export const prefetchDownloadLimiter = new PrefetchLimiter(() => {
 });
 export const prefetchWriteLimiter = new PrefetchLimiter(() => 1);
 
-/** 登记一轮预取的并发数，返回注销函数（同步额度并唤醒排队任务） */
+/** 登記一輪預取的併發數，返回登出函式（同步額度並喚醒排隊任務） */
 export function registerPrefetchConcurrency(value: unknown): () => void {
   const demand = clampPrefetchConcurrency(value);
   concurrencyDemands.set(demand, (concurrencyDemands.get(demand) ?? 0) + 1);

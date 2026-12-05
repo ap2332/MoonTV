@@ -8,28 +8,28 @@ import useDragScroll from './useDragScroll';
 interface NavScrollContainerProps {
   children: React.ReactNode;
   className?: string;
-  /** 路由/激活项变化时，自动把激活项滚动到可视区域 */
+  /** 路由/啟用項變化時，自動把啟用項滾動到可視區域 */
   activeKey?: string;
-  /** 激活项选择器，配合 activeKey 使用 */
+  /** 啟用項選擇器，配合 activeKey 使用 */
   scrollIntoViewSelector?: string;
-  /** 顺序调整完成后的回调（传入新的 key 顺序） */
+  /** 順序調整完成後的回撥（傳入新的 key 順序） */
   onReorder?: (order: string[]) => void;
 }
 
-/** 每次点击箭头滚动的距离 */
+/** 每次點擊箭頭滾動的距離 */
 const SCROLL_STEP = 240;
-/** 让激活项两侧留出的呼吸空间 */
+/** 讓啟用項兩側留出的呼吸空間 */
 const EDGE_PADDING = 8;
-/** 首次提示的展示时长（ms） */
+/** 首次提示的展示時長（ms） */
 const HINT_DURATION_MS = 5200;
 
 /**
- * 导航菜单横向滚动容器
+ * 導航選單橫向滾動容器
  *
- * - 固定最大宽度，超出部分隐藏并可横向滚动查看；
- * - 鼠标按住拖拽 = 滚动；长按菜单项 = 拿起并调整顺序；
- * - 触屏原生横滑 + 长按排序；
- * - 多重可发现性提示：左右渐隐、悬停箭头、拖动把手、长按进度环、操作气泡。
+ * - 固定最大寬度，超出部分隱藏並可橫向滾動檢視；
+ * - 滑鼠按住拖拽 = 滾動；長按選單項 = 拿起並調整順序；
+ * - 觸屏原生橫滑 + 長按排序；
+ * - 多重可發現性提示：左右漸隱、懸停箭頭、拖動把手、長按進度環、操作氣泡。
  */
 export default function NavScrollContainer({
   children,
@@ -53,7 +53,7 @@ export default function NavScrollContainer({
   const [hintDismissed, setHintDismissed] = useState(true);
   const firstRunRef = useRef(true);
 
-  // 首次出现溢出时展示一次操作提示；用户一旦拖动即永久收起
+  // 首次出現溢位時展示一次操作提示；使用者一旦拖動即永久收起
   useEffect(() => {
     if (isReordering) {
       setShowHint(false);
@@ -76,18 +76,18 @@ export default function NavScrollContainer({
       try {
         window.sessionStorage.setItem(seenKey, 'true');
       } catch {
-        /* 忽略存储异常 */
+        /* 忽略儲存異常 */
       }
     }, HINT_DURATION_MS);
     return () => window.clearTimeout(timer);
   }, [canScrollRight, isReordering]);
 
-  // 开始拖动 / 排序后立刻收起提示
+  // 開始拖動 / 排序後立刻收起提示
   useEffect(() => {
     if (isDragging || isReordering) setShowHint(false);
   }, [isDragging, isReordering]);
 
-  // 激活项自动滚入可视区域（例如直接访问 /douban?type=show）
+  // 啟用項自動滾入可視區域（例如直接存取 /douban?type=show）
   useEffect(() => {
     const el = containerRef.current;
     if (!el || !scrollIntoViewSelector || isReordering) return;
@@ -122,20 +122,20 @@ export default function NavScrollContainer({
           isDragging ? ' is-dragging' : ''
         }${isReordering ? ' is-reordering' : ''}`}
         onClickCapture={handleClickCapture}
-        // 阻止浏览器把菜单项当成可拖拽的链接（否则会拖出链接幽灵图并触发跳转）
+        // 阻止瀏覽器把選單項當成可拖拽的連結（否則會拖出連結幽靈圖並觸發跳轉）
         onDragStart={(event) => event.preventDefault()}
-        title='拖动可横向查看，长按菜单可调整顺序'
-        // 溢出时才给内容加渐隐（mask 实现，不会盖住半透明导航的底色）
+        title='拖動可橫向檢視，長按選單可調整順序'
+        // 溢位時才給內容加漸隱（mask 實現，不會蓋住半透明導航的底色）
         data-fade-left={canScrollLeft && !isReordering}
         data-fade-right={canScrollRight && !isReordering}
       >
         {children}
       </div>
 
-      {/* 悬停时出现的滚动箭头：进一步降低"看不出可拖动"的困惑 */}
+      {/* 懸停時出現的滾動箭頭：進一步降低"看不出可拖動"的困惑 */}
       <button
         type='button'
-        aria-label='向左滚动菜单'
+        aria-label='向左滾動選單'
         tabIndex={-1}
         data-visible={canScrollLeft && !isReordering}
         className='top-nav__scroll-btn top-nav__scroll-btn--left'
@@ -145,7 +145,7 @@ export default function NavScrollContainer({
       </button>
       <button
         type='button'
-        aria-label='向右滚动菜单'
+        aria-label='向右滾動選單'
         tabIndex={-1}
         data-visible={canScrollRight && !isReordering}
         className='top-nav__scroll-btn top-nav__scroll-btn--right'
@@ -154,12 +154,12 @@ export default function NavScrollContainer({
         <ChevronRight className='h-3.5 w-3.5' />
       </button>
 
-      {/* 首次溢出的操作提示（拖动查看 + 长按排序） */}
+      {/* 首次溢位的操作提示（拖動檢視 + 長按排序） */}
       {showHint && !hintDismissed && (
         <div className='top-nav__scroll-hint' role='status'>
           <MousePointer2 className='h-3 w-3' />
           <span>
-            <b>拖动</b>横向查看 · <b>长按菜单</b>调整顺序
+            <b>拖動</b>橫向檢視 · <b>長按選單</b>調整順序
           </span>
           <button
             type='button'
@@ -171,7 +171,7 @@ export default function NavScrollContainer({
               try {
                 window.sessionStorage.setItem('navScrollHintSeen.v2', 'true');
               } catch {
-                /* 忽略存储异常 */
+                /* 忽略儲存異常 */
               }
             }}
           >
@@ -180,20 +180,20 @@ export default function NavScrollContainer({
         </div>
       )}
 
-      {/* 长按等待中：提示"继续按住即可调整顺序" */}
+      {/* 長按等待中：提示"繼續按住即可調整順序" */}
       {isLongPressing && !isReordering && (
         <div
           className='top-nav__reorder-tip top-nav__reorder-tip--pressing'
           role='status'
         >
-          继续按住，可拖动调整顺序
+          繼續按住，可拖動調整順序
         </div>
       )}
 
-      {/* 排序进行中的状态条 */}
+      {/* 排序進行中的狀態條 */}
       {isReordering && (
         <div className='top-nav__reorder-tip' role='status'>
-          拖到目标位置后松开，即可保存
+          拖到目標位置後鬆開，即可儲存
         </div>
       )}
     </div>

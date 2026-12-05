@@ -18,14 +18,14 @@ interface DetailResult {
 /**
  * POST /api/followings/refresh
  *
- * 批量刷新当前用户所有追更条目的最新集数，采用 SSE 流式返回：
- * 每成功获取一个追更的集数，就立即推送一条 item_result 事件，
- * 客户端可实时更新展示，无需等待全部完成。
+ * 批次重新整理當前使用者所有追蹤條目的最新集數，採用 SSE 流式返回：
+ * 每成功獲取一個追蹤的集數，就立即推送一條 item_result 事件，
+ * 用戶端可實時更新展示，無需等待全部完成。
  *
- * 请求体（可选）：
+ * 請求體（可選）：
  *   { followings?: Record<string, Following> }
- *   - 若传入 followings，则基于传入的数据刷新（key 为 source+id）。
- *   - 若不传，则从数据库读取当前用户全部追更进行刷新。
+ *   - 若傳入 followings，則基於傳入的資料重新整理（key 為 source+id）。
+ *   - 若不傳，則從資料庫讀取當前使用者全部追蹤進行重新整理。
  *
  * SSE 事件：
  *   data: { "type": "start", "total": number }
@@ -33,10 +33,10 @@ interface DetailResult {
  *   data: { "type": "item_failed", "key", "source", "id", "title", "reason" }
  *   data: { "type": "complete", "updatedCount", "failedCount", "successCount" }
  *
- * 说明：
- *   - 使用 fetchVideoDetail 获取集数：内部会先通过流式搜索精确匹配（能拿到集数），
- *     搜索未命中时才回退到 detail 接口，从而解决部分源 detail 拿不到集数的问题。
- *   - 仅在集数真正变化时才写回，避免无意义的写入。
+ * 說明：
+ *   - 使用 fetchVideoDetail 獲取集數：內部會先透過流式搜尋精確匹配（能拿到集數），
+ *     搜尋未命中時才回退到 detail 介面，從而解決部分源 detail 拿不到集數的問題。
+ *   - 僅在集數真正變化時才寫回，避免無意義的寫入。
  */
 export async function POST(request: NextRequest) {
   try {
@@ -52,19 +52,19 @@ export async function POST(request: NextRequest) {
         (u) => u.username === username
       );
       if (user && user.banned) {
-        return NextResponse.json({ error: '用户已被封禁' }, { status: 401 });
+        return NextResponse.json({ error: '使用者已被封禁' }, { status: 401 });
       }
     }
 
-    // 解析请求体（可选）
+    // 解析請求體（可選）
     let body: { followings?: Record<string, Following> } = {};
     try {
       body = await request.json();
     } catch {
-      // 无 body 时忽略，从数据库读取
+      // 無 body 時忽略，從資料庫讀取
     }
 
-    // 确定要刷新的追更列表
+    // 確定要重新整理的追蹤列表
     const allFollowings =
       body.followings && Object.keys(body.followings).length > 0
         ? body.followings
@@ -72,7 +72,7 @@ export async function POST(request: NextRequest) {
 
     const entries = Object.entries(allFollowings);
 
-    // 函数级缓存：key 为 `${source}+${id}`，避免同一详情被重复请求
+    // 函式級快取：key 為 `${source}+${id}`，避免同一詳情被重複請求
     const detailCache = new Map<string, Promise<DetailResult>>();
 
     const getDetail = (
@@ -94,7 +94,7 @@ export async function POST(request: NextRequest) {
             if (episodeCount <= 0) {
               return {
                 following: null,
-                reason: '接口返回 0 集（可能资源已下架或未收录）',
+                reason: '介面返回 0 集（可能資源已下架或未收錄）',
               };
             }
             return {
@@ -109,12 +109,12 @@ export async function POST(request: NextRequest) {
             };
           })
           .catch((err) => {
-            console.error(`获取视频详情失败 (${source}+${id}):`, err);
+            console.error(`獲取影片詳情失敗 (${source}+${id}):`, err);
             const msg =
               err instanceof Error ? err.message : String(err || '');
             return {
               following: null,
-              reason: msg || '获取详情失败',
+              reason: msg || '獲取詳情失敗',
             };
           });
         detailCache.set(cacheKey, promise);
@@ -139,7 +139,7 @@ export async function POST(request: NextRequest) {
             controller.enqueue(data);
             return true;
           } catch (error) {
-            // 流已关闭或客户端断开，静默处理，避免 uncaughtException
+            // 流已關閉或用戶端斷開，靜默處理，避免 uncaughtException
             streamClosed = true;
             return false;
           }
@@ -150,19 +150,19 @@ export async function POST(request: NextRequest) {
           return safeEnqueue(encoder.encode(event));
         };
 
-        // 安全关闭控制器（客户端断开后调用可能抛错，需捕获）
+        // 安全關閉控制器（用戶端斷開後呼叫可能拋錯，需捕獲）
         const safeClose = () => {
           try {
             if (!streamClosed) {
               controller.close();
             }
           } catch {
-            // 忽略关闭异常
+            // 忽略關閉異常
           }
         };
 
         try {
-          // 发送开始事件
+          // 傳送開始事件
           if (!send({ type: 'start', total: entries.length })) {
             return;
           }
@@ -171,13 +171,13 @@ export async function POST(request: NextRequest) {
           let failedCount = 0;
           let successCount = 0;
 
-          // 并发处理单个追更条目：获取详情、必要时写回、实时推送结果
+          // 併發處理單個追蹤條目：獲取詳情、必要時寫回、實時推送結果
           const processEntry = async (key: string, item: Following) => {
             if (streamClosed) return;
 
             const [source, id] = key.split('+');
             if (!source || !id) {
-              console.warn(`跳过无效的追更键: ${key}`);
+              console.warn(`跳過無效的追蹤鍵: ${key}`);
               failedCount++;
               if (
                 !send({
@@ -186,7 +186,7 @@ export async function POST(request: NextRequest) {
                   source,
                   id,
                   title: item.title || '',
-                  reason: '无效的追更键',
+                  reason: '無效的追蹤鍵',
                 })
               ) {
                 streamClosed = true;
@@ -196,7 +196,7 @@ export async function POST(request: NextRequest) {
 
             const fallbackTitle = item.search_title || item.title || '';
             if (!fallbackTitle) {
-              console.warn(`跳过缺少标题的追更: ${key}`);
+              console.warn(`跳過缺少標題的追蹤: ${key}`);
               failedCount++;
               if (
                 !send({
@@ -205,7 +205,7 @@ export async function POST(request: NextRequest) {
                   source,
                   id,
                   title: item.title || '',
-                  reason: '缺少标题',
+                  reason: '缺少標題',
                 })
               ) {
                 streamClosed = true;
@@ -229,7 +229,7 @@ export async function POST(request: NextRequest) {
                   source,
                   id,
                   title: item.title || '',
-                  reason: reason || '获取集数失败',
+                  reason: reason || '獲取集數失敗',
                 })
               ) {
                 streamClosed = true;
@@ -257,7 +257,7 @@ export async function POST(request: NextRequest) {
               updated = true;
               updatedCount++;
               console.log(
-                `更新追更: ${item.title} (${item.total_episodes} -> ${episodeCount})`
+                `更新追蹤: ${item.title} (${item.total_episodes} -> ${episodeCount})`
               );
             }
 
@@ -277,7 +277,7 @@ export async function POST(request: NextRequest) {
             }
           };
 
-          // 固定并发数的 worker 池：多个追更同时获取详情，显著缩短整体耗时
+          // 固定併發數的 worker 池：多個追蹤同時獲取詳情，顯著縮短整體耗時
           const CONCURRENCY = 5;
           let cursor = 0;
           const workerCount = Math.min(CONCURRENCY, entries.length);
@@ -291,7 +291,7 @@ export async function POST(request: NextRequest) {
           });
           await Promise.all(workers);
 
-          // 发送完成事件
+          // 傳送完成事件
           if (
             send({
               type: 'complete',
@@ -304,8 +304,8 @@ export async function POST(request: NextRequest) {
             safeClose();
           }
         } catch (error) {
-          // 处理过程中任何异常都不应导致 uncaughtException
-          console.warn('刷新追更流处理异常:', error);
+          // 處理過程中任何異常都不應導致 uncaughtException
+          console.warn('重新整理追蹤流處理異常:', error);
           safeClose();
         }
       },
@@ -327,7 +327,7 @@ export async function POST(request: NextRequest) {
       },
     });
   } catch (err) {
-    console.error('批量刷新追更失败', err);
+    console.error('批次重新整理追蹤失敗', err);
     return NextResponse.json(
       { error: 'Internal Server Error' },
       { status: 500 }

@@ -21,7 +21,7 @@ interface CollectionOption {
 
 const COLLECTIONS: CollectionOption[] = [
   { id: 'movie_top250', label: 'Top250' },
-  { id: 'movie_weekly_best', label: '每周口碑榜' },
+  { id: 'movie_weekly_best', label: '每週口碑榜' },
 ];
 
 function RankingClient() {
@@ -45,7 +45,7 @@ function RankingClient() {
         setHasMore(result.list.length !== 0);
       }
     } catch (err) {
-      console.error('获取榜单失败', err);
+      console.error('獲取榜單失敗', err);
     } finally {
       setLoading(false);
     }
@@ -55,7 +55,7 @@ function RankingClient() {
     void loadInitial(activeId);
   }, [activeId, loadInitial]);
 
-  // 加载更多
+  // 載入更多
   useEffect(() => {
     if (currentPage === 0) return;
     void (async () => {
@@ -71,14 +71,14 @@ function RankingClient() {
           setHasMore(result.list.length !== 0);
         }
       } catch (err) {
-        console.error('加载更多失败', err);
+        console.error('載入更多失敗', err);
       } finally {
         setIsLoadingMore(false);
       }
     })();
   }, [currentPage, activeId]);
 
-  // 无限滚动
+  // 無限滾動
   useEffect(() => {
     if (!hasMore || isLoadingMore || loading) return;
     if (!loadingRef.current) return;
@@ -99,14 +99,14 @@ function RankingClient() {
       <div className='px-4 sm:px-10 py-4 sm:py-8'>
         <div className='mb-6'>
           <h1 className='text-2xl sm:text-3xl font-bold text-gray-800 dark:text-gray-200'>
-            豆瓣榜单
+            豆瓣榜單
           </h1>
           <p className='text-sm text-gray-600 dark:text-gray-400'>
-            来自豆瓣的精选榜单
+            來自豆瓣的精選榜單
           </p>
         </div>
 
-        {/* 榜单切换 */}
+        {/* 榜單切換 */}
         <div className='mb-6 inline-flex rounded-full bg-gray-200/60 p-1 dark:bg-gray-700/60'>
           {COLLECTIONS.map((c) => (
             <button
@@ -123,7 +123,7 @@ function RankingClient() {
           ))}
         </div>
 
-        {/* 内容网格 */}
+        {/* 內容網格 */}
         <div className='max-w-[95%] mx-auto'>
           <div className='grid grid-cols-3 gap-x-2 gap-y-12 sm:grid-cols-[repeat(auto-fill,minmax(160px,1fr))] sm:gap-x-8 sm:gap-y-20'>
             {loading
@@ -157,7 +157,7 @@ function RankingClient() {
               {isLoadingMore && (
                 <div className='flex items-center gap-2'>
                   <div className='h-6 w-6 animate-spin rounded-full border-b-2 border-green-500' />
-                  <span className='text-gray-600'>加载中...</span>
+                  <span className='text-gray-600'>載入中...</span>
                 </div>
               )}
             </div>

@@ -18,7 +18,7 @@ export async function GET(request: NextRequest) {
   const storageType = process.env.NEXT_PUBLIC_STORAGE_TYPE || 'localstorage';
   const adminConfig = await getConfig();
 
-  // 本地模式：不强制要求登录，用环境变量返回只读信息
+  // 本地模式：不強制要求登入，用環境變數返回只讀資訊
   if (storageType === 'localstorage') {
     const baseUrl = buildTvboxConfigUrl(request);
     return NextResponse.json({
@@ -32,15 +32,15 @@ export async function GET(request: NextRequest) {
     });
   }
 
-  // 非本地模式：需要已登录用户
+  // 非本地模式：需要已登入使用者
   const authInfo = getAuthInfoFromCookie(request);
   if (!authInfo || !authInfo.username) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  // 生成接口 URL（基于请求 URL 推导）
+  // 生成介面 URL（基於請求 URL 推導）
   const baseUrl = buildTvboxConfigUrl(request);
-  // 为生成的订阅 URL 添加加密后的 un 查询参数
+  // 為生成的訂閱 URL 新增加密後的 un 查詢引數
   const un = Buffer.from(authInfo.username, 'utf8').toString('base64');
   const url = `${baseUrl}?un=${encodeURIComponent(un)}`;
 
@@ -66,7 +66,7 @@ export async function POST(request: NextRequest) {
   if (username !== process.env.USERNAME) {
     const user = adminConfig.UserConfig.Users.find((u) => u.username === username);
     if (!user || user.role !== 'admin' || user.banned) {
-      return NextResponse.json({ error: '权限不足' }, { status: 403 });
+      return NextResponse.json({ error: '許可權不足' }, { status: 403 });
     }
   }
 
@@ -79,22 +79,22 @@ export async function POST(request: NextRequest) {
 
   const storageType = process.env.NEXT_PUBLIC_STORAGE_TYPE || 'localstorage';
 
-  // localstorage 模式：开关由环境变量控制，这里只允许返回提示，不修改
+  // localstorage 模式：開關由環境變數控制，這裡只允許返回提示，不修改
   if (storageType === 'localstorage') {
     return NextResponse.json(
-      { error: '本地模式下由环境变量 TVBOX_ENABLED 控制开关，口令=PASSWORD' },
+      { error: '本地模式下由環境變數 TVBOX_ENABLED 控制開關，口令=PASSWORD' },
       { status: 400 }
     );
   }
 
-  // 非本地模式：允许修改配置并持久化
+  // 非本地模式：允許修改設定並持久化
   if (typeof enabled === 'boolean') {
     (adminConfig.SiteConfig as any).TVBoxEnabled = enabled;
   }
 
   let finalPassword = (adminConfig.SiteConfig as any).TVBoxPassword || '';
   if (mode === 'random') {
-    // 简单随机口令
+    // 簡單隨機口令
     const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
     finalPassword = Array.from({ length: 16 })
       .map(() => alphabet[Math.floor(Math.random() * alphabet.length)])

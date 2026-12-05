@@ -1,25 +1,25 @@
 /**
- * 导航栏本地设置。
+ * 導航欄本地設定。
  *
- * 目前仅有「自动隐藏导航栏」一项：开启后导航栏默认收起，
- * 指针移到对应屏幕边缘（桌面为顶部、移动端为底部）时再自动弹出，
- * 效果类似操作系统任务栏的自动隐藏。
+ * 目前僅有「自動隱藏導航欄」一項：開啟後導航欄預設收起，
+ * 指標移到對應螢幕邊緣（桌面為頂部、移動端為底部）時再自動彈出，
+ * 效果類似作業系統工作列的自動隱藏。
  */
 
-/** localStorage 中保存自动隐藏开关的键名 */
+/** localStorage 中儲存自動隱藏開關的鍵名 */
 export const NAV_AUTO_HIDE_STORAGE_KEY = 'autoHideNav';
 
-/** localStorage 中保存「导航菜单自定义顺序」的键名 */
+/** localStorage 中儲存「導航選單自定義順序」的鍵名 */
 export const NAV_ORDER_STORAGE_KEY = 'navMenuOrder';
 
-/** 设置变更时派发的自定义事件名（同一标签页内即时生效） */
+/** 設定變更時派發的自定義事件名（同一標籤頁內即時生效） */
 export const NAV_SETTINGS_UPDATED_EVENT = 'navSettingsUpdated';
 
-/** 菜单顺序变更时派发的自定义事件名 */
+/** 選單順序變更時派發的自定義事件名 */
 export const NAV_ORDER_UPDATED_EVENT = 'navMenuOrderUpdated';
 
 export interface NavSettings {
-  /** 是否启用导航栏自动隐藏 */
+  /** 是否啟用導航欄自動隱藏 */
   autoHideNav: boolean;
 }
 
@@ -27,7 +27,7 @@ const DEFAULT_NAV_SETTINGS: NavSettings = {
   autoHideNav: false,
 };
 
-/** 读取导航栏设置（SSR 或存储不可用时返回默认值） */
+/** 讀取導航欄設定（SSR 或儲存不可用時返回預設值） */
 export function loadNavSettings(): NavSettings {
   if (typeof window === 'undefined') return { ...DEFAULT_NAV_SETTINGS };
 
@@ -42,9 +42,9 @@ export function loadNavSettings(): NavSettings {
 }
 
 /**
- * 保存导航栏设置，并通知同一标签页内的导航栏组件立即响应。
- * @param patch 需要更新的字段
- * @returns 合并后的完整设置
+ * 儲存導航欄設定，並通知同一標籤頁內的導航欄元件立即響應。
+ * @param patch 需要更新的欄位
+ * @returns 合併後的完整設定
  */
 export function saveNavSettings(patch: Partial<NavSettings>): NavSettings {
   const next = { ...loadNavSettings(), ...patch };
@@ -57,7 +57,7 @@ export function saveNavSettings(patch: Partial<NavSettings>): NavSettings {
       String(next.autoHideNav)
     );
   } catch {
-    // 隐私模式等场景写入失败时，本次会话内仍然保持内存状态生效
+    // 隱私模式等場景寫入失敗時，本次會話內仍然保持記憶體狀態生效
   }
 
   window.dispatchEvent(new Event(NAV_SETTINGS_UPDATED_EVENT));
@@ -65,10 +65,10 @@ export function saveNavSettings(patch: Partial<NavSettings>): NavSettings {
 }
 
 /**
- * 读取用户自定义的菜单顺序（未设置或存储不可用时返回空数组）。
+ * 讀取使用者自定義的選單順序（未設定或儲存不可用時返回空陣列）。
  *
- * 桌面顶部导航与移动端底部导航共用同一份顺序，这样在手机浏览器里
- * 切换到"桌面版网页"后，刚才调整的顺序依然保留。
+ * 桌面頂部導航與移動端底部導航共用同一份順序，這樣在手機瀏覽器裡
+ * 切換到"桌面版網頁"後，剛才調整的順序依然保留。
  */
 export function loadNavMenuOrder(): string[] {
   if (typeof window === 'undefined') return [];
@@ -85,11 +85,11 @@ export function loadNavMenuOrder(): string[] {
 }
 
 /**
- * 把「当前可见项的排序结果」合并进已有顺序。
+ * 把「當前可見項的排序結果」合併進已有順序。
  *
- * 桌面与移动端的菜单集合并不完全相同（移动端多一个"搜索"），
- * 若直接用新顺序覆盖，另一端的独有项会丢失位置。
- * 这里把未出现在新顺序里的旧项，插到它在旧顺序中最近的相邻项旁边。
+ * 桌面與移動端的選單集合並不完全相同（移動端多一個"搜尋"），
+ * 若直接用新順序覆蓋，另一端的獨有項會丟失位置。
+ * 這裡把未出現在新順序裡的舊項，插到它在舊順序中最近的相鄰項旁邊。
  */
 function mergeNavOrder(nextOrder: string[], previous: string[]): string[] {
   if (previous.length === 0) return nextOrder;
@@ -100,7 +100,7 @@ function mergeNavOrder(nextOrder: string[], previous: string[]): string[] {
   previous.forEach((key, index) => {
     if (included.has(key)) return;
 
-    // 优先插到旧顺序中"后一个已存在项"之前
+    // 優先插到舊順序中"後一個已存在項"之前
     let anchor = -1;
     for (let i = index + 1; i < previous.length; i += 1) {
       const pos = result.indexOf(previous[i]);
@@ -114,7 +114,7 @@ function mergeNavOrder(nextOrder: string[], previous: string[]): string[] {
       return;
     }
 
-    // 否则插到"前一个已存在项"之后
+    // 否則插到"前一個已存在項"之後
     let prevAnchor = -1;
     for (let i = index - 1; i >= 0; i -= 1) {
       const pos = result.indexOf(previous[i]);
@@ -130,7 +130,7 @@ function mergeNavOrder(nextOrder: string[], previous: string[]): string[] {
   return result;
 }
 
-/** 保存菜单顺序并通知同页导航栏立即应用 */
+/** 儲存選單順序並通知同頁導航欄立即應用 */
 export function saveNavMenuOrder(order: string[]): void {
   if (typeof window === 'undefined') return;
 
@@ -139,13 +139,13 @@ export function saveNavMenuOrder(order: string[]): void {
   try {
     window.localStorage.setItem(NAV_ORDER_STORAGE_KEY, JSON.stringify(merged));
   } catch {
-    // 隐私模式等写入失败场景：本次会话内仍可通过事件即时生效
+    // 隱私模式等寫入失敗場景：本次會話內仍可透過事件即時生效
   }
 
   window.dispatchEvent(new Event(NAV_ORDER_UPDATED_EVENT));
 }
 
-/** 按用户自定义顺序重排列表；未记录的项保持原有相对顺序排在末尾 */
+/** 按使用者自定義順序重排列表；未記錄的項保持原有相對順序排在末尾 */
 export function applyNavMenuOrder<T>(
   items: T[],
   getKey: (item: T) => string,

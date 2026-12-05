@@ -1,8 +1,8 @@
 /* eslint-disable */
 
-// 全局类型声明
-// 允许以副作用方式导入 .css 文件（例如布局中的 globals.css 以及
-// sweetalert2 等第三方样式），避免 TypeScript 报 ts(2882)
-// “找不到模块或其对应的类型声明”。
+// 全域性型別宣告
+// 允許以副作用方式匯入 .css 檔案（例如佈局中的 globals.css 以及
+// sweetalert2 等第三方樣式），避免 TypeScript 報 ts(2882)
+// “找不到模組或其對應的型別宣告”。
 declare module '*.css';
 declare module '*.css?*';

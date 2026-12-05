@@ -101,7 +101,7 @@ export async function GET() {
     }
 
     if (!data.length && lastError) {
-      // 所有上游源失败时返回空数组，避免在 edge 侧打印日志触发 lint 警告
+      // 所有上游源失敗時返回空陣列，避免在 edge 側列印日誌觸發 lint 警告
     }
 
     const processed = replaceImageUrl(data, imageProxy.replace(/\/+$/, ''));

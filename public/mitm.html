@@ -1,23 +1,23 @@
 <!DOCTYPE html>
-<html>
+<html lang="zh-TW">
 <head>
   <meta charset="utf-8">
   <title>StreamSaver Middleware</title>
 </head>
 <body>
   <script>
-  // 中间人传输页面
-  // 用于在主页面和 Service Worker 之间传递消息
+  // 中間人傳輸頁面
+  // 用於在主頁面和 Service Worker 之間傳遞訊息
   
   if ('serviceWorker' in navigator) {
-    // 先设置消息处理器，再注册 Service Worker
+    // 先設定訊息處理器，再註冊 Service Worker
     let serviceWorkerReady = false;
-    const pendingMessages = []; // 消息队列
+    const pendingMessages = []; // 訊息佇列
     
     window.onmessage = evt => {
-      // 过滤掉浏览器插件的消息
+      // 過濾掉瀏覽器外掛的訊息
       if (evt.data && typeof evt.data === 'object') {
-        // 检查是否是我们的消息（包含 transferringReadable 或 pathname）
+        // 檢查是否是我們的訊息（包含 transferringReadable 或 pathname）
         if (evt.data.transferringReadable !== undefined || evt.data.pathname) {
           if (!serviceWorkerReady) {
             pendingMessages.push({ data: evt.data, ports: evt.ports });
@@ -33,23 +33,23 @@
     
     navigator.serviceWorker.register('/sw.js', { scope: '/' })
       .then(reg => {
-        // 等待 Service Worker 激活
+        // 等待 Service Worker 啟用
         return navigator.serviceWorker.ready;
       })
       .then(reg => {
         serviceWorkerReady = true;
         
-        // 处理队列中的消息
+        // 處理佇列中的訊息
         if (pendingMessages.length > 0) {
           pendingMessages.forEach(msg => {
             if (navigator.serviceWorker.controller) {
               navigator.serviceWorker.controller.postMessage(msg.data, msg.ports);
             }
           });
-          pendingMessages.length = 0; // 清空队列
+          pendingMessages.length = 0; // 清除佇列
         }
         
-        // 现在才发送 ready 信号
+        // 現在才傳送 ready 訊號
         window.parent.postMessage('stream-saver-ready', '*')
       })
       .catch(err => {

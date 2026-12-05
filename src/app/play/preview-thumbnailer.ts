@@ -3,11 +3,11 @@
 'use client';
 
 /**
- * 进度条悬停预览的抽帧器。
+ * 進度條懸停預覽的抽幀器。
  *
- * 用一个独立的隐藏 <video>（复用自己的 hls.js 实例，loader 与主播放器保持一致，
- * 因此分片请求同样优先命中 Cache Storage / 同源代理）在悬停时 seek 到目标时间，
- * 再用 canvas 截取当前帧返回 dataURL。不依赖任何后端预生成雪碧图。
+ * 用一個獨立的隱藏 <video>（複用自己的 hls.js 例項，loader 與主播放器保持一致，
+ * 因此分片請求同樣優先命中 Cache Storage / 同源代理）在懸停時 seek 到目標時間，
+ * 再用 canvas 擷取當前幀返回 dataURL。不依賴任何後端預生成雪碧圖。
  */
 export class PreviewThumbnailer {
   private video: HTMLVideoElement | null = null;
@@ -27,14 +27,14 @@ export class PreviewThumbnailer {
   }
 
   /**
-   * 绑定新的视频源（切集 / 换源后调用）。
+   * 繫結新的影片源（切集 / 換源後呼叫）。
    *
-   * - `Hls`：hls.js 构造器（与主播放器同一个动态加载模块）。
-   * - `loader`：与主播放器相同的「去广告 + 缓存优先」Loader，保证预览分片同样命中缓存。
+   * - `Hls`：hls.js 構造器（與主播放器同一個動態載入模組）。
+   * - `loader`：與主播放器相同的「去廣告 + 快取優先」Loader，保證預覽分片同樣命中快取。
    */
   load(url: string, Hls: any, loader: any): void {
     this.destroy();
-    // destroy() 会把 disposed 置为 true，这里要复原，否则 capture() 会在首行被 disposed 拦截直接返回 null
+    // destroy() 會把 disposed 置為 true，這裡要復原，否則 capture() 會在首行被 disposed 攔截直接返回 null
     this.disposed = false;
 
     const video = document.createElement('video');
@@ -48,7 +48,7 @@ export class PreviewThumbnailer {
     this.video = video;
 
     const hls = new Hls({
-      enableWorker: true, // 后台处理预览分片，缓存 loader 仍在主线程运行
+      enableWorker: true, // 後臺處理預覽分片，快取 loader 仍在主執行緒執行
       lowLatencyMode: false,
       autoStartLoad: false,
       maxBufferLength: 1,
@@ -64,10 +64,10 @@ export class PreviewThumbnailer {
       this.manifestReady = true;
     });
     hls.attachMedia(video);
-    // 播放列表也延迟到首次抽帧请求，取消后可重新加载。
+    // 播放列表也延遲到首次抽幀請求，取消後可重新載入。
   }
 
-  /** 悬停到目标时间点，返回该处帧的 JPEG dataURL；失败 / 超时返回 null。 */
+  /** 懸停到目標時間點，返回該處幀的 JPEG dataURL；失敗 / 超時返回 null。 */
   async capture(time: number): Promise<string | null> {
     this.cancel();
     const video = this.video;
@@ -102,7 +102,7 @@ export class PreviewThumbnailer {
         video.pause();
         hls.stopLoad();
         if (result) {
-          // 仅保留少量已生成缩略图，重复悬停无需再次下载或解码。
+          // 僅保留少量已生成縮圖，重複懸停無需再次下載或解碼。
           this.thumbnails.set(key, result);
           if (this.thumbnails.size > 64) {
             this.thumbnails.delete(this.thumbnails.keys().next().value as string);
@@ -137,17 +137,17 @@ export class PreviewThumbnailer {
         if (settled || loading) return;
         loading = true;
         try {
-          // 未有元数据时也直接从目标分片启动，不再先下载片头。
+          // 未有後設資料時也直接從目標分片啟動，不再先下載片頭。
           hls.config.startPosition = target;
           if (video.readyState >= 1) video.currentTime = target;
           hls.startLoad(target);
-          // 激活隐藏视频的解码管线；拿到目标帧后立即暂停。
+          // 啟用隱藏影片的解碼管線；拿到目標幀後立即暫停。
           video.play().catch(() => undefined);
         } catch {
           finish(null);
         }
       };
-      // 超时覆盖播放列表、分片下载和解码，而非仅覆盖 seek。
+      // 超時覆蓋播放列表、分片下載和解碼，而非僅覆蓋 seek。
       const timer = setTimeout(() => finish(null), 10000);
       const poll = setInterval(onReady, 50);
       this.cancelCapture = () => finish(null);
@@ -169,7 +169,7 @@ export class PreviewThumbnailer {
     });
   }
 
-  /** 取消过时的抽帧并中止下载，不影响主播放器或缓存预取器。 */
+  /** 取消過時的抽幀並中止下載，不影響主播放器或快取預取器。 */
   cancel(): void {
     this.cancelCapture?.();
     this.video?.pause();
@@ -183,7 +183,7 @@ export class PreviewThumbnailer {
       try {
         this.hls.destroy();
       } catch {
-        // 忽略：实例可能已处于销毁中
+        // 忽略：例項可能已處於銷燬中
       }
       this.hls = null;
     }

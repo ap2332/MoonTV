@@ -7,16 +7,16 @@ interface FetchVideoDetailOptions {
   source: string;
   id: string;
   fallbackTitle?: string;
-  timeout?: number; // 超时时间（毫秒）
+  timeout?: number; // 超時時間（毫秒）
 }
 
 /**
- * 根据 source 与 id 获取视频详情（支持流式搜索）。
+ * 根據 source 與 id 獲取影片詳情（支援流式搜尋）。
  *
- * 获取集数的优先级：搜索 > 详情。
- *  - 优先通过流式搜索精确匹配 source+id（保证 source 一致）；
- *  - 不使用标题模糊匹配兜底，避免误取其他来源/其他视频的集数；
- *  - 仅当搜索无精确命中时，才调用详情接口兜底。
+ * 獲取集數的優先順序：搜尋 > 詳情。
+ *  - 優先透過流式搜尋精確匹配 source+id（保證 source 一致）；
+ *  - 不使用標題模糊匹配兜底，避免誤取其他來源/其他影片的集數；
+ *  - 僅當搜尋無精確命中時，才呼叫詳情介面兜底。
  */
 export async function fetchVideoDetail({
   source,
@@ -27,10 +27,10 @@ export async function fetchVideoDetail({
   const apiSites = await getAvailableApiSites();
   const apiSite = apiSites.find((site) => site.key === source);
   if (!apiSite) {
-    throw new Error('无效的API来源');
+    throw new Error('無效的API來源');
   }
 
-  // 使用流式搜索获取集数（优先级最高），仅接受 source 一致的精确匹配
+  // 使用流式搜尋獲取集數（優先順序最高），僅接受 source 一致的精確匹配
   if (fallbackTitle) {
     try {
       for await (const results of searchFromApiStream(
@@ -40,7 +40,7 @@ export async function fetchVideoDetail({
         timeout
       )) {
         for (const item of results) {
-          // 精确匹配 source+id 且有集数，立即返回
+          // 精確匹配 source+id 且有集數，立即返回
           if (
             item.source.toString() === source.toString() &&
             item.id.toString() === id.toString() &&
@@ -52,14 +52,14 @@ export async function fetchVideoDetail({
         }
       }
     } catch (error) {
-      // 流式搜索失败时忽略，继续走详情兜底
+      // 流式搜尋失敗時忽略，繼續走詳情兜底
     }
   }
 
-  // 搜索未精确命中或未提供 fallbackTitle，则调用详情接口兜底
+  // 搜尋未精確命中或未提供 fallbackTitle，則呼叫詳情介面兜底
   const detail = await getDetailFromApi(apiSite, id);
   if (!detail) {
-    throw new Error('获取视频详情失败');
+    throw new Error('獲取影片詳情失敗');
   }
 
   return detail;

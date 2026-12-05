@@ -24,28 +24,28 @@ import { VideoDetailPanel } from './components/VideoDetailPanel';
 import { formatTime } from './play-utils';
 import { usePlayEngine } from './usePlayEngine';
 
-/** 避免点到浮层时把点击传到 ArtPlayer（会误触发播放/暂停） */
+/** 避免點到浮層時把點擊傳到 ArtPlayer（會誤觸發播放/暫停） */
 function stopPlayerPointer(event: { stopPropagation: () => void }) {
   event.stopPropagation();
 }
 
 /**
- * 播放页客户端组件。
+ * 播放頁用戶端元件。
  *
- * 仅负责：调用 {@link usePlayEngine} 获取状态/回调，并按视图分层渲染。
- * 加载、错误、视频遮罩、详情面板等均已拆分为独立展示组件。
+ * 僅負責：呼叫 {@link usePlayEngine} 獲取狀態/回撥，並按檢視分層渲染。
+ * 載入、錯誤、影片遮罩、詳情面板等均已拆分為獨立展示元件。
  */
 export default function PlayClient() {
   const router = useRouter();
   const [showAddDownload, setShowAddDownload] = useState(false);
 
   const {
-    // 加载 / 错误
+    // 載入 / 錯誤
     loading,
     loadingStage,
     loadingMessage,
     error,
-    // 视频与元数据
+    // 影片與後設資料
     detail,
     totalEpisodes,
     videoTitle,
@@ -67,7 +67,7 @@ export default function PlayClient() {
     setLoading,
     setIsVideoLoading,
     setVideoLoadingStage,
-    // 源 / 换源
+    // 源 / 換源
     availableSources,
     sourceSearchLoading,
     sourceSearchError,
@@ -75,22 +75,22 @@ export default function PlayClient() {
     preferBestSource,
     handleSourceChange,
     handleEpisodeChange,
-    // 弹幕
+    // 彈幕
     showDanmakuSelector,
     handleDanmakuSelect,
     handleDanmakuClose,
-    // 缓存管理
+    // 快取管理
     showCacheManager,
     setShowCacheManager,
-    // 收藏 / 追更
+    // 收藏 / 追蹤
     favorited,
     following,
     handleToggleFavorite,
     handleToggleFollowing,
   } = usePlayEngine();
 
-  // 播放器内的弹窗（弹幕源 / 缓存管理）打开时锁住页面滚动，
-  // 避免移动端未全屏时手指在遮罩上滑动仍然滚动到背后的页面内容。
+  // 播放器內的彈出視窗（彈幕源 / 快取管理）開啟時鎖住頁面滾動，
+  // 避免移動端未全螢幕時手指在遮罩上滑動仍然滾動到背後的頁面內容。
   const isPlayerModalOpen = showDanmakuSelector || showCacheManager;
 
   useEffect(() => {
@@ -102,8 +102,8 @@ export default function PlayClient() {
     };
   }, [isPlayerModalOpen]);
 
-  // 全端只保留一个 WatchRoomPanel 实例，一律作为右侧栏「一起看」Tab 的内容。
-  // 不做视口分支，避免桌面 / 移动两份 DOM 同时挂载导致双轮询、互相覆盖成员 id。
+  // 全端只保留一個 WatchRoomPanel 例項，一律作為右側欄「一起看」Tab 的內容。
+  // 不做視口分支，避免桌面 / 移動兩份 DOM 同時掛載導致雙輪詢、互相覆蓋成員 id。
   const watchRoomPanel = (
     <WatchRoomPanel
       artPlayerRef={artPlayerRef}
@@ -119,8 +119,8 @@ export default function PlayClient() {
   if (loading) {
     return (
       <PageLayout activePath='/play'>
-        {/* 加载态也留一个返回入口：搜错片/等太久不想等时能直接退出去。
-            用绝对定位覆盖，避免给整屏的加载视图额外撑出滚动条。 */}
+        {/* 載入態也留一個返回入口：搜錯片/等太久不想等時能直接退出去。
+            用絕對定位覆蓋，避免給整屏的載入檢視額外撐出捲軸。 */}
         <div className='relative'>
           <div className='absolute left-3 top-3 z-10 lg:left-[5rem] lg:top-4 2xl:left-32'>
             <BackButton showLabel />
@@ -151,7 +151,7 @@ export default function PlayClient() {
   return (
     <PageLayout activePath='/play'>
       <div className='mx-auto w-full px-3 pb-6 md:max-w-[95%] md:px-0 md:pb-10'>
-        {/* 播放器 + 选集：桌面端合并为一张圆角卡片，移动端保持全宽沉浸 */}
+        {/* 播放器 + 選集：桌面端合併為一張圓角卡片，移動端保持全寬沉浸 */}
         <div className='-mx-3 overflow-hidden md:mx-0 md:mt-4 md:rounded-2xl md:bg-white md:shadow-sm md:ring-1 md:ring-black/5 lg:mt-6 dark:md:bg-white/[0.03] dark:md:ring-white/10'>
           <div className='grid grid-cols-1 md:grid-cols-4 lg:h-[500px] xl:h-[650px] 2xl:h-[750px]'>
             {/* 播放器 */}
@@ -179,7 +179,7 @@ export default function PlayClient() {
                             : ''
                         }
                       />
-                      {/* 进度预览：桌面跟随鼠标，移动端固定居中 */}
+                      {/* 進度預覽：桌面跟隨滑鼠，移動端固定居中 */}
                       {preview?.visible && (
                         <div
                           className='moontv-progress-preview pointer-events-none absolute z-40'
@@ -200,7 +200,7 @@ export default function PlayClient() {
                               />
                             ) : (
                               <div className='flex h-full w-full items-center justify-center bg-black/60 text-xs text-white/40'>
-                                加载中…
+                                載入中…
                               </div>
                             )}
                             <span className='absolute bottom-1 left-1/2 -translate-x-1/2 rounded bg-black/75 px-1.5 py-0.5 text-xs font-medium tabular-nums text-white'>
@@ -209,7 +209,7 @@ export default function PlayClient() {
                           </div>
                         </div>
                       )}
-                      {/* 弹幕选择器 / 缓存管理 / 提示：挂进播放器节点，网页全屏与原生全屏都能看见 */}
+                      {/* 彈幕選擇器 / 快取管理 / 提示：掛進播放器節點，網頁全螢幕與原生全螢幕都能看見 */}
                       {showDanmakuSelector && (
                         <div
                           className='moontv-player-modal'
@@ -255,10 +255,10 @@ export default function PlayClient() {
               </div>
             </div>
 
-            {/* 选集 / 换源 / 一起看（全端都在 Tab 中）。
-                移动端从 300px 提到 360px：Tab 头 + 标题 + 聊天 + 输入 + 成员 + 按钮
-                需要约 300px，300px 会把聊天区压到只剩两三行。
-                md 以上仍由 lg:h-full 跟随播放器高度。 */}
+            {/* 選集 / 換源 / 一起看（全端都在 Tab 中）。
+                移動端從 300px 提到 360px：Tab 頭 + 標題 + 聊天 + 輸入 + 成員 + 按鈕
+                需要約 300px，300px 會把聊天區壓到只剩兩三行。
+                md 以上仍由 lg:h-full 跟隨播放器高度。 */}
             <div className='h-[360px] border-t border-black/5 md:col-span-1 md:overflow-hidden md:border-l md:border-t-0 lg:h-full dark:border-white/10'>
               <EpisodeSelector
                 totalEpisodes={totalEpisodes}
@@ -283,7 +283,7 @@ export default function PlayClient() {
           </div>
         </div>
 
-        {/* 详情展示 */}
+        {/* 詳情展示 */}
         <div className='mt-4 md:mt-6'>
           <div className='rounded-2xl bg-white p-4 shadow-sm ring-1 ring-black/5 md:p-6 dark:bg-white/[0.03] dark:ring-white/10'>
             <VideoDetailPanel
@@ -306,12 +306,12 @@ export default function PlayClient() {
         </div>
       </div>
 
-      {/* 添加下载弹窗 */}
+      {/* 新增下載彈出視窗 */}
       <AddDownloadModal
         isOpen={showAddDownload}
         onClose={() => setShowAddDownload(false)}
         onAddTask={(config) => {
-          // 触发自定义事件，通知导航栏的下载管理器
+          // 觸發自定義事件，通知導航欄的下載管理器
           if (typeof window !== 'undefined') {
             window.dispatchEvent(
               new CustomEvent('addDownloadTask', { detail: config })

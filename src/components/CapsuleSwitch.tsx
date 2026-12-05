@@ -1,6 +1,4 @@
-/* eslint-disable react-hooks/exhaustive-deps */
-
-import React, { useEffect, useRef, useState } from 'react';
+import React from 'react';
 
 interface CapsuleSwitchProps {
   options: { label: string; value: string }[];
@@ -14,90 +12,20 @@ const CapsuleSwitch: React.FC<CapsuleSwitchProps> = ({
   active,
   onChange,
   className,
-}) => {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const buttonRefs = useRef<(HTMLButtonElement | null)[]>([]);
-  const [indicatorStyle, setIndicatorStyle] = useState<{
-    left: number;
-    width: number;
-  }>({ left: 0, width: 0 });
-
-  const activeIndex = options.findIndex((opt) => opt.value === active);
-
-  // 更新指示器位置
-  const updateIndicatorPosition = () => {
-    if (
-      activeIndex >= 0 &&
-      buttonRefs.current[activeIndex] &&
-      containerRef.current
-    ) {
-      const button = buttonRefs.current[activeIndex];
-      const container = containerRef.current;
-      if (button && container) {
-        const buttonRect = button.getBoundingClientRect();
-        const containerRect = container.getBoundingClientRect();
-
-        if (buttonRect.width > 0) {
-          setIndicatorStyle({
-            left: buttonRect.left - containerRect.left,
-            width: buttonRect.width,
-          });
-        }
-      }
-    }
-  };
-
-  // 组件挂载时立即计算初始位置
-  useEffect(() => {
-    const timeoutId = setTimeout(updateIndicatorPosition, 0);
-    return () => clearTimeout(timeoutId);
-  }, []);
-
-  // 监听选中项变化
-  useEffect(() => {
-    const timeoutId = setTimeout(updateIndicatorPosition, 0);
-    return () => clearTimeout(timeoutId);
-  }, [activeIndex]);
-
-  return (
-    <div
-      ref={containerRef}
-      className={`relative inline-flex bg-gray-300/80 rounded-full p-1 dark:bg-gray-700 ${
-        className || ''
-      }`}
-    >
-      {/* 滑动的白色背景指示器 */}
-      {indicatorStyle.width > 0 && (
-        <div
-          className='absolute top-1 bottom-1 bg-white dark:bg-gray-500 rounded-full shadow-sm transition-all duration-300 ease-out'
-          style={{
-            left: `${indicatorStyle.left}px`,
-            width: `${indicatorStyle.width}px`,
-          }}
-        />
-      )}
-
-      {options.map((opt, index) => {
-        const isActive = active === opt.value;
-        return (
-          <button
-            key={opt.value}
-            ref={(el) => {
-              buttonRefs.current[index] = el;
-            }}
-            onClick={() => onChange(opt.value)}
-            className={`relative z-10 w-16 px-3 py-1 text-xs sm:w-20 sm:py-2 sm:text-sm rounded-full font-medium transition-all duration-200 cursor-pointer ${
-              isActive
-                ? 'text-gray-900 dark:text-gray-100'
-                : 'text-gray-700 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100'
-            }`}
-          >
-            {opt.label}
-          </button>
-        );
-      })}
-    </div>
-  );
-};
+}) => (
+  <div className={`inline-flex max-w-full flex-wrap gap-1 ${className || ''}`}>
+    {options.map(({ label, value }) => (
+      <button
+        key={value}
+        type='button'
+        aria-pressed={active === value}
+        onClick={() => onChange(value)}
+        className='border-b-2 border-transparent px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-200 aria-pressed:border-blue-700 aria-pressed:text-blue-800 dark:text-gray-300 dark:hover:bg-gray-800 dark:aria-pressed:border-blue-300 dark:aria-pressed:text-blue-200 sm:px-5'
+      >
+        {label}
+      </button>
+    ))}
+  </div>
+);
 
 export default CapsuleSwitch;

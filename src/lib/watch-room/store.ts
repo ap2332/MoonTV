@@ -14,67 +14,67 @@ import {
 } from './types';
 
 /**
- * 房间存储抽象（大房间优化版）。
+ * 房間儲存抽象（大房間最佳化版）。
  *
- * 核心变化：把「房间核心状态」和「成员在线状态」彻底拆开。
+ * 核心變化：把「房間核心狀態」和「成員線上狀態」徹底拆開。
  *
- * - 房间核心（影片、播放状态、房主、配置）是一个几百字节的小对象，只有房主心跳
- *   或配置变更时才写一次；N 个成员的心跳不再重写整份房间对象。
- * - 成员在线状态按成员粒度存储（Upstash 一个 ZSET + 每人一个带 TTL 的 key，
- *   D1 一行一个成员，内存一个 Map），单次心跳是 O(1) 的小写入，并且天然避免
- *   并发 read-modify-write 互相覆盖。
- * - 事件流批量写入、seq 一次原子分配；无新事件时直接跳过事件列表读取。
+ * - 房間核心（影片、播放狀態、房主、設定）是一個幾百位元組的小物件，只有房主心跳
+ *   或設定變更時才寫一次；N 個成員的心跳不再重寫整份房間物件。
+ * - 成員線上狀態按成員粒度儲存（Upstash 一個 ZSET + 每人一個帶 TTL 的 key，
+ *   D1 一行一個成員，記憶體一個 Map），單次心跳是 O(1) 的小寫入，並且天然避免
+ *   併發 read-modify-write 互相覆蓋。
+ * - 事件流批次寫入、seq 一次原子分配；無新事件時直接跳過事件列表讀取。
  *
- * - Upstash：HTTP REST，Edge runtime 可用，多实例共享。
- * - D1：Cloudflare Pages 的 SQLite 绑定（process.env.DB）。
- * - Memory：单进程内存，Docker 单实例、本地开发、localstorage 模式适用。
+ * - Upstash：HTTP REST，Edge runtime 可用，多例項共享。
+ * - D1：Cloudflare Pages 的 SQLite 繫結（process.env.DB）。
+ * - Memory：單程序記憶體，Docker 單例項、本地開發、localstorage 模式適用。
  *
- * 判定优先级：显式配置的 Upstash 凭据 > D1 binding > 内存。
+ * 判定優先順序：顯式設定的 Upstash 憑據 > D1 binding > 記憶體。
  */
 export interface PresenceView {
-  /** 活跃成员精确总数（已剔除超时成员） */
+  /** 活躍成員精確總數（已剔除超時成員） */
   count: number;
-  /** 成员明细预览，最多 limit 条；preferIds 中仍在线的成员一定在其中 */
+  /** 成員明細預覽，最多 limit 條；preferIds 中仍線上的成員一定在其中 */
   members: RoomMember[];
-  /** 活跃成员中最早加入者，用于房主移交 */
+  /** 活躍成員中最早加入者，用於房主移交 */
   earliest: RoomMember | null;
-  /** 本次清扫移除的超时成员数，用于聚合「N 人离开」提示 */
+  /** 本次清掃移除的超時成員數，用於聚合「N 人離開」提示 */
   removed: number;
 }
 
 export interface RoomStore {
-  // ---- 房间核心 ----
+  // ---- 房間核心 ----
   getRoom(roomId: string): Promise<WatchRoom | null>;
   listRooms(): Promise<WatchRoom[]>;
   saveRoom(room: WatchRoom): Promise<void>;
   deleteRoom(roomId: string): Promise<void>;
 
   // ---- 事件流 ----
-  /** 当前事件序号；无新事件时可据此跳过 listEvents */
+  /** 當前事件序號；無新事件時可據此跳過 listEvents */
   getSeq(roomId: string): Promise<number>;
-  /** 批量写入事件，连续 seq 由存储层原子分配 */
+  /** 批次寫入事件，連續 seq 由儲存層原子分配 */
   appendEvents(
     roomId: string,
     drafts: EventDraft[],
     roomTtlSeconds: number
   ): Promise<RoomEvent[]>;
-  /** 只取 since 之后的 limit 条，避免每次心跳都反序列化 100 条旧事件 */
+  /** 只取 since 之後的 limit 條，避免每次心跳都反序列化 100 條舊事件 */
   listEvents(
     roomId: string,
     since: number,
     limit: number
   ): Promise<RoomEvent[]>;
 
-  // ---- 成员存在（presence）----
-  /** 新建 / 更新成员元数据并刷新在线标记；roomTtlSeconds>0 时同时续期房间 key */
+  // ---- 成員存在（presence）----
+  /** 新建 / 更新成員後設資料並重新整理線上標記；roomTtlSeconds>0 時同時續期房間 key */
   putMember(
     roomId: string,
     member: RoomMember,
     roomTtlSeconds: number
   ): Promise<void>;
-  /** 读取单个成员；lastSeen 来自在线标记，调用方据此判断是否已超时 */
+  /** 讀取單個成員；lastSeen 來自線上標記，呼叫方據此判斷是否已超時 */
   getMember(roomId: string, memberId: string): Promise<RoomMember | null>;
-  /** 读取在线视图并顺带清扫超时成员（原子、廉价） */
+  /** 讀取線上檢視並順帶清掃超時成員（原子、廉價） */
   getPresence(
     roomId: string,
     timeoutMs: number,
@@ -82,7 +82,7 @@ export interface RoomStore {
     preferIds?: string[]
   ): Promise<PresenceView>;
   removeMember(roomId: string, memberId: string): Promise<void>;
-  /** 选出最早加入且仍在线的成员；仅在房主移交时调用 */
+  /** 選出最早加入且仍線上的成員；僅在房主移交時呼叫 */
   pickOldestActiveMember(
     roomId: string,
     timeoutMs: number
@@ -96,7 +96,7 @@ const seenKey = (id: string) => `moontv:watchroom:${id}:seen`;
 const memberKey = (id: string, memberId: string) =>
   `moontv:watchroom:${id}:member:${memberId}`;
 
-/** Upstash SDK 会自动反序列化 JSON 字符串，这里兼容两种返回形态 */
+/** Upstash SDK 會自動反序列化 JSON 字串，這裡相容兩種返回形態 */
 function parseJsonValue<T>(value: unknown): T | null {
   if (value === null || value === undefined) return null;
   if (typeof value === 'string') {
@@ -117,7 +117,7 @@ function memberFromMeta(meta: RoomMember): RoomMember {
   return cloneMember(meta);
 }
 
-/** pipeline.exec() 的结果可能为 Error，统一取安全值 */
+/** pipeline.exec() 的結果可能為 Error，統一取安全值 */
 function pipeValue<T>(res: unknown, index: number, fallback: T): T {
   if (!Array.isArray(res)) return fallback;
   const value = res[index];
@@ -172,7 +172,7 @@ export class UpstashRoomStore implements RoomStore {
       seqKey(roomId),
       seenKey(roomId)
     );
-    // 成员元数据 key 自带短 TTL，最多残留 MEMBER_META_TTL_SECONDS 后自动消失。
+    // 成員後設資料 key 自帶短 TTL，最多殘留 MEMBER_META_TTL_SECONDS 後自動消失。
   }
 
   async getSeq(roomId: string): Promise<number> {
@@ -186,7 +186,7 @@ export class UpstashRoomStore implements RoomStore {
     roomTtlSeconds: number
   ): Promise<RoomEvent[]> {
     if (!drafts.length) return [];
-    // INCRBY 一次分配整批序号，并发写入不会撞号
+    // INCRBY 一次分配整批序號，併發寫入不會撞號
     const last = Number(await this.redis.incrby(seqKey(roomId), drafts.length));
     const start = last - drafts.length + 1;
     const events: RoomEvent[] = drafts.map((draft, i) => ({
@@ -229,12 +229,12 @@ export class UpstashRoomStore implements RoomStore {
   ): Promise<void> {
     const now = Number(member.lastSeen) || Date.now();
     const p = this.redis.pipeline();
-    // ZSET 以 lastSeen 为 score：清扫、计数、取预览都是 O(log N + K)
+    // ZSET 以 lastSeen 為 score：清掃、計數、取預覽都是 O(log N + K)
     p.zadd(seenKey(roomId), { score: now, member: member.id });
     p.set(memberKey(roomId, member.id), member, {
       ex: MEMBER_META_TTL_SECONDS,
     });
-    // seen 的 TTL 每次心跳续期；活跃房间不会因为长期不写核心而被误清
+    // seen 的 TTL 每次心跳續期；活躍房間不會因為長期不寫核心而被誤清
     p.expire(seenKey(roomId), ROOM_TTL_SECONDS);
     if (roomTtlSeconds > 0) {
       p.expire(roomKey(roomId), roomTtlSeconds);
@@ -251,7 +251,7 @@ export class UpstashRoomStore implements RoomStore {
     if (typeof (p as any).zscore === 'function') {
       (p as any).zscore(seenKey(roomId), memberId);
     } else {
-      // 极老版本 SDK 的兜底：一次性取出集合做成员判定
+      // 極老版本 SDK 的兜底：一次性取出集合做成員判定
       (p as any).zrange(seenKey(roomId), 0, -1);
     }
     const res = await p.exec();
@@ -262,7 +262,7 @@ export class UpstashRoomStore implements RoomStore {
     if (typeof scoreOrIds === 'number' || typeof scoreOrIds === 'string') {
       lastSeen = Number(scoreOrIds) || 0;
     } else if (Array.isArray(scoreOrIds)) {
-      // 兜底分支：只能知道是否仍在集合里，用当前时间近似
+      // 兜底分支：只能知道是否仍在集合裡，用當前時間近似
       lastSeen = scoreOrIds.includes(memberId) ? Date.now() : 0;
     }
     return { ...memberFromMeta(meta), lastSeen };
@@ -283,12 +283,12 @@ export class UpstashRoomStore implements RoomStore {
     );
 
     const p = this.redis.pipeline();
-    p.zremrangebyscore(seenKey(roomId), 0, cutoff); // 0: 本次移除数
-    p.zcard(seenKey(roomId)); // 1: 活跃总数
-    if (size > 0) p.zrange(seenKey(roomId), 0, size - 1); // 2: 预览 id
+    p.zremrangebyscore(seenKey(roomId), 0, cutoff); // 0: 本次移除數
+    p.zcard(seenKey(roomId)); // 1: 活躍總數
+    if (size > 0) p.zrange(seenKey(roomId), 0, size - 1); // 2: 預覽 id
     for (const id of uniquePrefer) {
       if (typeof (p as any).zscore === 'function') {
-        (p as any).zscore(seenKey(roomId), id); // 后续：preferId 是否仍在线
+        (p as any).zscore(seenKey(roomId), id); // 後續：preferId 是否仍線上
       } else {
         (p as any).zrange(seenKey(roomId), 0, -1);
       }
@@ -347,7 +347,7 @@ export class UpstashRoomStore implements RoomStore {
     timeoutMs: number
   ): Promise<RoomMember | null> {
     const cutoff = Date.now() - timeoutMs;
-    // 房主移交是低频操作，这里允许一次 O(N) 读取换精确结果
+    // 房主移交是低頻操作，這裡允許一次 O(N) 讀取換精確結果
     const p = this.redis.pipeline();
     p.zremrangebyscore(seenKey(roomId), 0, cutoff);
     p.zrange(seenKey(roomId), 0, -1);
@@ -379,7 +379,7 @@ interface MemoryEntry {
   members: Map<string, RoomMember>;
 }
 
-/** 挂在 globalThis 上，热更新 / 多模块实例之间仍能共享同一份状态 */
+/** 掛在 globalThis 上，熱更新 / 多模組例項之間仍能共享同一份狀態 */
 function memoryMap(): Map<string, MemoryEntry> {
   const g = globalThis as any;
   if (!g.__moontvWatchRoomMemory) {
@@ -509,7 +509,7 @@ export class MemoryRoomStore implements RoomStore {
     }
     const cutoff = Date.now() - timeoutMs;
     let removed = 0;
-    // Array.from 生成快照：兼容低 target，且遍历中 delete 不影响快照
+    // Array.from 生成快照：相容低 target，且遍歷中 delete 不影響快照
     for (const [id, member] of Array.from(entry.members.entries())) {
       if (member.lastSeen < cutoff) {
         entry.members.delete(id);
@@ -564,7 +564,7 @@ let cachedKind: 'upstash' | 'd1' | 'memory' = 'memory';
 export function getRoomStore(): RoomStore {
   if (cachedStore) return cachedStore;
 
-  // Vercel 集成 Upstash 时会自动注入 KV_* 变量，一并兼容
+  // Vercel 整合 Upstash 時會自動注入 KV_* 變數，一併相容
   const url = process.env.UPSTASH_URL || process.env.KV_REST_API_URL;
   const token = process.env.UPSTASH_TOKEN || process.env.KV_REST_API_TOKEN;
 
@@ -572,15 +572,15 @@ export function getRoomStore(): RoomStore {
     cachedStore = new UpstashRoomStore(url, token);
     cachedKind = 'upstash';
   } else {
-    // Cloudflare Pages 把 D1 binding 注入为 process.env.DB，
-    // 与 src/lib/d1.db.ts 的 getD1Database() 取法完全一致。
+    // Cloudflare Pages 把 D1 binding 注入為 process.env.DB，
+    // 與 src/lib/d1.db.ts 的 getD1Database() 取法完全一致。
     const d1Binding = (process.env as any)?.DB;
     if (d1Binding && typeof d1Binding.prepare === 'function') {
       try {
         cachedStore = new D1RoomStore(d1Binding);
         cachedKind = 'd1';
       } catch (err) {
-        console.warn('[watch-room] D1 绑定不可用，回退到内存存储', err);
+        console.warn('[watch-room] D1 繫結不可用，回退到記憶體儲存', err);
       }
     }
 
@@ -588,7 +588,7 @@ export function getRoomStore(): RoomStore {
       cachedStore = new MemoryRoomStore();
       cachedKind = 'memory';
       console.warn(
-        '[watch-room] 未检测到 Upstash 凭据或 D1 绑定，使用单进程内存存储；多实例部署需配置 UPSTASH_URL / UPSTASH_TOKEN 或绑定 D1'
+        '[watch-room] 未檢測到 Upstash 憑據或 D1 繫結，使用單程序記憶體儲存；多例項部署需設定 UPSTASH_URL / UPSTASH_TOKEN 或繫結 D1'
       );
     }
   }

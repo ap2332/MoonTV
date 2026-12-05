@@ -13,7 +13,7 @@ export async function GET(request: NextRequest) {
   if (storageType === 'localstorage') {
     return NextResponse.json(
       {
-        error: '不支持本地存储进行管理员配置',
+        error: '不支援本地儲存進行管理員設定',
       },
       { status: 400 }
     );
@@ -39,7 +39,7 @@ export async function GET(request: NextRequest) {
         result.Role = 'admin';
       } else {
         return NextResponse.json(
-          { error: '你是管理员吗你就访问？' },
+          { error: '你是管理員嗎你就存取？' },
           { status: 401 }
         );
       }
@@ -47,14 +47,14 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json(result, {
       headers: {
-        'Cache-Control': 'no-store', // 管理员配置不缓存
+        'Cache-Control': 'no-store', // 管理員設定不快取
       },
     });
   } catch (error) {
-    console.error('获取管理员配置失败:', error);
+    console.error('獲取管理員設定失敗:', error);
     return NextResponse.json(
       {
-        error: '获取管理员配置失败',
+        error: '獲取管理員設定失敗',
         details: (error as Error).message,
       },
       { status: 500 }
